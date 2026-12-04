@@ -1,0 +1,425 @@
+# FIGHTING UNIVERSE — Mechanics Framework (MECHAINCS.md)
+
+The per-game mechanics framework for this game (v0.7). The user's standing
+rule (Oct 28 2026): game mechanics live in their OWN per-game mechanics
+framework, not in the progression framework — this file is that framework.
+FRAMEWORK.md is the fallback log (sprites, game structure, version history);
+this file is the rules of fighting. If the code and this file disagree, the
+code wins — then fix this file.
+
+Sources: the research report
+`~/workspace/research_notes/fighting-game-core-mechanics-20261204-2031/report.md`
+(Street Fighter 6 / Guilty Gear Strive / KOF XV / MK1 standard rules, read
+Dec 4 2026). Numbers below are applications of those standard rules to
+Ember and Kage, not quotes from any one game.
+
+Notation: 1 frame (1f) = 1/60 s. The Pocket loop is a fixed 60 Hz step, so
+one `Fighter.update()` call is exactly one frame. "5f startup" means the
+hitbox appears on frame 5. All timings are whole frames.
+
+---
+
+## 1. Frame data — one table per fighter
+
+Every move: startup / active / recovery, hitstun / blockstun (frames),
+damage, height, reach. Hitstun is ALWAYS longer than blockstun for the same
+move — that gap is what makes combos possible on hit but only pressure on
+block. Frame advantage on the first active frame:
+`adv = stun − (recovery + active − 1)`. Later active frames add +1 advantage
+per frame (meaty). **−3 or worse is punishable** (fastest attack is 3f).
+
+In code: `MOVES` per fighter in `main.js` (`EMBER_MOVES`, `KAGE_MOVES`,
+`buildArchetypeMoves()` for the 40 stand-ins). `adv(move, onHit)` is exposed
+as `window.FG_ADV` for the tests.
+
+### 1.1 Ember — shoto (HP 100, walk 165 px/s, damage ×1.00)
+
+| Move | Input | Startup | Active | Recovery | Hitstun | Blockstun | Dmg | Height | Reach | Adv hit | Adv block | Notes |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Jab 1 | J | 4 | 2 | 9 | 13 | 9 | 4 | mid | 100 | +3 | −1 | chain hit 1 |
+| Jab 2 | J | 4 | 2 | 10 | 14 | 10 | 5 | mid | 100 | +3 | −1 | chain hit 2 |
+| Jab 3 | J | 5 | 2 | 10 | 15 | 10 | 6 | mid | 100 | +4 | −1 | chain hit 3 |
+| Jab 4 | J | 5 | 3 | 11 | 16 | 11 | 7 | mid | 105 | +3 | −1 | chain hit 4 |
+| Jab 5 | J | 6 | 3 | 12 | 17 | 11 | 8 | mid | 105 | +3 | −2 | chain hit 5 (last) |
+| Kick 1 | K | 7 | 3 | 12 | 16 | 11 | 5 | mid | 115 | +2 | −2 | chain hit 1 |
+| Kick 2 | K | 8 | 3 | 13 | 17 | 12 | 6 | mid | 115 | +2 | −2 | chain hit 2 |
+| Kick 3 | K | 8 | 3 | 14 | 18 | 12 | 7 | mid | 115 | +2 | −3 | chain hit 3 |
+| Kick 4 | K | 9 | 3 | 15 | 19 | 12 | 5 | mid | 120 | +2 | −4 | chain hit 4 |
+| Kick 5 | K | 10 | 4 | 16 | 20 | 13 | 10 | mid | 120 | +1 | −4 | chain hit 5 (last) |
+| Crouch HP | ↓+J | 9 | 4 | 14 | 23 | 13 | 9 | mid | 110 | +6 | −4 | anti-air, tall hitbox |
+| Sweep | ↓+K | 10 | 3 | 22 | — | 12 | 9 | low | 115 | KD | −12 | hard knockdown |
+| Overhead | →+J | 22 | 3 | 16 | 20 | 14 | 10 | high | 100 | +2 | −4 | reactable (22f) |
+| Step kick | →+K | 9 | 3 | 12 | 16 | 10 | 8 | mid | 125 | +2 | −4 | advancing mid |
+| Uppercut (DP) | L | 5 | 4 | 32 | 30 | 12 | 14 | high | 115 | KD | −23 | AA invuln 1–14f, soft KD |
+| Cyclone kick | ←+L | 12 | 6 | 20 | 22 | 14 | 12 | high | 140 | −3 | −11 | |
+| Ground slam | ↓+L | 14 | 4 | 24 | 24 | 14 | 18 | low | 150 | −3 | −13 | soft KD |
+| Blast (light) | →+L | 14 | — | 20 | 16 | 14 | 10 | mid | — | — | — | slow projectile 300 px/s, total 34f |
+| Blast (heavy) | ↓→+L | 12 | — | 32 | 18 | 14 | 12 | mid | — | — | — | fast projectile 480 px/s, total 44f |
+| Air jab | air J | 5 | 6 | — | 14 | 10 | 5 | high | 105 | — | — | air-to-air capable |
+| Air kick (jump-in) | air K | 7 | until landing | — | 18 | 14 | 9 | high | 115 | — | — | deep = more advantage, capped +8 block / +10 hit |
+| Throw | J+K / T / THR | 5 | 3 | 20 | — | — | 8 | throw | 70 | KD | — | hard KD, tech window 8f |
+
+### 1.2 Kage — rushdown assassin (HP 88, walk 215 px/s, damage ×0.85)
+
+| Move | Input | Startup | Active | Recovery | Hitstun | Blockstun | Dmg | Height | Reach | Adv hit | Adv block | Notes |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Blade 1 | J | 3 | 2 | 8 | 12 | 8 | 4 | mid | 100 | +3 | −1 | chain hit 1 (3f jab) |
+| Blade 2 | J | 4 | 2 | 9 | 13 | 9 | 5 | mid | 100 | +3 | −1 | chain hit 2 |
+| Blade 3 | J | 4 | 2 | 10 | 14 | 9 | 6 | mid | 100 | +3 | −2 | chain hit 3 |
+| Blade 4 | J | 5 | 3 | 11 | 15 | 10 | 7 | mid | 105 | +2 | −2 | chain hit 4 (last) |
+| Kick 1 | K | 6 | 3 | 11 | 15 | 10 | 5 | mid | 120 | +2 | −2 | chain hit 1 |
+| Kick 2 | K | 7 | 3 | 12 | 16 | 11 | 6 | mid | 120 | +2 | −2 | chain hit 2 |
+| Kick 3 | K | 7 | 3 | 13 | 17 | 11 | 7 | mid | 120 | +2 | −3 | chain hit 3 |
+| Kick 4 | K | 9 | 4 | 15 | 19 | 12 | 10 | mid | 125 | +1 | −4 | chain hit 4 (last) |
+| Crouch slash (6P) | ↓+J | 6 | 3 | 12 | 14 | 10 | 5 | mid | 105 | 0 | −4 | upper-body invuln 1–6f vs air, no KD |
+| Sweep | ↓+K | 9 | 3 | 21 | — | 11 | 8 | low | 120 | KD | −13 | hard knockdown |
+| Overhead | →+J | 20 | 3 | 15 | 19 | 13 | 9 | high | 105 | +2 | −4 | reactable (20f) |
+| Step slash | →+K | 8 | 3 | 12 | 17 | 11 | 8 | mid | 130 | +3 | −3 | advancing mid |
+| Shadow uppercut | L | 6 | 3 | 26 | 28 | 11 | 12 | high | 120 | KD | −17 | AA invuln 1–10f, soft KD — weaker DP |
+| Cyclone slash | ←+L | 11 | 6 | 19 | 21 | 13 | 12 | high | 145 | −3 | −11 | |
+| Ground slam | ↓+L | 13 | 4 | 23 | 23 | 13 | 18 | low | 155 | −3 | −13 | soft KD |
+| Shuriken (light) | →+L | 14 | — | 20 | 16 | 14 | 10 | mid | — | — | — | slow projectile 320 px/s, total 34f |
+| Shuriken (heavy) | ↓→+L | 12 | — | 32 | 18 | 14 | 12 | mid | — | — | — | fast projectile 500 px/s, total 44f |
+| Air jab | air J | 4 | 6 | — | 13 | 9 | 4 | high | 105 | — | — | air-to-air capable |
+| Air kick (cross-up) | air K | 6 | until landing | — | 17 | 13 | 8 | high | 120 | — | — | TRUE cross-up; capped +8 block / +10 hit |
+| Throw | J+K / T / THR | 5 | 3 | 20 | — | — | 8 | throw | 70 | KD | — | hard KD, tech window 8f |
+
+### 1.3 Stand-in fighters (the other 40)
+
+Same move structure, numbers generated from their archetype
+(`buildArchetypeMoves()` in `main.js`, archetype table in §9):
+jab startup = archetype jab (3–6f), kick = archetype kick, sweep,
+overhead (20–26f), DP (5–8f, AA invuln 1–12f). Blast slot is a projectile
+for shoto / rushdown / zoner / setplay / balanced / assassin, and an
+advancing rush strike (12f startup, 4f active, 20f recovery, −8 on block,
+soft knockdown) for grappler / brawler / tank. Throws use archetype damage
+(8–14) and range (70–85). When a fighter gets their real sheet, their table
+gets hand-tuned like Ember's and Kage's above.
+
+---
+
+## 2. Tight movement and blocking
+
+- **Input buffer — 6 frames.** A press made during blockstun, recovery,
+  hitstop or knockdown is remembered (`buf` on the fighter) and fires on
+  the first valid frame, including reversals: a DP buffered during
+  blockstun comes out on the first frame after blockstun ends. Entries
+  expire after 6f; max 3 buffered. The buffer fills during hitstop (the
+  scene reads input during the freeze, as the combo queue already did).
+- **Pre-jump — 4 frames.** Pressing jump enters `prejump` for 4f: grounded,
+  throwable, cannot act. Then the jump starts.
+- **Landing recovery — 2 frames.** Touching down enters `land` for 2f:
+  cannot act (but can be hit). This is what makes safe jumps work.
+- **Block on frame 1.** Holding back (away from the foe) blocks the moment
+  an attack is active; block has no startup. Block release recovery is 0f
+  (you can act the frame you stop blocking).
+- **Walk starts frame 1.** No acceleration ramp — walk speed applies the
+  first frame the direction is held. Walk speeds: Kage 215, Ember 165,
+  archetypes 140–220 px/s (see §9).
+- **Dash — 11f total, cancellable at 8f.** Dash speed 430 px/s, cooldown
+  0.4s. From frame 8 a dash cancels into block or any attack. Backdash is
+  throw-invincible for its first 8f, NOT strike-invincible.
+- **Hitstop scales with strength:** light 8f, medium 10f, heavy 14f,
+  special 12f. Both fighters freeze; cancel inputs are accepted during it.
+- **Pushback:** on hit 22px (medium 30, heavy 55, special 45), on block
+  14px. Pushback is what ends blockstrings naturally.
+
+---
+
+## 3. Blocking and chip
+
+- **Stand block** (hold back): beats mid and high, loses to low.
+- **Crouch block** (hold down-back): beats low and mid, loses to high
+  (overheads and jump-ins).
+- Blocking is recomputed from the defender's CURRENT inputs and the
+  attacker's CURRENT position at the moment of the hit — so a cross-up
+  (attacker now behind you) is only blocked by holding the NEW away
+  direction. The BLK button blocks the facing side only; it does not
+  auto-block a cross-up.
+- **Chip damage ONLY from specials and projectiles** (2 HP per blocked
+  special/projectile hit). Normals chip 0. **Chip can never KO** — HP
+  floors at 1 from chip.
+- Blockstun: light 8–12f, medium 12–16f, heavy 16–22f (per move, §1).
+  The defender cannot act during blockstun, and is throw-invulnerable
+  for 5f after it ends.
+
+---
+
+## 4. Wake-up / okizeme
+
+Knockdowns come in two types with fixed durations:
+
+| Type | Duration | Quick rise | From |
+|---|---|---|---|
+| Soft | 40f | hold up on knockdown → −8f (32f) | DP, ground slam, rush strikes |
+| Hard | 52f | cannot be quick-risen | sweep, throw |
+
+- **One delayed wake-up timing:** hold down on knockdown → +10f down time
+  (either type). That is the only variable timing — oki setups stay plannable.
+- **Wake-up invulnerability — 3f.** The rising fighter cannot be hit or
+  thrown for the first 3 frames of standing up. This is what prevents
+  inescapable knockdown loops.
+- **Defender's options on wake-up:** block (crouch block is the safe
+  default), delay-tech (hold down-back, then throw — covers a frame-1 meaty
+  and a throw), backdash (throw-invincible only — loses to meaties),
+  jump (airborne = throw-invincible, loses to anti-air), wake-up normal
+  (a fast normal beats a shimmy, loses to a meaty and to a throw).
+- **NO meterless invincible reversal exists in v0.7.** There is no meter
+  yet, so there is no fully-invincible wake-up reversal at all. The DP is
+  anti-air invulnerable only (Ember 1–14f, Kage 1–10f, vs airborne attacks
+  only) — a grounded meaty BEATS a wake-up DP. When meter arrives, the
+  metered DP will be the wake-up reversal (−20 or worse on block). Say this
+  plainly to the player: waking up, you block, tech, backdash or jump —
+  you do not DP through pressure.
+- **Attacker's oki:** meaty (time an attack so its active frames overlap
+  the first vulnerable wake-up frame — later active frames give +1
+  advantage per frame), safe jump (jump attack timed to land just before
+  the DP's startup completes — safe jumps exist because DP startup is 5–6f
+  and landing recovery is 2f), throw / throw loop, shimmy (walk into throw
+  range, walk back, whiff-punish the tech), cross-up, empty jump into
+  low/throw.
+- **Counter-hit:** catching the defender during their attack startup is a
+  counter-hit: +20% damage, +2f hitstun.
+
+---
+
+## 5. Mix-ups — three axes only
+
+Every mix-up option must have a distinct counter. No option may be both
+unreactable (<15f) and lead to full damage without meter.
+
+1. **High / low.** Sweep (low, 9–10f) beats stand block, loses to crouch
+   block. Overhead (high, 20–22f, reactable) beats crouch block, loses to
+   stand block. Jump-ins are overheads. Mids are blocked either way.
+2. **Left / right.** Kage's air kick is a true cross-up (hitbox behind his
+   axis — block direction flips). Ember has no cross-up air normal. In the
+   corner, holding back cannot be crossed up. Engine rule: a cross-up air
+   normal connects from either side (the facing check is bypassed for it),
+   but blocking is still recomputed from the attacker's CURRENT side, so
+   the defender must hold the NEW away direction.
+3. **Strike / throw.** Throws are unblockable, 5f startup, very short
+   range (70px, grapplers 85px), tech window 8f. Throw beats block, loses
+   to jump, backdash, and to a strike that is active on the connect frame
+   (strike wins). A teched throw pushes both fighters apart, no damage.
+   Throw-invulnerable 5f after blockstun and after wake-up. Engine rule:
+   a throw resolves ONLY in tryThrowHit — it is never also a melee hit
+   (before v0.7.1 the throw move fell through tryMeleeHit as well, dealt
+   counter-hit damage, and skipped the tech window entirely).
+
+Empty jump into low/throw is the third leg of the jump-in mix-up: land
+with no attack (2f landing recovery), then immediately sweep (fastest low)
+or throw (5f).
+
+---
+
+## 6. Air game
+
+- **Jump:** 4f pre-jump, fixed parabolic arc, air control 90 px/s, 2f
+  landing recovery. One air attack per jump.
+- **Jump-ins are overheads.** Advantage scales with depth — the deeper
+  (lower) the hit connects, the more advantage — and is CAPPED at +8 on
+  block / +10 on hit, so a blocked jump-in gives pressure, not a free
+  second jump-in.
+- **An air attack only connects near the ground.** A jump kick started
+  at the apex whiffs a grounded foe — the attacker's feet must be within
+  130 px of the floor when it connects. That is what makes a jump-in
+  deep or shallow, and what lets an anti-air win: the jump-in has to come
+  down to you. Air-vs-air needs vertical overlap (feet within 160 px).
+  Anti-air strikes reach up, but not to the jump apex (200 px).
+- **Air-to-air:** air jab (Ember 5f, Kage 4f) meets the opponent in the
+  air; the player who jumps second / higher usually wins.
+- **Cross-up:** Kage's air kick only (see §5). Ember has none.
+- **Air dash / double jump are ARCHETYPE traits, not universal.** Kage
+  (assassin) gets ONE gap-closer: air dash — 4f startup, 8f active
+  (520 px/s), 4f recovery, cancel into an air attack after frame 6
+  (enforced in startAirMove — a cancel before frame 6 is refused),
+  one per jump. It is punishable: it loses to anti-air (he stays airborne)
+  and its landing is 2f recovery. Ember gets NO air dash and NO double
+  jump — pressing dash in the air does nothing for him.
+- **Empty jump** into low/throw works (see §5).
+
+---
+
+## 7. Anti-airs
+
+| Tool | Data | Strength | Weakness |
+|---|---|---|---|
+| Ember DP (uppercut) | 5f, AA invuln 1–14f, −23 block | Beats any jump-in, knockdown + oki | Whiff/block = full punish (−23); loses to safe jump / bait; NOT invulnerable vs grounded strikes |
+| Ember crouch HP (↓+J) | 9f, +6 hit / −4 block | No meter, tall hitbox, good vs deep jump-ins | Loses to cross-ups and empty jumps (whiffs, punishable) |
+| Kage 6P slash (↓+J) | 6f, upper-body invuln 1–6f vs air, 0/−4 | Fast, safe-ish, beats air-to-air attempts | Low damage (5), no knockdown alone |
+
+Getting hit mid-air cancels your air attack (takeHit clears airMove):
+an anti-air that connects beats the jump-in cleanly instead of trading
+with a kick that comes out after your hitstun — the 6P's invuln had
+already expired by then, which is why the 6P traded before this rule.
+| Kage shadow uppercut | 6f, AA invuln 1–10f, −17 block | Beats jump-ins, knockdown | Weaker than Ember's DP in every number |
+
+Anti-airs must be very punishable on whiff/block, or jumping dies:
+DP whiff = 32f recovery after its active frames; crouch HP whiff = 14f.
+The attacker counters anti-airs by jumping at ranges/timings where they
+whiff (cross-up, empty jump, air dash to change arc, jump-in after
+conditioning crouch-block with low pokes).
+
+---
+
+## 8. Zoning / footsies
+
+The fireball triangle must hold: **fireball beats walk/dash, jump beats
+fireball, anti-air beats jump.** If any leg is missing, the matchup
+collapses into one option.
+
+- **Fireball:** light = slow projectile + fast recovery (Ember 300 px/s,
+  total 34f); heavy = fast projectile + more recovery (Ember 480 px/s,
+  total 44f). Punishable up close (a jump-in during the 20–32f recovery
+  lands free), safe at full screen. Two same-strength projectiles cancel
+  each other. Blocked fireball chips 2 HP, never a KO.
+- **Footsies:** walk in/out of poke range, threaten, whiff-punish during
+  recovery. Heavy attacks have 20f+ recovery on whiff so they are
+  punishable. Pushback ends blockstrings naturally.
+- **Kage's gap-closer** (air dash) is punishable on block and loses to
+  anti-air. Ember's "get off me" tool is the DP: −23 on block, no meter,
+  but AA-invulnerable only.
+- **Zoner vs rushdown:** the zoner wins at full/mid screen by controlling
+  space; the rushdown wins by collapsing distance and running strike/throw
+  mix. Once the zoner is cornered, zoning is gone.
+
+---
+
+## 9. Character meta / archetypes
+
+| Archetype | HP | Walk | Dmg | Jab | Toolset |
+|---|---|---|---|---|---|
+| Shoto | 100 | 175 | ×1.00 | 4f | Fireball + DP, balanced, no best-in-class tool |
+| Rushdown | 88 | 215 | ×0.85 | 3f | Fastest normals, cross-up, pressure; weak zoning/defence |
+| Zoner | 90 | 165 | ×0.90 | 5f | Projectiles, long pokes; crumples up close |
+| Grappler | 115 | 145 | ×1.15 | 6f | Command throws (14 dmg, 85 range), armour-less; struggles vs zoning |
+| Brawler | 105 | 170 | ×1.05 | 5f | Heavy normals, rush special; honest, mid-range everything |
+| Assassin | 85 | 220 | ×0.85 | 3f | Air dash, cross-up, lowest HP; dies in 2–3 mistakes |
+| Setplay | 95 | 180 | ×0.95 | 4f | Knockdown → repeatable oki |
+| Tank | 120 | 140 | ×1.10 | 6f | Highest HP, slowest; walks through pokes, dies to mix-ups |
+| Balanced | 100 | 180 | ×1.00 | 4f | No weakness, no strength |
+
+**Ember = shoto** (mid walk, HP 100, fireball + DP, high damage per hit,
+long recovery, no air dash). **Kage = rushdown assassin** (fastest walk,
+HP 88, 3–4f jab, low damage per hit, damage from openings and mix-ups,
+air dash + true cross-up, no fireball, no meterless invincible DP).
+
+**Balance test:** at full screen the brawler wins (fireball + anti-air);
+at close range the ninja wins (faster buttons, ambiguous mix). The game is
+the ninja spending health to get in once, and the brawler spending
+position to get out once. **Tune HP / walk speed / recovery before damage.
+Never buff both sides' damage.**
+
+---
+
+## 10. Frame reuse (no new poses in v0.7)
+
+No new sprite poses were drawn for v0.7. New moves reuse the closest
+existing frame; where no fitting frame exists, the move uses the closest
+frame and is flagged here as needing a drawn frame later.
+
+| Move | Ember frame | Kage frame | Note |
+|---|---|---|---|
+| Crouch HP / 6P (↓+J) | 03 R1C1 (uppercut crouch) | 01 R1C1 (quick slash) | closest crouch-attack frames |
+| Sweep (↓+K) | 01 R3C4 (the sweep frame) | 01 R3C4 | the sweep IS this frame |
+| Overhead (→+J) | 01 R1C3 (committed punch) | 01 R1C3 | punch frame |
+| Step kick/slash (→+K) | 01 R4C4 (step-kick frame) | 01 R4C4 | the step frame |
+| Air jab (air J) | 04 R3C2 (air tuck) | 04 R3C2 | tucked air frame |
+| Air kick (air K) | 04 R3C3 (air frame) | 04 R3C3 | extended air frame |
+| Throw (J+K / T) | 01 R1C1 (jab frame) | 01 R1C1 | **FLAGGED — needs a drawn throw/grab frame later** |
+| Finisher (Ember/Kage) | special-combo sheets (existing) | special-combo sheets | full animations, unchanged |
+| Finisher (stand-ins) | — | — | **No special-combo finisher yet** — L while the foe reels plays their cyclone special; the full finisher comes with their drawn sheets |
+
+---
+
+## 11. Stand-in fighters (the other 40)
+
+Ember and Kage use their real sprite sheets. The other 40 are TEMPORARY
+canvas-drawn stand-ins matched to their ROSTER.md style / weapon / colours /
+silhouette (laser sword glows, bat with wire, butterfly knives, tonfa, war
+fans, and so on). The select screen says "SPRITE COMING" on every stand-in
+card, and the game never presents them as finished art. Every stand-in gets
+the full mechanics in this file (frame data, wake-up, mix-ups, air,
+anti-air, zoning) with their archetype's stats — only the art is temporary.
+Real sheets are drawn one fighter at a time later, per the user's rule.
+
+---
+
+## 12. Design rules (checklist — from the research report)
+
+1. 60 fps, 1f = 16.7 ms; all timings in whole frames, documented in one
+   notation (hitbox appears on the stated startup frame).
+2. Jab 3–5f, medium 6–9f, heavy 10–18f, sweep −10 or worse and knockdown;
+   fastest move sets the punish threshold.
+3. Hitstun > blockstun always; advantage = recovery difference; −3 or
+   worse is punishable.
+4. Hitstop scales with strength (light 8f, heavy 14f); accept cancels
+   during hitstop.
+5. Input buffer 6f; pre-jump 4f; landing recovery 2f; block on frame 1.
+6. Throws 5f, unblockable, short range, tech window 8f; throw-invulnerable
+   5f after blockstun/wake-up.
+7. One delayed wake-up timing (+10f); 3f wake-up invulnerability; NO
+   meterless invincible reversal — DP is anti-air invulnerable only,
+   −20 or worse on block.
+8. Mix-ups on three axes only; unreactable only at ≲15f; grounded
+   overheads 20–22f.
+9. Anti-air: fast + tall hitbox + invulnerability, big punish on
+   whiff/block; jump-in advantage capped (+8 block / +10 hit) and
+   depth-scaled.
+10. Fireball: slow projectile = fast recovery, fast projectile = slow
+    recovery; punishable up close, safe at full screen; chip only from
+    specials, never a KO.
+11. Air dash / double jump / teleport are archetype traits, not universal;
+    each needs startup + recovery.
+12. Archetype triangle must hold: every character has a losing range and a
+    winning range; tune HP / walk speed / recovery before damage.
+
+---
+
+## 13. Controller support — Xbox, Gamepad API (v0.7.1)
+
+The controller drives player 1 (1P vs CPU only — there is no local
+2-player versus). It feeds the SAME `p.input` fields as keyboard and
+touch (`readPlayerInput()` in `main.js`) — there is no second input
+path, so everything in this file applies to the pad exactly as it does
+to the keyboard: the 6f input buffer (§2), press-per-hit combos, wake-up
+rules, chip rules, and frame data are identical.
+
+| Pad input | Action | Same as |
+|---|---|---|
+| D-pad (12–15) or left stick (axes 0/1, 0.30 deadzone) | Walk / duck | A/D, ←/→, S/↓ |
+| A (0) | Jump (4f pre-jump) | W / ↑ / Space |
+| X (2) | Punch — one press = ONE hit | J |
+| Y (3) | Kick — one press = ONE hit | K |
+| RB (5) | Special, with a direction held (alone = uppercut, ↓ = slam, → = blast, ← = cyclone) | L |
+| LB (4) | Dash (Kage: air dash in the air) | Shift |
+| B (1) | Throw (tech with your own throw) | J+K / T |
+| LT (6, analog, held past ~35% travel) | Block hold | BLK button |
+| Start (9) | Pause / resume | P / Esc |
+
+- **D-pad wins over the stick** when both are held in the same direction.
+- **Edge detection:** punch / kick / special / dash / throw / jump fire
+  ONCE per press. `Pad.poll()` (once per frame, at the top of
+  `FightScene.update()`) compares each button with the previous frame's
+  state and produces one-frame pressed edges — the same semantics as
+  Pocket's `keyPressed()`. Holding X does not repeat the punch: the
+  edge fires once, `Fighter.update()` edge-detects again on top, and
+  the 6f buffer only ever holds a real press.
+- **Directions are held states** (like `key()`): walk, duck and block
+  read the live pad state every frame. Hold-back blocking still works
+  alongside LT.
+- **Right stick, RT (7) and Back/View (8) are deliberately unmapped.**
+  They do nothing — say so plainly if a player asks; do not wire them
+  to anything without a design reason.
+- **Connect / disconnect:** `Pad.poll()` detects the transition every
+  frame (not only via the `gamepadconnected` event), so a pad plugged
+  in or pulled out mid-game is picked up at once. The menu and the HUD
+  show a plain status line ("🎮 Controller connected — <name>" /
+  "No controller connected"). Disconnecting falls back to keyboard /
+  touch cleanly — nothing restarts, the fight carries on.
+- **No real controller was available for headless verification.**
+  `verify/verify_gamepad.py` injects a mocked `navigator.getGamepads`
+  (a fake Xbox pad driven from the test) and runs the full input suite
+  against it — see FRAMEWORK.md §7. A real Xbox controller on a real
+  browser is still the verdict for feel (stick deadzone, trigger
+  travel, button comfort).

@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FIGHTING UNIVERSE — 2D Fighting Game</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0a0612; overflow: hidden; }
+  * { box-sizing: border-box; }
+  .ui-root { position: absolute; inset: 0; z-index: 2; pointer-events: none;
+    font-family: system-ui, -apple-system, sans-serif; color: #fff; }
+  button { font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  button:disabled { cursor: default; opacity: 0.6; }
+
+  .menu { position: absolute; inset: 0; display: flex; align-items: flex-start; justify-content: center;
+    background: radial-gradient(120% 90% at 50% 0%, #2a0f2e 0%, #0a0612 65%); pointer-events: auto;
+    padding: 16px; overflow-y: auto; }
+  .menu-card { width: 100%; max-width: 860px; text-align: center; margin: auto; }
+  .menu-card h1 { margin: 0; font-size: 30px; line-height: 1; letter-spacing: 4px; }
+  .menu-card h1 .ember { color: #ff5a3c; }
+  .menu-card h1 .kage { color: #b06bff; }
+  .menu-card .tag { color: #c9b8d8; margin: 4px 0 8px; font-size: 13px; }
+  .menu-card h3 { margin: 10px 0 6px; font-size: 12px; letter-spacing: 2px; color: #a98fc4; text-align: left; }
+  .pick-row { display: flex; gap: 12px; justify-content: center; }
+  .pick { flex: 0 0 300px; min-width: 0; background: rgba(255,255,255,0.07); border: 2px solid rgba(255,255,255,0.18);
+    border-radius: 14px; padding: 10px 10px 12px; color: #fff; text-align: center; }
+  .pick.sel { border-color: #f9d733; background: rgba(249,215,51,0.12); }
+  .pick.sel.ember { border-color: #ff5a3c; background: rgba(255,90,60,0.12); }
+  .pick.sel.kage { border-color: #b06bff; background: rgba(176,107,255,0.12); }
+  .pick .sprite { display: block; margin: 0 auto 4px; height: 190px; width: 190px; background-repeat: no-repeat; }
+  .pick .nm { font-weight: 800; font-size: 18px; letter-spacing: 2px; }
+  .pick .ti { font-size: 12px; color: #c9b8d8; }
+  .pick .mv { font-size: 12px; margin-top: 6px; line-height: 1.5; text-align: left; display: block; }
+  .pick .mv b { color: #f9d733; }
+  .stat-row { text-align: left; font-size: 11px; color: #c9b8d8; margin-top: 5px; }
+  .stat-row .stat-lb { display: block; }
+  .bar { height: 5px; border-radius: 3px; background: rgba(255,255,255,0.15); margin: 3px 0 0; overflow: hidden; }
+  .bar i { display: block; height: 100%; }
+  .menu-card.wide { max-width: 980px; }
+  .mode-row { display: flex; gap: 12px; justify-content: center; margin-top: 10px; }
+  .mode-pick { flex: 1; max-width: 400px; background: rgba(255,255,255,0.07); border: 2px solid rgba(255,255,255,0.18);
+    border-radius: 14px; padding: 16px 14px; color: #fff; text-align: center; }
+  .mode-pick:hover { border-color: #f9d733; }
+  .mode-pick b { display: block; font-size: 17px; letter-spacing: 2px; margin-bottom: 8px; }
+  .mode-pick span { font-size: 13px; color: #c9b8d8; line-height: 1.5; display: block; }
+  .faction-block { margin-top: 14px; }
+  .fgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .fcard { background: rgba(255,255,255,0.07); border: 2px solid rgba(255,255,255,0.18);
+    border-radius: 12px; padding: 8px; color: #fff; text-align: center; min-width: 0; }
+  .fcard.sel { border-color: #f9d733; background: rgba(249,215,51,0.12); }
+  .fcard.real.sel { border-color: #ff5a3c; }
+  .fcard .fsprite { display: block; margin: 0 auto 4px; height: 120px; width: 120px; background-repeat: no-repeat; }
+  .fcard .fstandin { display: flex; align-items: center; justify-content: center; margin: 0 auto 4px;
+    height: 120px; width: 120px; border-radius: 12px; border: 2px solid; }
+  .fcard .finit { font-size: 44px; font-weight: 900; letter-spacing: 2px; color: rgba(255,255,255,0.85);
+    text-shadow: 0 2px 6px rgba(0,0,0,0.6); }
+  .fcard .fnm { display: block; font-weight: 800; font-size: 14px; letter-spacing: 1px; }
+  .fcard .fti { display: block; font-size: 11px; color: #c9b8d8; margin-top: 2px; }
+  .fcard .farch { display: block; font-size: 10px; color: #f9d733; margin-top: 3px; letter-spacing: 1px; }
+  .fcard .fmv { display: block; font-size: 11px; color: #c9b8d8; margin-top: 4px; line-height: 1.4; text-align: left; }
+  .stage-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .stage-pick { background: rgba(255,255,255,0.07); border: 2px solid rgba(255,255,255,0.18);
+    border-radius: 12px; padding: 0; overflow: hidden; color: #fff; }
+  .stage-pick.sel { border-color: #f9d733; }
+  .stage-pick img { display: block; width: 100%; height: 72px; object-fit: cover; }
+  .stage-pick .sn { display: block; padding: 4px 4px; font-size: 12px; font-weight: 700; }
+  .big { width: 100%; padding: 11px; font-size: 19px; font-weight: 800; letter-spacing: 2px;
+    background: #f9d733; color: #111; border: none; border-radius: 14px; margin-top: 12px; }
+  .ghost { width: 100%; padding: 12px; margin-top: 10px; font-size: 15px; font-weight: 700;
+    background: transparent; color: #fff; border: 2px solid rgba(255,255,255,0.35); border-radius: 14px; }
+  .help { text-align: left; background: rgba(255,255,255,0.08); border-radius: 12px;
+    padding: 8px 12px; margin-top: 10px; font-size: 12px; line-height: 1.5; }
+  .help p { margin: 5px 0; }
+  .help b { color: #f9d733; }
+  .foot { color: #8a7a9e; font-size: 12px; margin-top: 14px; }
+
+  /* Startup loading screen (v0.7.1) — static HTML so it paints before
+     any script runs; main.js drives it with REAL load progress. */
+  .load-screen { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(120% 90% at 50% 0%, #2a0f2e 0%, #0a0612 65%); transition: opacity 0.3s; }
+  .load-screen.done { opacity: 0; pointer-events: none; }
+  .load-card { width: min(520px, 92vw); text-align: center; font-family: system-ui, -apple-system, sans-serif; color: #fff; }
+  .load-card h1 { margin: 0; font-size: 34px; line-height: 1; letter-spacing: 4px; }
+  .load-card h1 .ember { color: #ff5a3c; }
+  .load-card h1 .kage { color: #b06bff; }
+  .load-tag { color: #c9b8d8; margin: 8px 0 20px; font-size: 13px; letter-spacing: 1px; }
+  .load-bar { height: 16px; border-radius: 8px; background: rgba(255,255,255,0.15); overflow: hidden; border: 1px solid rgba(255,255,255,0.2); }
+  .load-bar i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, #ff5a3c, #f9d733); transition: width 0.15s; }
+  .load-pct { font-size: 15px; font-weight: 800; letter-spacing: 1px; margin: 10px 0 4px; }
+  .load-asset { font-size: 12px; color: #c9b8d8; margin: 0; min-height: 16px; }
+  .load-fail { font-size: 12px; color: #ff8a7a; margin: 8px 0 0; min-height: 16px; line-height: 1.4; }
+
+  @media (max-height: 430px) {
+    .menu { padding: 8px 16px; }
+    .menu-card h1 { font-size: 22px; }
+    .menu-card .tag { font-size: 12px; margin-bottom: 6px; }
+    .pick .sprite { height: 130px; width: 130px; }
+    .stage-pick img { height: 48px; }
+    .menu-card .foot { display: none; }
+    .popup { padding: 12px; }
+    .diff-opt { padding: 6px 10px; margin-top: 6px; }
+    .diff-opt span { display: none; }
+  }
+
+  .hud { position: absolute; top: 0; left: 0; right: 0; padding: calc(env(safe-area-inset-top, 0px) + 6px) 12px 0;
+    pointer-events: none; }
+  .hud-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .pcard { flex: 1; background: rgba(0,0,0,0.45); border-radius: 10px; padding: 6px 10px; }
+  .pcard.right { text-align: right; }
+  .pcard .nm { font-size: 13px; font-weight: 800; letter-spacing: 1px; }
+  .hpbar { height: 12px; border-radius: 6px; background: rgba(255,255,255,0.18); overflow: hidden; margin-top: 4px; }
+  .hpbar i { display: block; height: 100%; }
+  .pips { font-size: 15px; letter-spacing: 3px; margin-top: 2px; }
+  .timer-box { background: rgba(0,0,0,0.45); border-radius: 10px; padding: 6px 12px; text-align: center; min-width: 76px; }
+  .timer-box .tm { font-size: 24px; font-weight: 900; }
+  .timer-box .st { font-size: 11px; color: #c9b8d8; letter-spacing: 1px; }
+  .banner { text-align: center; margin-top: 60px; font-size: 34px; font-weight: 900; letter-spacing: 3px;
+    color: #f9d733; text-shadow: 0 2px 8px #000; }
+  .banner.sub { font-size: 18px; color: #fff; margin-top: 6px; }
+  .pause-btn { pointer-events: auto; background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.4);
+    color: #fff; border-radius: 10px; padding: 6px 10px; font-size: 13px; font-weight: 700; margin-top: 6px; }
+
+  .panel-wrap { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: rgba(0,0,0,0.62); pointer-events: auto; padding: 24px; }
+  .panel { width: 100%; max-width: 380px; background: #17102a; border-radius: 20px; padding: 24px; text-align: center;
+    border: 1px solid rgba(255,255,255,0.15); }
+  .panel h2 { margin: 0 0 8px; letter-spacing: 2px; }
+  .panel p { color: #c9b8d8; margin: 0; font-size: 14px; line-height: 1.5; }
+  .panel .big-score { font-size: 26px; font-weight: 800; color: #fff; margin: 12px 0 4px; }
+  .row { display: flex; gap: 10px; margin-top: 18px; }
+  .row .big, .row .ghost { margin-top: 0; }
+
+  .gear-btn { position: fixed; top: 12px; right: 12px; z-index: 70; width: 44px; height: 44px;
+    border-radius: 50%; background: rgba(255,255,255,0.12); border: 2px solid rgba(255,255,255,0.3);
+    color: #fff; font-size: 22px; line-height: 1; padding: 0; }
+  .popup-backdrop { position: fixed; inset: 0; z-index: 80; background: rgba(0,0,0,0.62);
+    display: flex; align-items: safe center; justify-content: center; padding: 24px; overflow-y: auto; }
+  .popup { width: 100%; max-width: 380px; background: #17102a; border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 20px; padding: 20px; text-align: center; }
+  .popup h3 { margin: 0 0 4px; letter-spacing: 2px; font-size: 15px; }
+  .popup .sub { color: #c9b8d8; font-size: 12px; margin: 0 0 6px; }
+  .diff-opt { display: block; width: 100%; text-align: left; background: rgba(255,255,255,0.07);
+    border: 2px solid rgba(255,255,255,0.18); border-radius: 12px; color: #fff; padding: 10px 12px;
+    margin-top: 8px; font-size: 14px; }
+  .diff-opt.sel { border-color: #f9d733; background: rgba(249,215,51,0.14); }
+  .diff-opt b { display: block; font-size: 15px; letter-spacing: 1px; }
+  .diff-opt span { color: #c9b8d8; font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="load-screen" id="load-screen">
+  <div class="load-card">
+    <h1><span class="ember">FIGHTING</span> <span class="kage">UNIVERSE</span></h1>
+    <p class="load-tag">42 FIGHTERS · 6 FACTIONS · EASTERN URBAN</p>
+    <div class="load-bar"><i id="load-fill"></i></div>
+    <p class="load-pct" id="load-pct">Loading… 0%</p>
+    <p class="load-asset" id="load-asset">Starting up…</p>
+    <p class="load-fail" id="load-fail"></p>
+  </div>
+</div>
+<script src="pocket.js"></script>
+<script src="vdom.js"></script>
+<script src="assets/ember-atlas.js"></script>
+<script src="assets/kage-atlas.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

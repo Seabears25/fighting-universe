@@ -1,0 +1,1138 @@
+# EMBER vs KAGE — Framework Log
+
+The canonical fallback document for this game. Everything in here was read
+out of the actual code and atlases on Nov 13, 2026 (v0.4), not from memory.
+If the code and this log ever disagree, the code wins — then fix the log.
+
+Short player-facing doc: `README.md`. This file is the long log.
+
+**Mechanics live in their own framework: `MECHAINCS.md`** (the user's
+standing rule, Oct 28 2026 — game mechanics live in their OWN per-game
+mechanics framework, not in the progression framework). Frame data,
+wake-up, mix-ups, air game, anti-air, zoning, character meta — all in
+`MECHAINCS.md`. This file covers sprites, structure, and version history.
+**Roster: `ROSTER.md`** (42 fighters, 6 factions — the source of truth for
+who exists; `main.js` mirrors it in the `ROSTER` table).
+
+---
+
+## 1. What this game is
+
+A traditional 2D fighting game: **Ember** (red-fire brawler, heavy,
+close-up) vs **Kage** (masked ninja, fast, long-range katana). Flat ground.
+No platforms, no stocks, no launch-KO, no Smash rules. Best of 3 rounds,
+99-second timer. One player vs CPU. Pocket 1.0.0 + the
+game-shipped VDom, same patterns as RANGER CLASH.
+
+**v0.7: the game is now the full 42-fighter FIGHTING UNIVERSE** (ROSTER.md:
+6 factions × 7, eastern urban). Ember and Kage use their REAL sprite
+sheets; the other 40 are TEMPORARY canvas-drawn stand-ins (the select
+screen says "SPRITE COMING" on every stand-in card) — real sheets are drawn
+one fighter at a time later. Two modes: ARCADE tournament (5-opponent
+ladder across the factions) and VS CPU single fight. Mechanics are in
+`MECHAINCS.md`. Browser delivery only from v0.7 (no APK).
+
+- Project: `~/workspace/fighting-game/` — `index.html`, `main.js`,
+  `pocket.js`, `vdom.js`, `assets/`, `apk/`, `verify/`
+- Sprites (masters): `~/workspace/fighting-game-spritesheet/v2/clean/`
+  (Ember) and `~/workspace/fighting-game-spritesheet/ninja/clean/` (Kage)
+- Game asset copies: `~/workspace/fighting-game/assets/ember/` and
+  `assets/kage/` (same PNGs + `assets/ember-atlas.js` /
+  `assets/kage-atlas.js`, JS-wrapped copies of the atlas JSONs)
+- APK: `~/workspace/your_files/EMBER-KAGE-v0.6.apk` was the last APK
+  (`com.emberkage.game`, versionCode 6). **v0.7 is browser-only — no APK**
+  (user redirect, Dec 4 2026). Deliverable: `index.html` in this folder,
+  verified headless in Chromium.
+
+---
+
+## 2. Sprite requirements — the rules every sheet must follow
+
+### 2.1 Grid (non-negotiable)
+
+| Rule | Value |
+|---|---|
+| Cell size | 512 × 512 px, uniform |
+| Ground line in cell | y = 478 (every pose's feet sit on it) |
+| Pivot (feet point) | (256, 478) |
+| Lift | 0 for ALL poses — airborne poses are bottom-aligned like the rest; float them with a y-offset in code if ever wanted, never by lifting in the sheet |
+| Format | RGBA PNG, transparent background |
+| Source art | Drawn on a pure black background, no text, no labels, no grid in the shipped sheets (`*-clean-labeled.png` previews are preview-only, never shipped) |
+
+### 2.2 Sheet naming
+
+| Sheet | Contents |
+|---|---|
+| `01-simple-combos` | 4 simple combo strings |
+| `02-special-combos` | 4 special-combo finishers |
+| `03-special-moves` | 4 special moves (uppercut / cyclone / ground slam / blast) |
+| `04-movement-defense` | duck, block, hurt, jump, dash forward, dash back (+ idle, see §2.10) |
+| `05-walk` | Walk — 4 frames (see WALK RULE, §2.4) |
+
+Frame names are `{sheet}-{row}-{col}`, e.g. `01-simple-combos-1-1`.
+Animations reference frame names; they never duplicate pixels.
+
+### 2.3 How clean-gridding works
+
+Builders: `fighting-game-spritesheet/v2/build_clean.py` (Ember),
+`fighting-game-spritesheet/ninja/clean/build_clean_kage.py` (Kage),
+`fighting-game-spritesheet/build_walk.py` (walk, both fighters).
+Shared alpha rule: `fighting-game-spritesheet/solid_alpha.py`.
+
+- Detection: connected components on gray > 22, 7×7 elliptical
+  morphological close. Tiny detached fragments are dropped (area < 1200,
+  or area < 4000 with w < 100 and h < 100 — rocks, sparks, FX bits).
+- Split rule: a component taller than 1.7× the nominal row height (Ember)
+  or 1.45× (Kage) is split at row boundaries — search ±25px (Ember) /
+  ±40px (Kage) for the darkest row (Kage: the LAST low-bright row, so the
+  upper pose keeps its feet).
+- Poses are scaled to fit a 460px box, then pasted bottom-aligned to
+  ground y=478 in their 512px cell.
+- Kage sheet 03 is the exception: the purple smoke connects everything
+  into one blob at gray > 22, so it is cut on the NOMINAL grid (3 cols ×
+  4 rows, one pose per cell). The top 20px of every 03 cell is cleared
+  afterwards (faint smoke/grid lines from the cell above; all 03 poses
+  start at y ≥ 92, so no pose is touched).
+- **Paste rule (v0.3 bug fix): use `Image.alpha_composite`, NEVER
+  `sheet.paste(pil, xy, pil)`.** Paste-with-mask squares the alpha of
+  every semi-transparent pixel (a pixel at alpha 163 came out at 104),
+  so smoke and edge feathers came out doubly faded — and a cell copied
+  twice (idle → walk) faded twice. Found Nov 12 when walk frame 1 did
+  not match the idle cell.
+- Atlas regeneration: `fighting-game-spritesheet/merge_atlas.py` merges
+  `_frames.json` + `_walk_frames.json` into the atlas JSON (keeps the
+  animation definitions verbatim, replaces the frame list). Then copy
+  sheets + atlas JS into `fighting-game/assets/`.
+
+### 2.4 WALK RULE (user direction, v0.3)
+
+**The walk is a variation of the idle stance, not a separate stride.**
+
+- Walk frame 1 **IS the idle cell**, copied pixel-for-pixel from the
+  rebuilt `04-movement-defense` clean sheet — not the generator's first
+  frame. Verified pixel-identical (0 differing pixels) for both fighters.
+- Frames 2–4 are small variations of that same stance: a small weight
+  shift, one foot lifts a few inches and takes a short step forward and
+  back, then the other foot. Guard stays up the whole time, torso stays
+  upright, feet stay near the ground. No big stride, no lean, no run.
+- The loop returns seamlessly to idle (frame 4 is a wide guard close to
+  idle; frame 1 is idle).
+- Facing: the walk faces the SAME way as the fighter's idle. Ember's
+  idle faces RIGHT (04-1-1); Kage's idle faces LEFT (04-1-4). The game
+  flips sprites with `flipX` from `facing`, so walk and idle always agree
+  per fighter.
+- Walk timing: 180 ms per step (`main.js` `curFrame`, matches the atlas
+  durations). Walk speed is unchanged by the art: Ember 165 px/s,
+  Kage 195 px/s.
+- Superseded: v0.2's walk was a standalone upright stride cycle (also 4
+  frames). The user rejected it — walk must grow out of idle.
+
+### 2.5 FILL RULE (user direction, v0.3)
+
+**A sprite's body must be fully solid — no transparent holes inside the
+silhouette. The stage must never show through the fighter.**
+
+- Root cause (found Nov 12, magenta-background check): the old key
+  (gray > 22 detection, gray 18 → 55 alpha feather) made dark clothing
+  see-through. Kage's navy gi and Ember's dark vest/pants live at
+  gray 9–55, so the stage showed through their torsos as pinholes — and
+  the v0.2 walk sheets (thin side profiles, mostly dark clothing) were
+  nearly fully transparent. Measured: Kage walk opaque pixels 80,766 →
+  213,265 after the fix (2.6×); Ember walk 95,700 → 185,261.
+- Rule (`solid_alpha.py`): any pixel with gray ≥ 9 that is NOT purple
+  shadow-smoke is BODY and gets alpha 255. Pure black (gray < 9) stays
+  transparent.
+- Purple shadow-smoke is `(B − G > 25) and (R − G > 12)`. Smoke keeps its
+  old feathered alpha and stays wispy — do NOT solidify it. Skin, katana,
+  red fire/sash and tan dust all fail the smoke test, so they solidify
+  (anything gray > 55 was already opaque).
+- Real see-through gaps in a pose (arm/torso triangle, gap between legs)
+  stay transparent: they are pure black in the source (gray < 9), so the
+  solid rule never touches them. No hole-filling is applied on top — a
+  pinhole pass (`fill_pinholes.py`, fills enclosed holes < 60px ringed
+  ≥ 80% by solid body) found 0 fillable holes after the solid rule; the
+  remaining specks are 1–2px edge feather, sub-pixel in-game.
+- Verify with the magenta check: composite frames onto bright magenta
+  (`fighting-game/verify/magenta_check.py`). Body must show zero magenta;
+  smoke may show magenta (it is wispy by design). Ember is fully solid;
+  Kage has only pinprick dots left on the mask/sash (edge feather).
+
+### 2.7 SIZE RULE (user direction, v0.4)
+
+**Sprites stay consistent in size across all animations. The renderer
+draws the full 512px cell at ONE fixed size for every frame
+(`SCALE = 0.46`, `render()` — no per-frame scaling, ever). The fix is in
+the art, not the draw code.**
+
+- **The reference is the idle body height.** Ember idle = 368px in the
+  cell, Kage idle = 358px (robust body height — see below). Every pose
+  is rescaled in its cell so its body height equals its fighter's idle
+  body height.
+- **Robust body height** = the vertical span of rows whose longest
+  contiguous body run is > 25px. Head, boots and torso are wide runs;
+  thin FX wisps (ember particles, smoke trails) are not. Body = alpha >
+  128, excluding FX (bright orange fire for Ember, purple shadow-smoke
+  for Kage). Measured by `fighting-game-spritesheet/normalize_size.py`.
+- **What was wrong (v0.3 audit):** every pose had been scaled
+  independently to fit a 460px box (`scale = min(460/cw, 460/ch, 1.4)`),
+  so a wide pose (extended punch/kick + FX trail) got a much smaller
+  scale than a tall pose. Walk steps rendered 449–452 vs idle 368
+  (+23% — the fighter visibly GREW when he started walking); Kage's
+  sheet-03 special moves rendered 190–262 vs idle 358 (53–73% — the
+  fighter visibly SHRANK when he threw a special); Ember/Kage special
+  poses rendered 406–460 vs idle ~360 (+15–25%).
+- **The fix (`normalize_size.py`, 49 frames rescaled):**
+  - robust height > 1.10 × idle → SHRINK by idle/robustH (Ember 16
+    frames, Kage 17 — mostly dramatic special poses and the walk steps).
+  - robust height < 0.80 × idle AND body area < 0.80 × idle area → GROW
+    by idle/robustH, capped so the torso's widest run stays inside the
+    cell (factor ≤ 508 / torsoMaxRun) and factor ≤ 1.9 (Kage 16 frames —
+    mostly sheet-02 special combos and all of sheet 03). After the fix,
+    rescaled frames measure 353–369 (Ember, target 368) and 353–378
+    (Kage, target 358) by the same metric, except the three metric
+    artefacts below.
+  - The pose is re-pasted bottom-aligned to ground y=478, trimmed box
+    centred horizontally (same rule as the builders), clipped to the
+    cell. The body is never clipped on purpose; FX / a katana tip may
+    touch the cell edge. **But "bottom-aligned" means the BODY's bottom
+    (§2.8 GROUND RULE), not the cell's lowest opaque pixel — the
+    builders' version of this rule was the v0.5 floating bug: it keyed
+    off stray fragments instead of the boots.**
+- **Left alone by design (not off-size):**
+  - Wide horizontal poses (a lunge, a spin, a horizontal kick): low
+    robust height but NORMAL body area — the body is the same size, just
+    lying sideways. Rescaling them by height would make them enormous.
+  - Deep-crouch duck frames (04 R1C2–C3, both fighters): a crouch is
+    shorter by design, not a shrunken fighter.
+  - Jump frames: tucked airborne bodies are legitimately compact; their
+    body area already matches idle.
+- **Metric artefacts (not scale errors, checked visually):** Kage
+  02-1-4 measures 325 — the frame holds TWO figures (a leaping ninja
+  plus a small crouched echo, the generator's rush effect), so the
+  metric spans both; the main body reads correctly. Kage 03-1-3 measures
+  453 — arms + katana raised overhead legitimately extend above the
+  head; head-to-feet is ~410. Kage 03-3-1 measures 378 — the katana held
+  overhead; head-to-feet is ~340.
+- **How to check a new sprite:** run `normalize_size.py` (dry-run the
+  measurement first if unsure) — any frame outside 0.90–1.10 × idle
+  robust height gets rescaled. Then run `merge_atlas.py` to regenerate
+  the atlases and sync the game assets. **Re-running `build_clean.py` /
+  `build_clean_kage.py` / `build_walk.py` alone reintroduces the drift**
+  (they fit each pose to the 460 box) — `normalize_size.py` must run
+  after any clean rebuild.
+
+### 2.8 GROUND RULE (user direction, v0.5 — "the characters [are] floating")
+
+**Fighters must stand planted on the floor: boots on the stage's ground
+line, shadow under the feet. A fighter that floats even a few pixels
+reads as wrong instantly.**
+
+- **The rule:** for every GROUNDED pose, the BODY's bottom sits at cell
+  y=478. Body = the largest connected component of the alpha>20 mask
+  (the torso + limbs + boots as one piece). The renderer anchors the
+  cell at pivot (256,478) and `feetY = groundY`, so body-bottom 478 is
+  exactly feet-on-floor. (`plant_feet.py` enforces this; 29 frames
+  shifted in v0.5.)
+- **What was wrong (v0.5 audit, measured not guessed):** the clean
+  builders and `normalize_size.py` bottom-aligned each cell by its
+  LOWEST opaque pixel — but in several cells the lowest pixel is NOT a
+  boot. Ember's idle (04-1-1): body ends at y=462, while a detached
+  46×11px dark debris sliver sits at y=467–477. So the body was pasted
+  16 cell px (7.4 screen px) above the ground line and Ember floated in
+  idle, walk (frame 1 IS the idle cell), duck, block and dash. Kage's
+  idle was planted (body 476) — the bug hit Ember hardest. The same
+  pattern (body 461–469, stray fragment at 477) was in 29 frames total:
+  Ember 20, Kage 9.
+- **The fix (`plant_feet.py`):** per frame, body bottom = largest
+  component's lowest row; shift the WHOLE cell down by
+  (478 − body_bottom) so the body lands at 478. FX moves with the body
+  (a ground fire-ring stays at the feet). Tiny detached debris
+  (area < 500) that ends up below y=480 after the shift is erased — it
+  would render under the floor (Ember's idle sliver was deleted this
+  way). Frames whose body bottom is already ≥ 470 (float ≤ 3.7px,
+  sub-2px on screen) are left alone.
+- **Airborne frames are EXEMPT — a leap reads as air by its shape.**
+  Do not plant them: Ember rush launch (02-1-3), Kage rush launch
+  (02-1-3), Kage shuriken throw leap (03-4-2, body 412 — a genuine
+  mid-air throw, 160 ms), Kage jump tuck (04-3-2). The game has no
+  y-offset system, so these frames float by design while `feetY`
+  stays on the ground — the tucked/leaping pose is what sells the air.
+  Jump landing frames (frame 4) ARE planted — they play as `feetY`
+  returns to `groundY`.
+- **Stage grounds — the floor line is the painted platform top + 8px.**
+  The Ranger stage JPGs are byte-identical to RANGER CLASH's, and
+  Ranger measured their platform tops by gradient scan: Solar 338,
+  Neon 386, Void 337 (540-space), with collision at painted-top +
+  8px (`PLAT_DROP`, "so fighters stand ON the platforms"). The
+  fighting game inherited Solar correctly (0.625 ≈ 338/540) but Neon
+  (0.645, should be 0.715) and Void (0.665, should be 0.624) wrong —
+  on Neon fighters floated ~9px above the platform's back edge (38px
+  above the front edge where feet belong); on Void they were sunk
+  ~22px into the slab. v0.5 grounds (painted top + 8px, same as
+  Ranger's collision line): Dojo 0.80 (unchanged — mid-deck; back edge
+  0.755, front lip 0.862, feet land on the wood), Solar 0.641, Neon
+  0.730, Void 0.639. `groundY = Math.round(VH × ground)`.
+- **Shadow:** a soft ellipse under each fighter (`draw()`, drawn
+  BEFORE the fighters so it sits under the boots): `rgba(0,0,0,0.45)`,
+  w72 h12, at `groundY + 4`. The v0.4 shadow (0.35 alpha, w64) was
+  nearly invisible on dark wood/neon, so the eye had no contact cue —
+  part of the floating read. It is the visual anchor that sells
+  "planted"; if a fighter ever looks floaty, check the shadow first.
+- **How to check a new sprite:** run `plant_feet.py` (it reports every
+  frame's body bottom and shift). Any grounded frame with body bottom
+  < 470 is a floating bug. Then `merge_atlas.py`. **How to measure a
+  new stage's ground:** find the painted top of the main platform
+  (gradient scan, or Ranger's measured values if it is a Ranger
+  stage), add 8px in 540-space, divide by 540. For a flat floor like
+  the Dojo deck, pick a point on the floor plane (back edge 0.755,
+  front lip 0.862 — 0.80 is mid-deck) and check the screenshot: feet
+  on wood, shadow under them.
+- **Spawn is NOT the bug:** p1 spawns at x=330, p2 at x=630, centred.
+  Fighters at the far screen edge in verify screenshots are the
+  verify script walking them there, not a spawn error.
+
+### 2.9 FRAME FIT RULE (user direction, v0.6 — "make sure the sprites
+animations fit into the frame correctly so that the combos can look good")
+
+**Every animation frame's FULL pose — body + weapon + FX — must fit
+inside its 512 cell with a small clear margin, so nothing is clipped
+at the cell edge mid-combo.**
+
+- **The rule:** in every cell, the kept content fits inside
+  [14, 498] on both axes — ~14px clear margin on every edge (12–16px
+  in practice; the tightest v0.6 frame, Kage's uppercut, is 13px).
+  Measure with the edge-touch test: opaque pixels (alpha>12) within
+  4px of a cell edge; >20 px on an edge = touching = fail. A pose can
+  also be cramped or off-centre without touching — check the labeled
+  preview (`*-clean-labeled.png`, checker background, red ground line)
+  by eye, not just by numbers.
+- **What was wrong (v0.6 audit, measured not guessed):** the v0.4
+  `normalize_size.py` grew Kage's short-bodied special poses to idle
+  body height with a torso-only width cap, so FX trails (slash arcs,
+  cyclone rings, slam bursts) were pushed past the cell edges — its own
+  docstring admitted "FX / a katana tip may touch the cell edge". Edge
+  touch on Kage `02-special-combos`: R1C2, R2C1, R4C1, R4C3; on Kage
+  `03-special-moves`: R1C1, R1C3, R2C1, R2C2, R2C3, R3C1, R3C2, R3C3,
+  R4C2, R4C3 — 14 cells, all of them combo/special frames, so the
+  combos were the thing that looked bad. Ember's 01/02/03/04/05 showed
+  NO edge-touching cells, and a visual audit found his frames all sit
+  at 458–460px wide with 26–27px margins — but with bleed fragments
+  (see below). Kage 03 was also cut on a nominal grid (smoke connects
+  everything), so it carries adjacent-row bleed.
+- **The fix (`fit_frames.py`, sheets 01/02/03 both fighters; 04/05
+  already fit, untouched):** per cell, (1) drop bleed components —
+  thin strips (h≤16 & w≥150), full-width bands (x≤2 & x+w≥510), small
+  <3000px edge fragments not overlapping the largest bbox dilated
+  12px, non-largest <15000px not overlapping the largest bbox dilated
+  40px; (2) fit-scale about the pivot (256,478) so kept content fits
+  [14,498], `s = min(1, …)`, NO horizontal re-centring (the pose
+  stays where the fighter stands); (3) re-plant feet per the GROUND
+  RULE; (4) re-apply the FILL RULE, gated on alpha>0 so resampling
+  halos stay transparent; recompute `trimmed_in_cell` in `_frames.json`.
+  Backups: `clean-v05-backup/` in both clean folders.
+- **Audit table (v0.6 fix):**
+
+  | Frame | What was wrong | Edge(s) | Fix | Margin after |
+  |---|---|---|---|---|
+  | Kage 02 R1C2 (rush 2) | slash arc past the cell | L+R | scale 0.945 | 14px |
+  | Kage 02 R2C1 (rush 5) | rush FX past the cell | L+R | scale 0.945 | 14px |
+  | Kage 02 R4C1 (slam 1) | slam burst past the cell | L+R | scale 0.945 | 14px |
+  | Kage 02 R4C3 (slam 3) | slam burst past the cell | L+R | scale 0.945 | 14px |
+  | Kage 02 R4C4 (slam 4) | bleed strip, 1156px | — | strip dropped | 14px |
+  | Kage 03 R1C1 (uppercut 1) | crouch FX past the cell | L+R | scale 0.945 | 14px |
+  | Kage 03 R1C3 (uppercut 3) | uppercut arc off the top-right | R+T | scale 0.949 | 13px |
+  | Kage 03 R2C1 (cyclone 1) | adjacent-row bleed bands | L+R | 2 bands dropped | 16px |
+  | Kage 03 R2C2 (cyclone 2) | cyclone ring past the cell | L+R | scale 0.945 | 14px |
+  | Kage 03 R2C3 (cyclone 3) | ring + bleed bands | L+R | scale 0.945 + 6 bleeds dropped | 14px |
+  | Kage 03 R3C1 (slam charge) | charge FX past the cell | L+R | scale 0.945 | 14px |
+  | Kage 03 R3C2 (slam 2) | slam FX past the cell | L+R | scale 0.945 | 14px |
+  | Kage 03 R3C3 (slam 3) | slam FX + bleed strip | L+R | scale 0.945 + strip dropped | 14px |
+  | Kage 03 R4C2 (shuriken leap) | leap FX past the cell | L+R | scale 0.945 | 14px |
+  | Kage 03 R4C3 (shuriken 3) | throw FX past the cell | L+R | scale 0.945 | 14px |
+  | Ember 03 R3C1 | 1 thin bleed strip at y=121 | — | strip dropped | 22px |
+
+  Ember: no scale change anywhere (all 1.0), no shifts; Kage body
+  bottoms unchanged by the fit (474–479, airborne exempt). Frame
+  counts unchanged: Ember 71, Kage 67.
+- **SIZE RULE tension — stated honestly:** the 13 Kage frames above
+  shrank to 0.945–0.949 (5–5.5%) to fit. The fighter reads ~5% smaller
+  in those special frames than in idle — about 2.4 screen px on a
+  175px-tall fighter, barely visible, and the alternative (a clipped
+  slash arc vanishing at the cell edge mid-combo) looks broken. No
+  frame shrank more than 5.5%. If a future pose needs more than ~10%
+  to fit, that is a redraw signal, not a bigger shrink — do not scale
+  a fighter down to a toy.
+- **Two more artifacts found by the same audit (`clean_foreign.py`),
+  neither caused by the fit fix:**
+  - **Kage 02 R1C4 — a SECOND Kage.** A head-and-shoulders component
+    (146×84px, area 6710, bbox (171,403)) sat below the airborne
+    fighter's feet in the Shadow Rush launch frame — the top of the
+    R2C4 pose, grouped into this cell by centroid when the sheet was
+    built. It would have flashed a second head at the fighter's feet
+    for ~160 ms mid-combo. Deleted (found by bbox match). Only three
+    non-largest components >4000px exist in all 01–03 sheets; the
+    other two are the poses' own FX and stay: Kage 02 R3C3's vertical
+    smoke column (91×286) and Kage 03 R4C2's ground smoke (186×51).
+  - **Kage 03 — a straight dark band at the feet.** In R1C1, R1C2,
+    R2C2, R3C1, R3C2, R3C3, a near-black, near-neutral band (RGB 6–42,
+    |R−B|<15) ran 400–484px wide at cell rows y471–475 — source
+    background noise at the bottom of the nominal-grid crops,
+    solidified to alpha ~130 by the v0.3 FILL RULE. It rendered as a
+    ruler-straight dark line under the fighter's feet. Cleared
+    column-aware: in band rows (y468–477) clear only near-black
+    neutral pixels in columns with no SOLID pixel below the ground
+    line (y479–490) — boots and real ground FX are preserved. The
+    band had been part of the largest component's bottom, so the six
+    cells were re-planted +4–5px after clearing to put the feet back
+    on y=478 (GROUND RULE). A full-width-row scan (≥450 opaque
+    px/row) is too blunt to use — wide FX legitimately spans ~450px.
+- **Left alone deliberately:** Ember 02 R2C2's red fist fragment and
+  Ember 03 R2C2's boots fragment at the cell edges — the v0.3 log
+  already records them as reading as FX, and the crops could not
+  prove them foreign without risking real FX. Kage 02 R2C4's bottom
+  streaks (top of R3C4's ground-burst FX) and Kage 03 R4C3's top
+  strip (the pose's own katana tip) — same reason.
+- **Not recoverable:** Kage 03 R4C1 (shuriken charge) is still
+  excluded — cropped at the waist in the source, no rescale or
+  re-centre can recover it. The existing stand-in (R4C3 recovery
+  guard) stays; do NOT resurrect the cropped cell and do NOT invent
+  a new pose.
+- **How to check a new sprite:** run the edge-touch test on the clean
+  sheet (alpha>12 within 4px of any edge, >20 px = fail) and read the
+  min margin; look at the labeled preview. If a frame touches, run
+  `fit_frames.py` (scale about the pivot, never crop the pose), then
+  re-plant per the GROUND RULE, then `merge_atlas.py`.
+
+### 2.10 Idle — where it comes from
+
+- **Kage** has a real `idle` animation in his atlas: 1 frame,
+  `04-movement-defense-1-4` (R1C4 ready stance, held).
+- **Ember has NO idle animation in his atlas** (17 entries + walk).
+  `main.js` `buildAnims()` synthesizes one from the duck row's standing
+  frame `04-movement-defense-1-1` so the fighter is never invisible.
+  The menu preview shows R1C4 for both fighters (`spriteStyle`).
+- If Ember ever gets a drawn idle row, delete the synthesis in
+  `buildAnims()` and put the real `idle` in his atlas.
+
+---
+
+## 3. Fighter inventory (v0.6 — as the atlases stand)
+
+### 3.1 Ember — 71 frames, 19 animations
+
+Sheets: 01 `2560×2048` 5×4, 19 frames · 02 `2048×2048` 4×4, 15 frames ·
+03 `1536×2048` 3×4, 12 frames · 04 `2560×2560` 5×5, 21 frames ·
+05 `2048×512` 4×1, 4 frames.
+
+| Animation | Sheet / row | Frames | Durations (ms) | Damage per frame | Live height* | Input |
+|---|---|---|---|---|---|---|
+| simple_combo_1_jab_rush | 01 R1 | 5 | 80,80,90,90,120 | 4,5,6,7,8 | high | J, press again ≤300ms to chain (§4.6) |
+| simple_combo_2_hook_kick | 01 R2 | 5 | 90,90,100,90,140 | 5,6,7,5,10 | mid | K, press again ≤300ms to chain (§4.6) |
+| simple_combo_3_palm_sweep | 01 R3 | 4 | 100,100,90,150 | 6,7,0,9 | low (sweep) | Punch, Punch, Kick (low) |
+| simple_combo_4_step_kick | 01 R4 | 5 | 90,90,90,100,140 | 6,6,5,8,10 | mid | Punch×3, Kick, Kick |
+| special_combo_1_ember_rush | 02 R1 | 4 | 140,90,160,160 | 0,4,14,12 | mid | Special, Punch, Special, Special |
+| special_combo_2_ember_cyclone | 02 R2 | 3 | 140,160,160 | 0,12,10 | mid | Special, Special, Kick |
+| special_combo_3_ember_slam | 02 R3 | 4 | 140,150,200,200 | 0,12,18,18 | mid | Special ×4 |
+| special_combo_4_ember_flurry | 02 R4 | 4 | 110,160,200,140 | 7,12,18,0 | mid | Punch, Special×3 |
+| special_1_ember_uppercut | 03 R1 | 3 | 140,160,140 | 0,14,0 | high (anti-air) | L alone |
+| special_2_ember_cyclone_kick | 03 R2 | 3 | 140,160,120 | 0,12,0 | mid | ← + L |
+| special_3_ember_ground_slam | 03 R3 | 3 | 140,180,220 | 0,10,18 | mid | ↓ + L |
+| special_4_ember_blast | 03 R4 | 3 | 180,160,120 | 0,10,0 | mid (projectile) | → + L |
+| duck | 04 R1 | 5 | 80,80,0,80,80 | — | — | Hold Down |
+| block | 04 R2 | 3 | 0,0,0 | — | — | Hold Back / Down+Back |
+| hurt | 04 R2C4 | 1 | 200 | — | — | On hit |
+| jump | 04 R3 | 4 | 80,0,0,90 | — | — | Up |
+| dash_forward | 04 R4 | 4 | 70×4, loop | — | — | Shift / DSH |
+| dash_back | 04 R5 | 4 | 70×4, loop | — | — | Shift / DSH |
+| walk | 05 R1 | 4 | 180×4, loop | — | — | A/D or ←/→ |
+
+\* Live height = `ATTACK_PROPS` in `main.js`, the heights `takeHit()`
+actually blocks against. The dormant `ATTACK_HEIGHT_TAGS` table
+(§6.1) tags jab_rush as mid, cyclones as high and ground slam as low —
+deliberately different, and NOT in use.
+
+Ember stats: walk 165 px/s, jump velocity −640, Power 0.9, Speed 0.55,
+Range 0.5. Heavy damage up close, slower walk.
+
+Ember known flaws (atlas): 02 R2C2 has a small red fist fragment at its
+bottom edge (top of the frame below, cut through a trail); 03 R2C2 has a
+small red FX fragment at its top edge; 01 R2C3 has a small grey
+motion-line fragment at its left edge; airborne poses are bottom-aligned
+(add a y-offset in code if they should float). 02 R2C4 is an empty cell;
+04 R2C5–R5C5 are empty. 02 R2 is only 3 frames — the diving slam is one
+tall frame, R3C3, kept whole, not two. Movement R2C4 is NOT a block —
+the generator drew a falling pose; it is repurposed as `hurt`.
+
+### 3.2 Kage — 67 frames, 20 animations
+
+Sheets: 01 `2048×2048` 4×4, 16 frames · 02 `2048×2048` 4×4, 16 frames ·
+03 `1536×2048` 3×4, 11 frames (R4C1 blank) · 04 `2048×2560` 4×5, 20 frames ·
+05 `2048×512` 4×1, 4 frames.
+
+| Animation | Sheet / row | Frames | Durations (ms) | Damage per frame | Live height* | Input |
+|---|---|---|---|---|---|---|
+| simple_combo_1_blade_rush | 01 R1 | 4 | 80,80,90,120 | 4,5,6,7 | high | J, press again ≤300ms to chain (§4.6) |
+| simple_combo_2_kick_slash | 01 R2 | 4 | 90,90,100,140 | 5,6,7,10 | mid | K, press again ≤300ms to chain (§4.6) |
+| simple_combo_3_palm_sweep | 01 R3 | 4 | 100,100,90,150 | 6,7,0,9 | low (sweep) | Punch, Punch, Kick (low) |
+| simple_combo_4_step_slash | 01 R4 | 4 | 90,90,100,140 | 6,6,8,10 | mid | Punch×2, Kick, Slash |
+| special_combo_1_shadow_rush | 02 R1 | 4 | 140,90,160,160 | 0,4,14,12 | mid | Special, Punch, Special, Special |
+| special_combo_2_shadow_cyclone | 02 R2 | 4 | 140,160,160,160 | 0,12,10,12 | mid | Special, Special, Kick |
+| special_combo_3_shadow_slam | 02 R3 | 4 | 140,150,200,200 | 0,12,18,18 | mid | Special ×4 |
+| special_combo_4_shadow_flurry | 02 R4 | 4 | 110,160,200,140 | 7,12,18,0 | mid | Punch, Special×3 |
+| special_1_shadow_uppercut | 03 R1 | 3 | 140,160,140 | 0,14,0 | high (anti-air) | L alone |
+| special_2_shadow_cyclone_slash | 03 R2 | 3 | 140,160,120 | 0,12,0 | mid | ← + L |
+| special_3_shadow_ground_slam | 03 R3 | 3 | 140,180,220 | 0,10,18 | mid | ↓ + L |
+| special_4_shadow_shuriken_blast | 03 R4 | 3 | 180,160,120 | 0,10,0 | mid (projectile) | → + L |
+| idle | 04 R1C4 | 1 | 0 (held) | — | — | Standing |
+| duck | 04 R1 | 4 | 80,80,0,80 | — | — | Hold Down |
+| block | 04 R2 | 4 | 0,0,0,0 | — | — | Hold Back / Down+Back |
+| hurt | 04 R2C4 | 1 | 200 | — | — | On hit |
+| jump | 04 R3 | 4 | 80,0,0,90 | — | — | Up |
+| dash_forward | 04 R4 | 4 | 70×4, loop | — | — | Shift / DSH |
+| dash_back | 04 R5 | 4 | 70×4, loop | — | — | Shift / DSH |
+| walk | 05 R1 | 4 | 180×4, loop | — | — | A/D or ←/→ |
+
+Kage stats: walk 195 px/s, jump velocity −680, Power 0.65, Speed 0.95,
+Range 0.85. Faster, longer katana reach, shuriken projectile.
+
+Kage known flaws (atlas): **03 R4C1 shuriken charge is cropped at the
+waist in the source and is EXCLUDED** — R4C1 is blank; the atlas uses
+R4C3 recovery guard as the charge pose (charge → throw → recovery).
+01 R4C2 shows an X-slash with two katanas at once (reads as a
+double-blade flourish; he carries one on his back + one in hand).
+02 R2C2 has a small purple smoke sliver at its bottom edge; R4C2 a thin
+purple line at its top edge — split bleed, reads as FX. 03 rows 2–4 had
+faint horizontal smoke/grid lines at the top of their cells (top 20px
+cleared — see §2.3). 04 R2C2 (high block) and R3C2 (tucked jump) were
+one merged blob in the source — split at y=542; a white katana-tip
+sliver and a dark fragment under the block's feet were painted out by
+hand. Airborne poses are bottom-aligned (same note as Ember).
+
+---
+
+## 4. How the game works
+
+### 4.1 Menu flow
+
+1. **Step 1 — pick your fighter.** Ember or Kage cards with live sprite
+   previews (idle cell, `spriteStyle`) + stat bars. The CPU plays the
+   other one. Gear button (⚙, corner) opens the CPU difficulty popup:
+   Easy / Normal / Hard / Training, with APPLY and CANCEL. Choosing a
+   fighter then `CHOOSE STAGE →` goes to step 2.
+2. **Step 2 — pick a stage.** Thumbnail grid with names. `FIGHT ON
+   <stage>` loads assets, then the fight. `← BACK TO FIGHTERS` returns.
+3. **Fight → results panel.** `REMATCH` starts a new match with the same
+   fighters/stage/difficulty; `CHANGE UP` returns to the menu.
+4. Pause: P or Esc, or the `II PAUSE` button → panel with RESUME /
+   QUIT TO MENU.
+
+Menus are VDom with `onPointerDown` — never `onClick` (Pocket's
+container calls `setPointerCapture` on pointerdown, which retargets the
+following click away from the DOM button; VDom `onClick` never fires
+inside a Pocket game — verified in RANGER CLASH).
+
+### 4.2 Match rules
+
+- HP 100 each. Best of 3 rounds — first to 2 round wins takes the match.
+- Timer 99 seconds, counts down only in `fight` phase. At 0: higher HP
+  takes the round (`TIME UP`); equal HP = draw round, no point.
+- KO: HP 0 → `K.O.!`, loser state `ko`, winner's `wins++`. Round end
+  lasts 1.9s, then next round (HP 100/100, positions reset, timer 99) or
+  the match panel (`<name> WINS!`, score, win/loss record saved via
+  Pocket Save as `record` {wins, losses}).
+- Intro: `ROUND n` 1.1s → `FIGHT!` 0.6s → fight.
+- Fighters face each other automatically (facing flips when the foe
+  crosses over, except during attack/ko/down). Bodies push apart when
+  they overlap (min separation 56px). Fighters clamp to x ∈ [56, 904].
+
+### 4.3 Fighter state machine (`main.js`, class `Fighter`)
+
+States: `idle`, `walk`, `dash`, `jump`, `duck`, `block`, `blockstun`,
+`attack`, `hurt`, `down`, `ko`.
+
+- `idle` — standing, idle anim (or synthesized Ember idle).
+- `walk` — moving toward/away; anim `walk`, 180 ms/frame; speed from
+  `def.walk`.
+- `dash` — 0.18s burst at 430 px/s in the input/facing direction,
+  cooldown 0.4s. `dash_forward` if dashing toward the foe, else
+  `dash_back`.
+- `jump` — single jump, `vy = def.jumpV` (−640 Ember, −680 Kage),
+  gravity 1500 px/s². Air control 90 px/s. Jump anim picked by `vy`:
+  < −200 takeoff frame, > 200 landing frame, else tucked-air frame.
+- `duck` — hold Down; shows duck frame `min(2, len−1)`.
+- `block` / `blockstun` — see §4.5. Block anim frame: low block → frame
+  2, high block → frame 0.
+- `attack` — plays the attack anim; the frame whose `damage > 0` and not
+  yet hit fires once (`animHitDone`). After the last frame, back to idle.
+- `hurt` — hitstun 0.30s (0.45 heavy ≥ 10 dmg, 0.55 special), knockback
+  22px (55 heavy), hitstop 0.06s, spark FX. `hurt` anim frame 0.
+- `down` — sweep knockdown, 0.85s, then idle. Invulnerable while down.
+- `ko` — HP 0, drawn at 0.85 alpha, match/round logic in `FightScene`.
+
+`curFrame()` rules: attack → `animIdx`; walk → `walkAnimT / 0.18`;
+jump → by `vy`; duck → frame 2; block → frame 2 (low) / 0 (high);
+hurt/down → frame 0; else idle frame 0.
+
+### 4.4 Controls
+
+Keyboard:
+
+| Action | Keys |
+|---|---|
+| Walk | A / D or ← / → |
+| Jump | W / ↑ / Space |
+| Duck / crouch | S / ↓ |
+| Block | Hold Back (away from foe) or BLK button; crouch + block = low block |
+| Dash | Shift (left/right) |
+| Punch (combo string) | J — one press = ONE hit; press again ≤ 300 ms to chain (§4.6) |
+| Kick (combo string) | K — one press = ONE hit; press again ≤ 300 ms to chain (§4.6) |
+| Special | L (alone uppercut, ↓+L ground slam, →+L blast/shuriken, ←+L cyclone) |
+
+Touch (Pocket `Button`s, pointer-driven, `main.js` `FightScene.enter()`):
+
+| Button | Position (VW 960 × VH 540) | Radius | Input |
+|---|---|---|---|
+| ◀ left | (60, VH−108) | 34 | `left` |
+| ▶ right | (160, VH−108) | 34 | `right` |
+| ▼ down / crouch | (110, VH−50) | 26 | `down` — centred UNDERNEATH the ◀ ▶ pair |
+| JMP | (230, VH−62) | 30 | `up` (pressed) |
+| P punch | (VW−230, VH−62) | 32 | `punch` (pressed) |
+| K kick | (VW−150, VH−62) | 32 | `kick` (pressed) |
+| S special | (VW−70, VH−62) | 32 | `special` (pressed) |
+| BLK block | (VW−150, VH−128) | 30 | `block` (held) |
+| DSH dash | (VW−70, VH−128) | 30 | `dash` (pressed) |
+
+`input.down` = ArrowDown / KeyS / `btnDown.held`. Edge-triggered
+actions (jump/punch/kick/special/dash) fire on press, not hold
+(`prev` tracking).
+
+**Xbox controller (v0.7.1, Gamepad API, standard mapping — see
+MECHAINCS.md §13 for the full table):** D-pad or left stick (0.30
+deadzone, D-pad wins) moves/ducks, A jumps, X punches, Y kicks, RB
+specials, LB dashes, B throws, LT (held past ~35%) blocks, Start
+pauses/resumes. Right stick, RT and Back/View are unmapped. The pad
+feeds the SAME `p.input` fields as keyboard/touch (`Pad` in `main.js`,
+polled once per frame at the top of `FightScene.update()` / `MenuScene
+.update()`; action buttons are one-frame pressed edges from the previous
+frame's button states, directions are held states). Player 1 only — no
+local 2-player versus. The menu and HUD show a plain status line
+("🎮 Controller connected — <name>" / "No controller connected"); a
+disconnect falls back to keyboard/touch with nothing restarting.
+
+### 4.5 Blocking and hits
+
+- Block by holding Back (away from the foe) while the foe attacks, or
+  holding the BLK button. `blocking` is `'high'` standing, `'low'` when
+  also holding Down.
+- **Crouch + block = low block.** Sweep vs crouch-block chips 1 HP per
+  hit frame, no knockdown. Sweep vs standing block deals full damage
+  and knocks down. Duck-block beats a sweep.
+- **Sweep beats a standing block** (low attack vs high block is not
+  blocked — see `takeHit`: `blocked` is true for high+high, any mid,
+  low+low).
+- A **high punch whiffs a ducking foe** (`tryMeleeHit`: `def.ducking &&
+  props.height === 'high'` → no hit).
+- Air: a melee hit whiffs a jumping foe unless the attack is
+  `antiAir` (uppercuts). Projectiles hit at torso height
+  (`feetY − 110`, ±110px vertical window).
+- Blocked hits chip 1 HP (2 for specials/projectiles) and cause
+  `blockstun` 0.22s + 14px pushback. Unblocked hits deal the animation's
+  damage, hitstun, knockback, spark FX.
+- Reach: melee hits land if the foe is within `props.reach + 34` px and
+  in front (`facingOk`, or closer than 40px). Reaches are in
+  `ATTACK_PROPS` (§3 tables, `reach` column in the code).
+- Projectiles: Ember Blast (fireball, r=16) / Kage Shuriken (r=13),
+  speed 400 px/s, 10 HP, removed on hit or off-screen. Spawned from the
+  projectile frame of `special_4_*_blast`.
+
+### 4.6 Combo rule — press-per-hit with a chain window (v0.4)
+
+**One press plays ONE hit of the punch/kick string — never the whole
+string.** (Before v0.4, one J press played the entire 4–5 frame combo
+automatically.)
+
+- **The rule:** press J (punch string) or K (kick string) once → one
+  frame of the string plays and lands one hit. Press the SAME button
+  again inside the window → the next hit in the string plays. A 3-hit
+  string takes 3 presses; a 5-hit string (Ember's jab rush) takes 5.
+- **The window:** `COMBO_WINDOW_MS = 300` (`main.js`, top-level
+  constant, one place — the only number to change). The window opens
+  the moment a hit's frame ends and lasts 300 ms — short on purpose,
+  about two frames of the string, a small time after the current hit
+  lands. It is a real clock (`game.time`): it lapses whether the
+  fighter is standing, walking or ducking.
+- **The window lapses → the chain drops.** The next press starts a
+  fresh hit 1, never hit 2. Proof in-game: Ember jab hit 1 deals 4,
+  hit 2 deals 5 — after a timeout the next hit deals 4 again.
+- **The chain never passes the last frame.** After the string's final
+  hit, no window opens at all; the next press starts a fresh chain.
+- **Range still governs whether a hit CONNECTS.** The chain plays all
+  its hits, but each hit still has to be in reach (v0.1 knockback/range
+  rule, unchanged). Knockback is +22/hit and the min separation is
+  56px, so from a standing start the 5th hit of Ember's jab rush whiffs
+  (56 + 4×22 = 144px > 134px reach) — the hit plays, it just doesn't
+  connect. In real play the attacker walks forward between hits; the
+  verify script proves the full string lands (30 dmg) with D held and
+  250 ms press spacing.
+- **Mashing fast still only advances one hit per press.** A press that
+  lands DURING a hit's frame is QUEUED (`comboQueue`, an array of
+  `'punch'`/`'kick'`, capped at `COMBO_QUEUE_MAX = 3`) and chains the
+  moment the hit ends — same button continues the chain, the other
+  button starts a fresh chain of its own kind. There is no auto-play.
+  The queue (not a single slot) matters because one hit plays out in
+  ~150 ms (frame + 60 ms hitstop), faster than a player mashes — two
+  presses can land inside one hit, and a single slot would collapse
+  them into one and drop a hit. A press queued during the string's
+  LAST hit starts a fresh hit 1 when the string ends.
+- **Hitstop must not eat a chain press.** A hit freezes the scene for
+  60 ms (`scene.hitstop`), and the scene update returns early during
+  it — `readPlayerInput()` never runs and Pocket clears the one-frame
+  key pulse at frame end. So during the freeze the scene still reads
+  the input and queues the press on the attacker, exactly as the
+  attack branch does. The CPU is NOT read during the freeze (the
+  freeze freezes the CPU); only the human's chain press is remembered.
+- **What drops the chain:** the window lapsing with no press; getting
+  hit or blocking a hit (`takeHit` resets it); jumping; dashing;
+  throwing a special or a finisher (`startAttack` resets it); a round
+  ending. Pressing during hitstun/blockstun does nothing.
+- **The CPU plays by the same rule.** Its combo presses go through
+  `tryChainHit` and the same window — it does not bypass it. Its think
+  interval (Normal ~0.11–0.18s between decisions) is inside the window,
+  so it can chain when it decides to punch again; on Easy (react
+  0.24s) it often lets the window lapse.
+- **Specials and the finisher are UNCHANGED:** one press = one special
+  (full animation, cooldown 2.2s); the finisher still needs the foe
+  reeling within 0.7s of your last hit with `comboCount ≥ 1` (§4.7).
+  `comboCount` accumulates across a chain's hits (it is only reset when
+  a fresh chain starts or a special is thrown), so a 3-hit chain leaves
+  `comboCount = 3` for the finisher check.
+- **HUD (v0.5): NO on-screen prompt for the window.** The `CHAIN OPEN
+  — press J/K again!` text was removed at the user's direction ("I
+  don't need the indication of the combo in the hub" — hub = HUD).
+  The mechanic is UNCHANGED (press-per-hit, 300 ms window, queue,
+  hitstop handling) — you feel the timing, nothing tells you. The
+  `FINISHER READY — L` indicator is a different indicator and STAYS.
+- **State (Fighter):** `comboStep` = index of the next hit (0 = no
+  chain), `comboKind` = `'punch' | 'kick'`, `comboWindowUntil` =
+  game.time the window closes, `comboQueue` (queued chain presses,
+  max `COMBO_QUEUE_MAX = 3`), `attackSingle` (this attack is one chain
+  hit, not a full animation), `comboIsLast` (the hit just played was
+  the string's last frame).
+- **Tuning:** raise `COMBO_WINDOW_MS` and chains get forgiving, lower
+  it and they get strict. The value is the user's call — 300 ms is the
+  shipped value, chosen as "a small time within the next frame", not a
+  generous buffer. `COMBO_QUEUE_MAX` (3) is the mash depth: raise it
+  and faster mashing is honoured, lower it and extra mid-hit presses
+  are dropped.
+
+### 4.7 Specials and the finisher
+
+- L alone → uppercut (anti-air). ↓+L → ground slam. →+L → blast /
+  shuriken projectile. ←+L → cyclone kick / slash. Special cooldown
+  2.2s (1.2s for a finisher).
+- **Finisher:** land a punch/kick string, and while the foe is still
+  reeling (foe `hurt`/`blockstun`, < 0.7s since your last hit,
+  `comboCount ≥ 1`), press L — a special-combo finisher plays
+  (Ember/Shadow Rush → Cyclone → Slam → Flurry, cycling in order via
+  `finisherIdx`). HUD shows `FINISHER READY — L` when available.
+
+### 4.8 CPU opponent
+
+Difficulty (`DIFFS` in `main.js`):
+
+| Level | react (s) | speed | cdMul | blunder | block |
+|---|---|---|---|---|---|
+| EASY | 0.24 | 0.82 | 1.6 | 0.25 | 0.25 |
+| NORMAL | 0.14 | 1.0 | 1.0 | 0.08 | 0.45 |
+| HARD | 0.08 | 1.12 | 0.7 | 0.0 | 0.65 |
+| TRAINING | 99 | 0 | 99 | 1 | 0 (idle: stands still) |
+
+CPU thinks every `react` seconds: walks/dashes in when far (> 150px),
+punches/kicks/specials up close, picks a special by range (blast far,
+ground slam or uppercut near, uppercut vs airborne foe), blocks
+reactively when the player attacks in range (< 170px, probability
+`block`, holds block 0.4–0.8s), crouch-blocks sometimes, dashes back
+sometimes, and whiffs a decision with probability `blunder`. Edge
+inputs (punch/kick/special/jump/dash) are re-asserted for exactly one
+frame (`_cpuEdge`).
+
+### 4.9 Stages
+
+| Stage | File | Ground line | Note |
+|---|---|---|---|
+| Neon Dojo Rooftop (home) | `assets/stages/stage-dojo.jpg` | 0.80 × VH | New for this game: flat wooden rooftop, torii gate, lanterns, neon city. One clear ground line, no platforms. |
+| Solar Foundry | `stage-solar.jpg` | 0.641 | From RANGER CLASH (painted top 338 + 8) |
+| Neon District | `stage-neon.jpg` | 0.730 | From RANGER CLASH (painted top 386 + 8) |
+| Void Engine | `stage-void.jpg` | 0.639 | From RANGER CLASH (painted top 337 + 8) |
+
+Ranger stages' floating platforms are background only — the fight
+happens on the main platform's flat top. Ground Y in pixels is
+`Math.round(VH × ground)`. Grounds are the painted platform tops + 8px
+in 540-space (Ranger's `PLAT_DROP` — see §2.8 GROUND RULE). v0.1–v0.4
+had Neon 0.645 and Void 0.665, which floated/sank the fighters — fixed
+in v0.5. Solar was already right (0.625 ≈ 338/540) and moved only the
+8px to 0.641.
+
+### 4.10 Tech
+
+- Pocket 1.0.0 (`pocket.js`) + game-shipped VDom (`vdom.js`), same
+  patterns as RANGER CLASH. `file://` forces the Canvas2D renderer
+  (WebGL textures taint on `file://`); served over http(s) it uses
+  WebGL. Same game either way.
+- Render scale: `SCALE = 0.46`, `CELL = 512`, pivot (256, 478) — a
+  fighter draws 235px tall on a 960×540 stage. APK bundle uses 256px
+  cells at `SCALE = 0.92` (same on-screen size).
+- Atlases are embedded as JS (`assets/ember-atlas.js`,
+  `assets/kage-atlas.js`) so no fetch is needed on `file://`.
+- Drawing: fighters render with `drawImage` (10-arg form). `drawTexture`
+  only takes 4 args — a 10-arg `drawTexture` call silently draws the
+  whole sheet off-screen (v0.1 bug, fixed).
+- Fighters are NOT `scene.add()`ed (the scene would call `update(dt)`
+  with no foe) — `FightScene.enter()` wires `fighter.game` /
+  `fighter.scene` by hand, and sets `window.__FG` there too (the old
+  scene's `exit()` clears it during `replace()`).
+- Test hook: open `index.html?test=1` to jump straight into a fight
+  (Ember vs Kage CPU, Normal, Dojo). The fight scene is exposed as
+  `window.__FG` for automation.
+- Audio: `beep()` via Pocket audio (hit/block/jump/KO blips). No music.
+
+### 4.10 File map
+
+```
+fighting-game/
+  index.html            menu/HUD CSS + script tags
+  main.js               the whole game (menu, fighters, fight, CPU, HUD)
+  pocket.js, vdom.js    engine + VDom (copied from RANGER CLASH)
+  README.md             short player-facing doc
+  FRAMEWORK.md          this file — the fallback log
+  MECHAINCS.md          the mechanics framework (frame data, wake-up,
+                        mix-ups, air, anti-air, zoning, character meta)
+  ROSTER.md             the 42-fighter universe — source of truth
+  assets/
+    ember/ 01-simple-combos.png 02-special-combos.png 03-special-moves.png
+           04-movement-defense.png 05-walk.png
+    kage/  (same 5 sheets)
+    ember-atlas.js, kage-atlas.js   JS-wrapped atlas JSONs
+    stages/ stage-dojo.jpg stage-solar.jpg stage-neon.jpg stage-void.jpg
+  apk/
+    build_apk.sh        manual chain: javac -> d8 -> aapt2 link ->
+                        zip classes.dex -> zipalign -> apksigner
+    sync_apk_v05.py     syncs the game into apk/app/assets/emberkage
+                        (256px cells, halved atlases, SCALE 0.92)
+    app/                Android shell (MainActivity.java, manifest, res)
+  verify/
+    verify_v02.py       headless Playwright checks (v0.2; basis for v0.3)
+    verify_v03.py       headless Playwright checks (v0.3)
+    verify_v04.py       headless Playwright checks (v0.4: size + combo)
+    verify_v05.py       headless Playwright checks (v0.5: ground + no CHAIN OPEN)
+    verify_v06.py       headless Playwright checks (v0.6: frame fit + all combos)
+    verify_v07.py       headless Playwright checks (v0.7: mechanics + roster + ladder)
+    verify_gamepad.py   headless Playwright checks (v0.7.1: Xbox controller, mocked Gamepad API)
+    verify_loadbar.py   headless Playwright checks (v0.7.1: startup loading screen, real progress + blocked asset)
+    magenta_check.py    composite frames onto magenta to check the FILL RULE
+    *.png               screenshots from verification runs
+
+fighting-game-spritesheet/
+  solid_alpha.py        the FILL RULE (shared by all builders)
+  build_walk.py         walk clean-grid (idle frame 1 + generated steps)
+  fill_pinholes.py      post-pass: fills <60px holes ringed by solid body
+  normalize_size.py     the SIZE RULE (v0.4): rescale every pose in its
+                        cell to the idle body height; must run after any
+                        clean rebuild
+  plant_feet.py         the GROUND RULE (v0.5): shift every grounded pose
+                        so its BODY bottom sits at cell y=478; must run
+                        after normalize_size.py
+  fit_frames.py         the FRAME FIT RULE (v0.6): drop bleed, fit-scale
+                        wide poses about the pivot to [14,498], re-plant
+                        feet, re-apply FILL; runs after plant_feet.py
+  clean_foreign.py      v0.6 cleanup: Kage 02 R1C4 second head + Kage 03
+                        dark band at the feet (column-aware clear)
+  merge_atlas.py        rebuilds atlas JSONs from _frames.json + _walk_frames.json
+  v2/                   Ember raw sheets + media-generation files
+    clean/              Ember clean masters + ember-fighter-v2-atlas.json
+    clean-v02-backup/   v0.2 clean sheets (pre-fill-rule)
+    build_clean.py      Ember clean builder
+  ninja/                Kage raw sheets + media-generation files
+    clean/              Kage clean masters + kage-fighter-v1-atlas.json
+    clean-v02-backup/   v0.2 clean sheets (pre-fill-rule)
+    clean/build_clean_kage.py   Kage clean builder
+```
+
+---
+
+## 5. Version history
+
+- **v0.1 (Nov 12):** Game built. Kage clean-gridded (63 frames). Neon
+  Dojo Rooftop stage + 3 Ranger alternates. Traditional rules (HP 100,
+  best of 3, 99s). Verified headless: menus flow, punches 100→72, kicks
+  →60, blast 10 HP, KO → round 2, Ember wins 2–0, rematch works, zero
+  console errors. Bugs fixed during verification: wrong `drawTexture`
+  call made fighters invisible; Ember's atlas has no `idle` (synthesized
+  from the duck-row stand frame); fighters not `scene.add()`ed caused
+  `takeHit` to throw on `this.game.time` so a fireball hit every frame
+  until the foe died; `window.__FG` cleared by the old scene's `exit()`
+  on REMATCH. APK v0.1 (`com.emberkage.game`, versionCode 1).
+- **v0.2 (Nov 12):** NEW drawn 4-frame walk cycles for both fighters
+  (upright, relaxed stride; Ember 67→71 frames, Kage 63→67; dash frames
+  no longer used for walk). Touch ▼ button at (110, VH−50), centred
+  under the ◀ ▶ pair (moved up to VH−108), wired to `input.down` like
+  keyboard S. Crouch + block (BLK or hold-away) = low block; sweep vs
+  crouch-block chips 1 HP/frame, no knockdown. Low/mid/high tags added
+  to the code but NOT wired up (see §6.1). Verified headless: walk anim
+  confirmed on the new frames, ▼ hold crouches, KO → round 2 → EMBER
+  WINS 2–0 → rematch, zero console errors. APK v0.2 (versionCode 2).
+- **v0.4 (Nov 13):** SIZE RULE (§2.7): every pose rescaled in its cell
+  to the idle body height — 49 frames rescaled by
+  `fighting-game-spritesheet/normalize_size.py` (Ember walk steps were
+  +23% over idle, Kage sheet-03 specials were 53–73% of idle). Wide
+  horizontal poses and deep-crouch duck frames left alone by design.
+  COMBO RULE (§4.6): punch/kick strings are now press-per-hit with a
+  300 ms chain window (`COMBO_WINDOW_MS` in `main.js`) — one press =
+  one hit, press again inside the window to chain, wait past it and the
+  chain drops to hit 1. Presses landing mid-hit are QUEUED
+  (`comboQueue`, max `COMBO_QUEUE_MAX = 3`), not a single slot — one
+  hit plays out in ~150 ms (frame + 60 ms hitstop), faster than a
+  player mashes, so two presses can land inside one hit. Hitstop no
+  longer eats a chain press (the scene reads input during the freeze).
+  A press during the last hit starts a fresh hit 1. Range still
+  governs connection: from a standing start Ember's 5th jab whiffs
+  (knockback +22/hit, min separation 56px, reach 134px) — the verify
+  script proves the full string lands (30 dmg) with D held. Verified
+  headless (see §7). APK v0.4 (versionCode 4).
+- **v0.5 (Nov 13):** GROUND RULE (§2.8): fighters were floating — the
+  clean builders bottom-aligned cells by the LOWEST opaque pixel, but
+  in several cells that pixel is a detached debris fragment, not a
+  boot (Ember idle: body ends y=462, a 46×11px sliver sits at y=477, so
+  the body floated 7.4 screen px). `plant_feet.py` shifts 29 frames so
+  each GROUNDED pose's body bottom (largest component) sits at cell
+  y=478; airborne frames (rush launches, shuriken leap, jump tuck)
+  exempt by design. Stage grounds fixed to the painted platform tops
+  + 8px (Ranger's measurement): Solar 0.641, Neon 0.730 (was 0.645 —
+  fighters floated ~9px above the platform), Void 0.639 (was 0.665 —
+  fighters were sunk ~22px into the slab); Dojo stays 0.80 (mid-deck).
+  Ground shadow strengthened (0.35→0.45 alpha, w64→72) so it anchors
+  the feet. CHAIN OPEN HUD prompt removed at the user's direction
+  ("don't need the indication of the combo in the hub") — chain
+  mechanic UNCHANGED (press-per-hit, 300 ms, queue, hitstop handling);
+  FINISHER READY stays. Verified headless (see §7). APK v0.5
+  (versionCode 5).
+- **v0.6 (Nov 18):** FRAME FIT RULE (§2.9): every frame's full pose
+  fits its 512 cell with ~14px margin. `fit_frames.py` dropped bleed
+  and fit-scaled 13 Kage combo/special frames (0.945–0.949) whose FX
+  ran off the cell edge — the v0.4 SIZE RULE growth had pushed slash
+  arcs, cyclone rings and slam bursts past the edges, clipping the
+  combos. Ember needed no scaling (1 bleed strip dropped). Two more
+  artifacts found and fixed by the same audit (`clean_foreign.py`):
+  Kage 02 R1C4 carried a SECOND Kage head-and-shoulders below the
+  fighter's feet (top of the R2C4 pose — deleted), and Kage 03 had a
+  straight near-black band at y471–475 in six cells (source background
+  noise solidified by the v0.3 FILL RULE — cleared column-aware, feet
+  re-planted +4–5px). Feet still planted at y=478, frame counts
+  unchanged (Ember 71, Kage 67), combo mechanic UNCHANGED. Kage 03
+  R4C1 still excluded (cropped at the waist — not recoverable, not
+  resurrected). Verified headless (see §7). APK v0.6 (versionCode 6).
+- **v0.3 (Nov 12):** Walk is now a variation of the idle stance (§2.4):
+  frame 1 IS the idle cell (pixel-identical, verified 0 differing
+  pixels), frames 2–4 are small idle-stance steps from newly generated
+  strips (Ember facing right, Kage facing left, matching their idles).
+  FILL RULE (§2.5): every sprite's body is fully solid — the old
+  gray>22 / 18→55 key made dark clothing see-through (Kage walk opaque
+  pixels 80,766 → 213,265; Ember walk 95,700 → 185,261); purple smoke
+  stays wispy. Paste bug found and fixed: builders now use
+  `alpha_composite`, not paste-with-mask (which squared semi-transparent
+  alpha). FRAMEWORK.md created (this file). Verified headless (see §7).
+  APK v0.3 (versionCode 3).
+
+- **v0.7 (Dec 4):** MECHANICS POLISH PASS + FULL ROSTER GAME — browser
+  only, no APK (user redirect). **Mechanics (MECHAINCS.md, new file):**
+  frame data for every move (one table per fighter — Ember/Kage
+  hand-tuned, stand-ins archetype-generated); 6f input buffer (fires
+  during blockstun/recovery/hitstop, incl. reversals); 4f pre-jump; 2f
+  landing recovery; hitstop scales with strength (light 8f / medium 10f /
+  heavy 14f / special 12f); dash 11f, cancellable at 8f, backdash
+  throw-invulnerable only. **Low/mid/high WIRED UP** (§6.1 — the v0.2 stub
+  is gone); chip ONLY from specials/projectiles, never a KO. **Wake-up /
+  okizeme:** soft 40f / hard 52f knockdowns, one delayed wake-up (+10f),
+  quick rise on soft only (−8f), 3f wake-up invulnerability, meaties, safe
+  jumps — and NO meterless invincible reversal exists (no meter yet; the
+  DP is anti-air invulnerable only, −23/−17 on block). **Mix-ups:** sweep
+  (low) / overhead (high, 20–22f) / throw (5f, tech window 8f,
+  throw-invulnerable 5f after blockstun/wake-up). **Air:** jump-ins are
+  overheads with depth-scaled advantage capped +8 block / +10 hit; Kage
+  air kick is a true cross-up; Kage gets ONE air dash (4f/8f/4f), Ember
+  gets none. **Anti-airs:** Ember DP (5f, AA invuln 1–14f, −23) + cr.HP
+  (9f, +6/−4); Kage 6P slash (6f, upper-body invuln, 0/−4). **Zoning:**
+  light blast = slow projectile + fast recovery (total 34f), heavy blast =
+  fast projectile + more recovery (total 44f); fireball triangle holds;
+  projectiles cancel each other. **Character meta:** Ember shoto HP 100,
+  Kage rushdown HP 88 (damage ×0.85). **No new poses** — new moves reuse
+  the closest existing frame (MECHAINCS.md §10); throw is flagged as
+  needing a drawn frame later. Combo mechanic UNCHANGED (press-per-hit,
+  300 ms, no CHAIN OPEN). **Full roster game:** 42 fighters (ROSTER.md),
+  mode select (Arcade tournament ladder of 5 across the factions, or VS
+  CPU single fight), faction-grouped select screen; Ember/Kage real
+  sprites, the other 40 TEMPORARY canvas stand-ins (select screen says
+  "SPRITE COMING" — never presented as finished art). **Late fixes found
+  during verification (Dec 4, all in main.js unless noted):** frame
+  semantics — a hit lands ON the stated startup frame and a move ends at
+  total−1 (so the documented advantages hold exactly); invuln windows are
+  0-based (DP "1–14f" = moveF 0–13); air attacks only connect near the
+  ground (feet within 130 px — a jump kick started at the apex whiffs);
+  chip flag added to every special (uppercut/cyclone/slam/blasts), not
+  just projectiles; throws resolve ONLY in tryThrowHit — a throw used to
+  also fall through tryMeleeHit, deal counter-hit damage, and skip the
+  tech window; Kage's cross-up air kick bypasses the facing check (blocking
+  still recomputed from the attacker's current side); air-dash cancel into
+  an air attack is ENFORCED after frame 6 (startAirMove refuses earlier);
+  getting hit mid-air cancels your air attack (takeHit clears airMove) —
+  without it, Kage's 6P anti-air traded with the jump-in instead of
+  beating it cleanly. Verified headless (see §7): **96 checks pass, 0
+  console/page errors**. No APK.
+
+- **v0.7.1 (Dec 4):** XBOX CONTROLLER SUPPORT + STARTUP LOAD BAR —
+  browser only, no APK. **Controller (MECHAINCS.md §13):** standard
+  Xbox mapping via the Gamepad API — D-pad / left stick (0.30 deadzone,
+  D-pad wins) move/duck, A jump, X punch, Y kick, RB special (with
+  directions: alone uppercut, ↓ slam, → blast, ← cyclone), LB dash
+  (Kage: air dash), B throw, LT (analog, past ~35%) block hold, Start
+  pause/resume. The pad feeds the SAME `p.input` fields as keyboard /
+  touch (`Pad` in `main.js`, polled once per frame; action buttons are
+  one-frame pressed edges from the previous frame's button state, so
+  holding X never repeats a punch); the 6f input buffer, press-per-hit
+  combos and all frame data apply to the pad exactly as to the keyboard.
+  Right stick, RT and Back/View are deliberately unmapped. Menu and HUD
+  show a plain status line ("🎮 Controller connected — <name>"); a
+  disconnect falls back to keyboard/touch with nothing restarting.
+  Player 1 only — no local 2-player versus. **Load bar:** the game now
+  shows a startup loading screen (title, bar, percentage, current
+  asset) tracking REAL progress — 14 files (10 sprite sheets + 4 stage
+  images); the 40 canvas-drawn stand-ins are not loading assets and do
+  not count. A failed file is retried once, then the game continues
+  without it and names the missing file in plain words on the screen;
+  the bar never hangs. At 100% there is a brief "Ready!" beat, then the
+  menu opens automatically — no click needed (no music / no audio to
+  unlock). Verified headless (see §7): `verify_gamepad.py` (mocked
+  Gamepad API — no real controller was available headless) and
+  `verify_loadbar.py` (delayed + blocked assets).
+
+---
+
+## 6. Not yet wired / open items — be honest
+
+### 6.1 Low / mid / high attack heights — WIRED UP in v0.7
+
+`main.js`: every move in the `MOVES` tables carries its height, and
+`takeHit()` resolves blocking against it (MECHAINCS.md §3). The old
+`ATTACK_HEIGHT_TAGS` table and the `NOT WIRED UP YET` stub are gone —
+deleted in v0.7, replaced by the move tables. The dormant tags'
+deliberate differences from the live heights are resolved as: jab/blade
+rush are now **mid** (were live high), cyclone kick/slash are now **high**
+(were live mid), ground slam is now **low** (was live mid). One behaviour
+change from the old table: a high attack no longer whiffs a ducking foe —
+overheads and jump-ins are *supposed* to hit crouchers (that is the
+high/low mix-up); the old whiff rule was a v0.1 quirk of the unwired table.
+
+### 6.2 Not built at all
+
+- No super meter (so NO meterless invincible reversal exists — see
+  MECHAINCS.md §4; the DP is anti-air invulnerable only), no 2-player
+  local versus.
+- No walk-backwards distinct animation (walk plays the same frames
+  flipped; dash_back covers the fast retreat).
+- Ember has no drawn idle animation in his atlas (§2.10) — synthesized
+  from 04-1-1 in code.
+- Airborne poses float by design (rush launches, shuriken leap, jump
+  tuck — §2.8 GROUND RULE exceptions); no y-offset in code for
+  jump/uppercut/dive frames.
+- Stand-in fighters have no special-combo finisher (L while the foe reels
+  plays their cyclone special instead) and no drawn throw frame — see
+  MECHAINCS.md §10. Both come with their real sheets.
+
+### 6.3 Known inconsistencies to decide on (not fixed in v0.3)
+
+- **Kage's facing is mixed across his own sheets.** His attack sheets
+  (01–03) face RIGHT; his movement sheet (04) faces LEFT in the
+  duck/idle rows (idle 04 R1C4 faces left, block 04 R2C1 faces right).
+  The game flips by `facing`, so as P2 (CPU) Kage's idle/walk face the
+  foe correctly, but as P1 his idle and walk face AWAY from the foe
+  while his attacks face toward them. Fix options (needs the user's
+  call): mirror the movement sheet to face right, or redraw it facing
+  right. The v0.3 walk matches the idle as it stands (faces left) —
+  do not "fix" the walk alone, it would then contradict the idle.
+- Kage 01 R4C2 dual-katana X-slash (reads as a double-blade flourish).
+- Kage 03 R4C1 shuriken charge excluded (cropped at the waist); R4C3
+  stands in as the charge pose.
+- Ember movement R2C4 is a falling pose repurposed as `hurt`, not a
+  block. Ember's `block` uses only 3 frames (R2C1–C3).
+
+### 6.4 Verification limits
+
+- All verification is headless (Playwright/Chromium, `file://`).
+  **Phone testing is still the verdict** — touch-button feel, the ▼
+  button's thumb reach, and real-device performance are unproven.
+- Touch buttons were tapped headlessly with synthetic pointer events
+  (two-pointerId dispatch for ▼+BLK); a real thumb multi-touch hold
+  has not been tested.
+
+---
+
+## 7. How to verify (v0.7 runbook)
+
+1. `python3 fighting-game/verify/verify_v07.py` (Playwright/Chromium,
+   `file://`): frame-data spot checks (jab advantage, sweep −12 or worse,
+   DP −23/−17, throw tech window 8f); buffer test (press during blockstun
+   fires on the first valid frame); wake-up tests (meaty beats mash, safe
+   jump blocks DP, delayed wake-up breaks meaty timing); mix-up tests
+   (sweep beats stand block / loses to crouch block, overhead beats crouch
+   block, throw beats block / loses to jump); air tests (deep jump-in
+   advantage, cross-up flips block direction, Kage air dash works, Ember
+   has none); anti-air tests (DP beats jump-in, whiffed DP is punishable);
+   zoning tests (fireball vs jump vs anti-air triangle); roster checks
+   (all 42 fighters load and are selectable, a tournament ladder runs to
+   a winner, a stand-in fight runs to KO); combo mechanic UNCHANGED
+   (press-per-hit, 300 ms, no CHAIN OPEN); full fight to KO. Expect
+   **zero console errors, zero page errors**. Screenshots in `verify/`.
+2. Ground + frame-fit checks as in v0.5/v0.6 (kept in verify_v07.py for
+   Ember/Kage: feet at y=478, no edge-touching cells).
+3. `python3 fighting-game/verify/verify_gamepad.py` (v0.7.1): injects a
+   mocked `navigator.getGamepads` (fake Xbox pad, driven from the test)
+   — menu/HUD status line, D-pad + stick walk/duck, A jump, X punch
+   (one press = one hit, holding X does NOT repeat), Y kick, RB + direction
+   specials, LB dash + Kage air dash, B throw, LT block (normal = 0 chip,
+   blast = 2 chip), disconnect → keyboard still works, pad-driven fight
+   to KO. Zero console errors. No real controller was available headless
+   — a real Xbox pad on a real browser is still the verdict for feel.
+4. `python3 fighting-game/verify/verify_loadbar.py` (v0.7.1): fresh load
+   shows the loading screen first, the bar advances on real asset loads
+   (delayed images) and hits 100%, the percentage matches loaded/total,
+   the menu appears after load with zero console errors; a blocked asset
+   shows its name on the screen and the bar still reaches 100%.
+5. Magenta check: `python3 fighting-game/verify/magenta_check.py` —
+   composite the atlas frames onto magenta; body must show no magenta.
+6. No APK step in v0.7 — browser delivery only. The old
+   `apk/sync_apk_v06.py` + `build_apk.sh` are NOT run for v0.7.
+
+## 8. How to rebuild the sprites (runbook)
+
+1. Edit/generate a raw sheet (pure black background, no text).
+2. Ember 01–04: `python3 fighting-game-spritesheet/v2/build_clean.py`
+   Kage 01–04: `python3 fighting-game-spritesheet/ninja/clean/build_clean_kage.py`
+   Walk: `python3 fighting-game-spritesheet/build_walk.py`
+   (walk needs the rebuilt 04 sheets first — frame 1 comes from them).
+3. **Size-normalize (required — do not skip):**
+   `python3 fighting-game-spritesheet/normalize_size.py` — rescales
+   every pose to the idle body height (SIZE RULE, §2.7). Re-running the
+   clean builders alone reintroduces the per-pose fit-to-460 drift.
+4. **Plant the feet (required — do not skip):**
+   `python3 fighting-game-spritesheet/plant_feet.py` — shifts every
+   grounded pose so its BODY bottom sits at cell y=478 (GROUND RULE,
+   §2.8). The builders bottom-align by lowest pixel, which keys off
+   stray fragments instead of boots — skipping this step reintroduces
+   the floating bug.
+5. `python3 fighting-game-spritesheet/merge_atlas.py` — regenerates
+   both atlas JSONs and syncs the game asset copies + atlas JS.
+6. Check the `*-clean-labeled.png` previews (checker, R/C labels, red
+   ground line) and run the magenta check (§7 step 2).
+5. Update the atlas `known_flaws` if a flaw was fixed or introduced.
+6. Bump the version in `main.js` (header comment + menu footer) and in
+   `README.md`; add a history entry in §5 above.

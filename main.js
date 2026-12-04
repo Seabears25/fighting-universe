@@ -1,0 +1,1850 @@
+// FIGHTING UNIVERSE — traditional 2D fighting game, v0.7.
+// v0.7: MECHANICS POLISH PASS — the full core-mechanics framework lands
+// (see MECHAINCS.md, the per-game mechanics framework; FRAMEWORK.md points
+// at it). Frame data for every move, 6f input buffer, 4f pre-jump, 2f
+// landing recovery, hitstop scaling, wired low/mid/high blocking, chip
+// only from specials (never a KO), wake-up/okizeme (meaty, safe jump,
+// delayed wake-up, throw-invulnerable backdash, NO meterless invincible
+// reversal — the DP is anti-air invulnerable only), throws with tech,
+// air game (jump-ins, cross-ups, Kage air dash — Ember has none),
+// anti-airs (Ember DP + cr.HP, Kage 6P-style slash), zoning triangle
+// (fireball beats walk, jump beats fireball, anti-air beats jump).
+// Combo mechanic UNCHANGED (press-per-hit, 300ms window, no CHAIN OPEN
+// HUD text). Kage's facing still awaits the user's call — not fixed.
+// v0.7 also expands the game to the full 42-fighter universe (ROSTER.md):
+// Ember and Kage use their REAL sprite sheets; the other 40 are
+// TEMPORARY canvas-drawn stand-ins (say so on the select screen) — real
+// sheets get drawn one fighter at a time later, per the user's rule.
+// Browser delivery only — no APK in v0.7.
+// Flat ground, no platforms, no stocks. Best of 3 rounds, 99s timer.
+// Built on Pocket 1.0.0 + the game-shipped VDom, same patterns as RANGER CLASH.
+(function () {
+  'use strict';
+  const { Game, Scene, Entity, Texture, Button } = Pocket;
+  const { h, Root } = VDom;
+  const VW = 960, VH = 540, ROUND_TIME = 99, SCALE = 0.46;
+  const CELL = 512, PIVOT_X = 256, PIVOT_Y = 478;
+  // v0.4 COMBO RULE — the chain window, in milliseconds. One press plays
+  // ONE hit of a punch/kick string; press again inside this window to
+  // chain the next hit, wait past it and the chain drops to hit 1.
+  const COMBO_WINDOW_MS = 300;
+  const COMBO_QUEUE_MAX = 3;
+  // v0.7 MECHANICS — all timings in FRAMES (1f = 1/60s; the Pocket loop is
+  // a fixed 60Hz step, so one Fighter.update() call is exactly one frame).
+  const INPUT_BUFFER_F = 6;    // input buffer window (research: 5-6f sweet spot)
+  const PREJUMP_F = 4;         // pre-jump: grounded, throwable, cannot act
+  const LAND_F = 2;            // landing recovery after a jump
+  const WAKE_INVULN_F = 3;     // invulnerable while standing up (2-4f standard)
+  const THROW_TECH_F = 8;      // throw tech window (7-10f standard)
+  const THROW_INVULN_F = 5;    // throw-invulnerable after blockstun / wake-up
+  const KNOCKDOWN_SOFT_F = 40; // soft knockdown (quick-risable, -8f by holding up)
+  const KNOCKDOWN_HARD_F = 52; // hard knockdown (cannot be quick-risen)
+  const DELAYED_WAKE_F = 10;   // ONE delayed wake-up timing: hold down on knockdown
+  const DASH_F = 11;           // dash total frames; cancellable into block/attack at 8f
+  const DASH_CANCEL_F = 8;
+  const HITSTOP = { light: 8, medium: 10, heavy: 14, special: 12 }; // frames, scales with strength
+
+  /* ------------------------------------------------------------ gamepad */
+  // v0.7.1 — XBOX CONTROLLER SUPPORT (Gamepad API, standard mapping).
+  // The pad feeds the SAME p.input fields as keyboard/touch — there is
+  // NO second input path. Directions are HELD states (like key());
+  // action buttons are ONE-FRAME pressed edges (like keyPressed()),
+  // computed here from the previous frame's button states. Fighter
+  // .update() edge-detects again on top, so a held button can never
+  // repeat a punch. Poll ONCE per frame (FightScene.update / MenuScene
+  // .update call Pad.poll() at the top) and cache the result — polling
+  // twice would eat an edge, and readPlayerInput() can run twice in one
+  // frame (hitstop path + fight path, though only one runs).
+  // Player 1 only — this game is 1P vs CPU; there is NO local 2-player
+  // versus (FRAMEWORK.md §6.2). The first non-null gamepad is P1.
+  const PAD_DEADZONE = 0.30; // left-stick deadzone (stick ignored inside it)
+  const PAD_BUTTONS = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, BACK: 8, START: 9, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 };
+  const Pad = {
+    connected: false, id: '', prev: [],
+    held: { left: false, right: false, down: false, up: false, block: false },
+    pressed: { punch: false, kick: false, special: false, dash: false, throw: false, start: false },
+    pad() {
+      if (typeof navigator === 'undefined' || !navigator.getGamepads) return null;
+      const gps = navigator.getGamepads();
+      for (let i = 0; i < gps.length; i++) if (gps[i] && gps[i].connected) return gps[i];
+      return null;
+    },
+    shortId() {
+      const id = this.id || 'Gamepad';
+      const cut = id.indexOf(' (');
+      return (cut > 0 ? id.slice(0, cut) : id).slice(0, 40);
+    },
+    // Poll once per frame. Returns true when the connection state changed
+    // (connected / disconnected / different pad) so scenes can re-sync
+    // their status line. Transition detection lives HERE, not only in the
+    // gamepadconnected event — a missed event still shows up next frame.
+    poll() {
+      const g = this.pad();
+      const wasConnected = this.connected, wasId = this.id;
+      this.connected = !!g;
+      this.id = g ? (g.id || 'Gamepad') : '';
+      const b = g ? g.buttons : [];
+      const isDown = (i) => !!(b[i] && b[i].pressed);
+      const val = (i) => (b[i] ? (b[i].value || 0) : 0);
+      const edge = (i) => isDown(i) && !this.prev[i];
+      // Directions: D-pad WINS over the left stick when both are held.
+      const dUp = isDown(PAD_BUTTONS.UP), dDown = isDown(PAD_BUTTONS.DOWN),
+        dLeft = isDown(PAD_BUTTONS.LEFT), dRight = isDown(PAD_BUTTONS.RIGHT);
+      const ax = g && g.axes ? g.axes : [0, 0];
+      const sLeft = ax[0] < -PAD_DEADZONE, sRight = ax[0] > PAD_DEADZONE,
+        sUp = ax[1] < -PAD_DEADZONE, sDown = ax[1] > PAD_DEADZONE;
+      const dpadX = dLeft || dRight, dpadY = dUp || dDown;
+      this.held.left = dLeft || (!dpadX && sLeft);
+      this.held.right = dRight || (!dpadX && sRight);
+      this.held.down = dDown || (!dpadY && sDown);
+      // Up is held (D-pad / stick) OR the A button held — exactly like
+      // keyboard W (held key()) OR'd with the JMP button pulse.
+      this.held.up = dUp || (!dpadY && sUp) || isDown(PAD_BUTTONS.A);
+      // LT is an analog trigger: pressed past ~35% travel counts as held.
+      this.held.block = val(PAD_BUTTONS.LT) > 0.35;
+      this.pressed.punch = edge(PAD_BUTTONS.X);   // X = punch (same as J)
+      this.pressed.kick = edge(PAD_BUTTONS.Y);    // Y = kick (same as K)
+      this.pressed.special = edge(PAD_BUTTONS.RB); // RB = special (same as L)
+      this.pressed.dash = edge(PAD_BUTTONS.LB);   // LB = dash (same as Shift)
+      this.pressed.throw = edge(PAD_BUTTONS.B);   // B = throw (same as J+K / T)
+      this.pressed.start = edge(PAD_BUTTONS.START); // Start = pause (same as P / Esc)
+      // Back/View (8) and RT (7) are deliberately UNMAPPED — see
+      // MECHAINCS.md §13. Right stick is unused.
+      this.prev = b.map((btn) => !!btn.pressed);
+      return this.connected !== wasConnected || this.id !== wasId;
+    },
+  };
+  // Test hook (headless verification reads Pad, never the UI).
+  window.FG_PAD = Pad;
+  // Belt-and-braces: the browser also fires connect/disconnect events.
+  // Re-poll and re-sync the current scene's status line right away.
+  window.addEventListener('gamepadconnected', () => { Pad.poll(); if (window.__FG && window.__FG.sync) window.__FG.sync(); });
+  window.addEventListener('gamepaddisconnected', () => { Pad.poll(); if (window.__FG && window.__FG.sync) window.__FG.sync(); });
+
+  /* ------------------------------------------------------------ factions */
+  const FACTIONS = [
+    { key: 'lotus', name: 'CRIMSON LOTUS TRIAD', sub: 'Hong Kong triad — docks and markets', color: '#ff5a3c', accent: '#f9d733' },
+    { key: 'kurogane', name: 'KUROGANE-KAI', sub: 'Tokyo yakuza — towers and money', color: '#c0c0c0', accent: '#8a8f98' },
+    { key: 'dogs', name: 'NIGHT DOGS', sub: 'Seoul street gang — clubs and streets', color: '#39ff6a', accent: '#111111' },
+    { key: 'soryu', name: 'SORYU CORPORATION', sub: 'Company private army — owns the grid', color: '#e8f0ff', accent: '#4a90ff' },
+    { key: 'baekdu', name: 'BAEKDU GROUP', sub: 'Rival chaebol — wants the grid', color: '#f9d733', accent: '#111111' },
+    { key: 'scu', name: 'SPECIAL COMBAT UNIT', sub: 'Metropolitan police — everyone\'s enemy', color: '#4a6cff', accent: '#1a2a5e' },
+  ];
+
+  /* ------------------------------------------------------------ archetypes */
+  // Archetype stats (MECHAINCS.md §9). Tune HP / walk / recovery before
+  // damage — never buff both sides' damage. jab = fastest normal startup.
+  const ARCHETYPES = {
+    shoto:    { hp: 100, walk: 175, dmgMul: 1.00, jab: 4, kick: 7, sweep: 10, oh: 22, dp: 5, blast: 'proj', airDash: false, crossup: false, throwDmg: 8,  throwRange: 70 },
+    rushdown: { hp: 88,  walk: 215, dmgMul: 0.85, jab: 3, kick: 6, sweep: 9,  oh: 20, dp: 6, blast: 'proj', airDash: false, crossup: true,  throwDmg: 8,  throwRange: 70 },
+    zoner:    { hp: 90,  walk: 165, dmgMul: 0.90, jab: 5, kick: 8, sweep: 11, oh: 24, dp: 7, blast: 'proj', airDash: false, crossup: false, throwDmg: 8,  throwRange: 70 },
+    grappler: { hp: 115, walk: 145, dmgMul: 1.15, jab: 6, kick: 9, sweep: 12, oh: 26, dp: 8, blast: 'rush', airDash: false, crossup: false, throwDmg: 14, throwRange: 85 },
+    brawler:  { hp: 105, walk: 170, dmgMul: 1.05, jab: 5, kick: 8, sweep: 11, oh: 22, dp: 6, blast: 'rush', airDash: false, crossup: false, throwDmg: 10, throwRange: 75 },
+    assassin: { hp: 85,  walk: 220, dmgMul: 0.85, jab: 3, kick: 6, sweep: 9,  oh: 20, dp: 6, blast: 'proj', airDash: true,  crossup: true,  throwDmg: 8,  throwRange: 70 },
+    setplay:  { hp: 95,  walk: 180, dmgMul: 0.95, jab: 4, kick: 7, sweep: 10, oh: 22, dp: 6, blast: 'proj', airDash: false, crossup: false, throwDmg: 8,  throwRange: 70 },
+    tank:     { hp: 120, walk: 140, dmgMul: 1.10, jab: 6, kick: 9, sweep: 12, oh: 26, dp: 8, blast: 'rush', airDash: false, crossup: false, throwDmg: 12, throwRange: 80 },
+    balanced: { hp: 100, walk: 180, dmgMul: 1.00, jab: 4, kick: 7, sweep: 10, oh: 22, dp: 6, blast: 'proj', airDash: false, crossup: false, throwDmg: 8,  throwRange: 70 },
+  };
+
+  /* ------------------------------------------------------------ roster */
+  // ROSTER.md is the source of truth — this table mirrors it. Working
+  // names only; the user names things himself. Ember + Kage are 'real'
+  // (existing sprite sheets); the other 40 are TEMPORARY canvas-drawn
+  // stand-ins matched to their style / weapon / colours / silhouette —
+  // the select screen says so plainly, and real sheets are drawn one
+  // fighter at a time later. Do NOT present stand-ins as finished art.
+  // blast: 'proj' = projectile special, 'rush' = advancing strike.
+  // weapon drives the stand-in drawing (see drawStandin).
+  const ROSTER = [
+    // 1. CRIMSON LOTUS TRIAD
+    { key: 'ember', name: 'EMBER', nick: '', faction: 0, style: 'Boxing / street brawler', weapon: 'fire fists', archetype: 'shoto', color: '#ff5a3c', accent: '#ffb03c', build: 'normal', sprite: 'real', dir: 'assets/ember/', atlas: window.EMBER_ATLAS, desc: 'Heavy, close-up. Fire fists, big damage up close.' },
+    { key: 'mei-lin', name: 'MEI-LIN', nick: '"Lotus" Chen', faction: 0, style: 'Wing Chun', weapon: 'butterfly knives', archetype: 'rushdown', color: '#ff5a3c', accent: '#f9d733', build: 'slim', sprite: 'standin', desc: 'Red qipao, gold sash, hair pinned up. Fast hands, faster knives.' },
+    { key: 'bao', name: 'BAO', nick: '"Ox" Huang', faction: 0, style: 'Shaolin iron body', weapon: 'weighted gloves', archetype: 'tank', color: '#d4a017', accent: '#8b5a00', build: 'huge', sprite: 'standin', desc: 'Huge, open tank top, prayer beads, shaved head. Iron body.' },
+    { key: 'jin-wei', name: 'JIN', nick: '"Ghost" Wei', faction: 0, style: 'Drunken Fist', weapon: 'wine gourd and chain', archetype: 'setplay', color: '#b5651d', accent: '#f9d733', build: 'normal', sprite: 'standin', desc: 'Loose stained robes, always swaying. You never know where he is.' },
+    { key: 'xiao', name: 'XIAO', nick: '"Needle" Feng', faction: 0, style: 'Praying Mantis kung fu', weapon: 'twin daggers', archetype: 'rushdown', color: '#2b2b33', accent: '#c0c0c0', build: 'slim', sprite: 'standin', desc: 'Slim black suit, mantis stance, sharp collar. Strikes from nowhere.' },
+    { key: 'lao', name: 'LAO', nick: '"Dragon" Zhang', faction: 0, style: 'Tai Chi / Baguazhang', weapon: 'war fans', archetype: 'setplay', color: '#7a5c2e', accent: '#f9d733', build: 'normal', sprite: 'standin', desc: 'Long embroidered coat, grey beard, slow hands that are never slow.' },
+    { key: 'hui', name: 'HUI', nick: '"Sister" Lan', faction: 0, style: 'Sanda', weapon: 'bat wrapped in barbed wire', archetype: 'brawler', color: '#c0392b', accent: '#111111', build: 'normal', sprite: 'standin', desc: 'Leather jacket, red bandana, boots. The bat does the talking.' },
+    // 2. KUROGANE-KAI
+    { key: 'kage', name: 'KAGE', nick: '', faction: 1, style: 'Ninjutsu', weapon: 'katana', archetype: 'assassin', color: '#b06bff', accent: '#e0a7ff', build: 'slim', sprite: 'real', dir: 'assets/kage/', atlas: window.KAGE_ATLAS, desc: 'Fast, long-range. Katana reach, shuriken from afar.' },
+    { key: 'renji', name: 'RENJI', nick: '"Blade" Mori', faction: 1, style: 'Kendo / Iaido', weapon: 'laser sword', archetype: 'shoto', color: '#111111', accent: '#00e5ff', build: 'normal', sprite: 'standin', desc: 'Tailored black suit, katana at the hip, slicked hair. One cut, done.' },
+    { key: 'akira', name: 'AKIRA', nick: '"Fist" Sato', faction: 1, style: 'Karate', weapon: 'bare fists and MMA gloves', archetype: 'brawler', color: '#f5f5f5', accent: '#c0392b', build: 'normal', sprite: 'standin', desc: 'Open gi top, full-back irezumi. Fists like hammers.' },
+    { key: 'yuki', name: 'YUKI', nick: '"Snow" Tanaka', faction: 1, style: 'Aikido / Judo', weapon: 'tonfa', archetype: 'grappler', color: '#ffffff', accent: '#4a6cff', build: 'normal', sprite: 'standin', desc: 'White kimono over dark hakama, calm. Throws everything.' },
+    { key: 'daichi', name: 'DAICHI', nick: '"Boar" Ito', faction: 1, style: 'Sumo / Judo', weapon: 'bare hands', archetype: 'tank', color: '#8b4513', accent: '#f9d733', build: 'huge', sprite: 'standin', desc: 'Massive, street clothes stretched tight, topknot. A wall that walks.' },
+    { key: 'sora', name: 'SORA', nick: '"Raven" Hayashi', faction: 1, style: 'Ninjutsu', weapon: 'kunai and smoke', archetype: 'rushdown', color: '#5a4a6a', accent: '#b06bff', build: 'slim', sprite: 'standin', desc: 'Hooded, crow-feather trim, purple-grey. Gone before you blink.' },
+    { key: 'kenji', name: 'KENJI', nick: '"Wire" Watanabe', faction: 1, style: 'Chain whip / rope dart', weapon: 'chain whip', archetype: 'zoner', color: '#222222', accent: '#f9d733', build: 'normal', sprite: 'standin', desc: 'Long coat, sunglasses at night, cigarette never lit. Range is his.' },
+    // 3. NIGHT DOGS
+    { key: 'min-jun', name: 'MIN-JUN', nick: '"Wolf" Park', faction: 2, style: 'Taekwondo', weapon: 'spinning kicks', archetype: 'rushdown', color: '#39ff6a', accent: '#111111', build: 'normal', sprite: 'standin', desc: 'Tracksuit and sneakers, bleached hair. Kicks from everywhere.' },
+    { key: 'hana', name: 'HANA', nick: '"Viper" Lee', faction: 2, style: 'Hapkido', weapon: 'knives', archetype: 'setplay', color: '#2ecc71', accent: '#111111', build: 'slim', sprite: 'standin', desc: 'Crop top and cargo pants, joint locks, snake tattoo. Bends you wrong.' },
+    { key: 'tae', name: 'TAE', nick: '"Bull" Kim', faction: 2, style: 'Ssireum / boxing', weapon: 'weighted gloves', archetype: 'grappler', color: '#27ae60', accent: '#f9d733', build: 'wide', sprite: 'standin', desc: 'Bomber jacket, thick neck, buzz cut. Picks you up and puts you down.' },
+    { key: 'soo-ah', name: 'SOO-AH', nick: '"Mute" Choi', faction: 2, style: 'Jeet Kune Do', weapon: 'nunchaku', archetype: 'rushdown', color: '#111111', accent: '#39ff6a', build: 'slim', sprite: 'standin', desc: 'Hoodie up, quiet, fast hands. You hear the nunchaku too late.' },
+    { key: 'jae', name: 'JAE', nick: '"Ghost" Shin', faction: 2, style: 'Muay Thai', weapon: 'elbows and knees', archetype: 'brawler', color: '#e67e22', accent: '#111111', build: 'normal', sprite: 'standin', desc: 'Bare chest, sak yant tattoos, shorts. Eight limbs, all of them hurt.' },
+    { key: 'eun', name: 'EUN', nick: '"Spider" Jung', faction: 2, style: 'Silat', weapon: 'kerambit knives', archetype: 'assassin', color: '#111111', accent: '#9b59b6', build: 'slim', sprite: 'standin', desc: 'Dark streetwear, hood, low crouching stance. Strikes from the floor.' },
+    { key: 'dong-hyuk', name: 'DONG-HYUK', nick: '"Preacher" Bae', faction: 2, style: 'Street boxing', weapon: 'bat wrapped in barbed wire', archetype: 'brawler', color: '#1a1a1a', accent: '#f9d733', build: 'normal', sprite: 'standin', desc: 'Long coat, prayer beads, calm voice. Forgives you after the bat.' },
+    // 4. SORYU CORPORATION
+    { key: 'rei', name: 'REI', nick: '"Unit-7" Amamiya', faction: 3, style: 'Corporate cyborg', weapon: 'laser sword', archetype: 'shoto', color: '#ffffff', accent: '#00e5ff', build: 'normal', sprite: 'standin', desc: 'White armour suit, glowing seams, no expression. Built to win.' },
+    { key: 'kazuo', name: 'KAZUO', nick: '"Director" Soryu', faction: 3, style: 'Karate and pistol', weapon: 'pistol', archetype: 'zoner', color: '#ffffff', accent: '#4a90ff', build: 'normal', sprite: 'standin', desc: 'Tailored suit, tie loose, pistol holstered at the hip. The boss fights.' },
+    { key: 'mika', name: 'MIKA', nick: '"Circuit" Ito', faction: 3, style: 'Electric gloves', weapon: 'electric gloves', archetype: 'rushdown', color: '#4a90ff', accent: '#f9d733', build: 'slim', sprite: 'standin', desc: 'Bodysuit with cables, shaved side of the head, sparks on her fists.' },
+    { key: 'takeshi', name: 'TAKESHI', nick: '"Wall" Ono', faction: 3, style: 'Ex-military', weapon: 'riot baton and staff', archetype: 'tank', color: '#2c3e50', accent: '#95a5a6', build: 'huge', sprite: 'standin', desc: 'Heavy armour vest, buzz cut, stands still. Good luck moving him.' },
+    { key: 'aiko', name: 'AIKO', nick: '"Null" Sato', faction: 3, style: 'Knives and EMP', weapon: 'knives and EMP', archetype: 'setplay', color: '#111111', accent: '#00e5ff', build: 'slim', sprite: 'standin', desc: 'Sleek black techwear, visor, quiet. Kills the lights, then you.' },
+    { key: 'hiro', name: 'HIRO', nick: '"Scope" Tanaka', faction: 3, style: 'Pistol specialist', weapon: 'scoped sidearm', archetype: 'zoner', color: '#2c3e50', accent: '#c0c0c0', build: 'normal', sprite: 'standin', desc: 'Long coat, one eye always half-closed. Never misses twice.' },
+    { key: 'yuna-vex', name: 'YUNA', nick: '"Vex" Mori', faction: 3, style: 'Chain and wire', weapon: 'chain and wire', archetype: 'zoner', color: '#ffffff', accent: '#e91e63', build: 'normal', sprite: 'standin', desc: 'Corporate dress with armoured panels, heels, cold smile.' },
+    // 5. BAEKDU GROUP
+    { key: 'seung', name: 'SEUNG', nick: '"Iron" Han', faction: 4, style: 'Boxing', weapon: 'weighted gloves', archetype: 'brawler', color: '#f9d733', accent: '#111111', build: 'normal', sprite: 'standin', desc: 'Suit with rolled sleeves, gold watch, heavy hands. Old money, hard fists.' },
+    { key: 'ji-woo', name: 'JI-WOO', nick: '"Blade" Moon', faction: 4, style: 'Wushu', weapon: 'laser sword', archetype: 'rushdown', color: '#f9d733', accent: '#e91e63', build: 'slim', sprite: 'standin', desc: 'Hanbok-inspired techwear, ribboned hair, flowing sleeves. A storm.' },
+    { key: 'dae-ho', name: 'DAE-HO', nick: '"Hammer" Kwon', faction: 4, style: 'Muay Thai and bat', weapon: 'bat wrapped in barbed wire', archetype: 'grappler', color: '#d4a017', accent: '#111111', build: 'wide', sprite: 'standin', desc: "Workman's vest, hard hat on his back. Brings the job site with him." },
+    { key: 'nari', name: 'NARI', nick: '"Hex" Song', faction: 4, style: 'Baguazhang', weapon: 'war fans and knives', archetype: 'zoner', color: '#111111', accent: '#f9d733', build: 'normal', sprite: 'standin', desc: 'Elegant black dress, fan snaps open. Beautiful until it is not.' },
+    { key: 'kyung', name: 'KYUNG', nick: '"Smoke" Bae', faction: 4, style: 'Ninjutsu', weapon: 'smoke bombs and katana', archetype: 'assassin', color: '#111111', accent: '#888888', build: 'slim', sprite: 'standin', desc: 'Black suit, face half-covered. The smoke clears and you are down.' },
+    { key: 'woo', name: 'WOO', nick: '"Doc" Jin', faction: 4, style: 'Pressure-point / Dim Mak', weapon: 'needles', archetype: 'setplay', color: '#ffffff', accent: '#27ae60', build: 'normal', sprite: 'standin', desc: 'Lab coat over street clothes, gloves, calm hands. One touch, done.' },
+    { key: 'rin', name: 'RIN', nick: '"Static" Park', faction: 4, style: 'Electric baton', weapon: 'electric baton', archetype: 'rushdown', color: '#f9d733', accent: '#4a90ff', build: 'normal', sprite: 'standin', desc: 'Security uniform, short hair, baton crackles. Corporate muscle.' },
+    // 6. SPECIAL COMBAT UNIT
+    { key: 'wei', name: 'WEI', nick: 'Inspector "Iron" Chen', faction: 5, style: 'Wing Chun and tonfa', weapon: 'tonfa', archetype: 'balanced', color: '#1a2a5e', accent: '#4a6cff', build: 'normal', sprite: 'standin', desc: 'Police uniform, badge out, sleeves rolled. The law, with fists.' },
+    { key: 'yuna-shield', name: 'YUNA', nick: 'Sergeant "Shield" Park', faction: 5, style: 'Judo', weapon: 'riot shield and baton', archetype: 'tank', color: '#1a2a5e', accent: '#c0c0c0', build: 'wide', sprite: 'standin', desc: 'Tactical vest, helmet under the arm. You do not get past her.' },
+    { key: 'ryo', name: 'RYO', nick: 'Detective "Hound" Nakamura', faction: 5, style: 'Boxing', weapon: 'gloves', archetype: 'brawler', color: '#5d4037', accent: '#8d6e63', build: 'normal', sprite: 'standin', desc: 'Trench coat, tired eyes, heavy jab. Seen it all, still standing.' },
+    { key: 'mei-flash', name: 'MEI', nick: 'Officer "Flash" Lin', faction: 5, style: 'Taekwondo and sidearm', weapon: 'pistol', archetype: 'rushdown', color: '#1a2a5e', accent: '#ffffff', build: 'slim', sprite: 'standin', desc: 'Uniform, ponytail, fast kicks. The sidearm is the backup plan.' },
+    { key: 'dae-jung', name: 'DAE', nick: 'Captain "Judge" Jung', faction: 5, style: 'Karate and katana', weapon: 'katana', archetype: 'shoto', color: '#1a2a5e', accent: '#ffffff', build: 'normal', sprite: 'standin', desc: 'Dress uniform, white gloves, by the book. The book hits hard.' },
+    { key: 'bo', name: 'BO', nick: 'Constable "Brick" Li', faction: 5, style: 'Sanda', weapon: 'bat wrapped in barbed wire', archetype: 'brawler', color: '#1a2a5e', accent: '#f9d733', build: 'wide', sprite: 'standin', desc: 'Street uniform, big grin. The bat is confiscated. He kept it.' },
+    { key: 'aya', name: 'AYA', nick: 'Inspector "Crow" Fujita', faction: 5, style: 'Ninjutsu (ex-clan)', weapon: 'kunai', archetype: 'assassin', color: '#111111', accent: '#4a6cff', build: 'slim', sprite: 'standin', desc: 'Black tactical gear, crow pin. Left the clan, kept the skills.' },
+  ];
+  const FIGHTERS = {};
+  ROSTER.forEach((d) => { FIGHTERS[d.key] = d; });
+  const ORDER = ROSTER.map((d) => d.key);
+  const STAGES = [
+    { name: 'Neon Dojo Rooftop', file: 'assets/stages/stage-dojo.jpg', accent: '#ff8c42', ground: 0.80, note: 'New — home stage' },
+    { name: 'Solar Foundry', file: 'assets/stages/stage-solar.jpg', accent: '#ff8c42', ground: 0.641, note: 'Ranger Clash' },
+    { name: 'Neon District', file: 'assets/stages/stage-neon.jpg', accent: '#ff5ce1', ground: 0.730, note: 'Ranger Clash' },
+    { name: 'Void Engine', file: 'assets/stages/stage-void.jpg', accent: '#9d7bff', ground: 0.639, note: 'Ranger Clash' },
+  ];
+  const DIFFS = [
+    { name: 'EASY', react: 0.24, speed: 0.82, cdMul: 1.6, blunder: 0.25, block: 0.25 },
+    { name: 'NORMAL', react: 0.14, speed: 1.0, cdMul: 1.0, blunder: 0.08, block: 0.45 },
+    { name: 'HARD', react: 0.08, speed: 1.12, cdMul: 0.7, blunder: 0.0, block: 0.65 },
+    { name: 'TRAINING', react: 99, speed: 0, cdMul: 99, blunder: 1, block: 0, idle: true },
+  ];
+  const DIFF_DESC = ['Slow reactions, makes mistakes', 'A fair fight', 'Fast, relentless, no mistakes', 'Stands still — practice your moves'];
+
+  /* ------------------------------------------------------------ frame data */
+  // One data table per fighter (MECHAINCS.md §1): every move is
+  // startup / active / recovery in FRAMES, with hitstun / blockstun in
+  // frames, damage, height, reach, kind. Hitstun is ALWAYS longer than
+  // blockstun for the same move — that gap is what makes combos possible
+  // on hit but only pressure on block. Frame advantage on first active
+  // frame: adv = stun - (recovery + active - 1). -3 or worse is punishable
+  // (fastest attack is 3f). adv(move, onHit) is exposed for the tests.
+  // kind: 'normal' | 'special' | 'projectile' | 'throw' | 'air'.
+  // strength drives hitstop: light 8f / medium 10f / heavy 14f / special 12f.
+  function mv(o) { return o; }
+  function adv(m, onHit) {
+    const stun = onHit ? m.hitstun : m.blockstun;
+    return stun - (m.recovery + m.active - 1);
+  }
+  // Ember — shoto, exact hand-tuned table (MECHAINCS.md §1.1).
+  const EMBER_MOVES = {
+    jab1: mv({ startup: 4, active: 2, recovery: 9, hitstun: 13, blockstun: 9, dmg: 4, height: 'mid', reach: 100, kind: 'normal', strength: 'light' }),
+    jab2: mv({ startup: 4, active: 2, recovery: 10, hitstun: 14, blockstun: 10, dmg: 5, height: 'mid', reach: 100, kind: 'normal', strength: 'light' }),
+    jab3: mv({ startup: 5, active: 2, recovery: 10, hitstun: 15, blockstun: 10, dmg: 6, height: 'mid', reach: 100, kind: 'normal', strength: 'light' }),
+    jab4: mv({ startup: 5, active: 3, recovery: 11, hitstun: 16, blockstun: 11, dmg: 7, height: 'mid', reach: 105, kind: 'normal', strength: 'medium' }),
+    jab5: mv({ startup: 6, active: 3, recovery: 12, hitstun: 17, blockstun: 11, dmg: 8, height: 'mid', reach: 105, kind: 'normal', strength: 'medium' }),
+    kick1: mv({ startup: 7, active: 3, recovery: 12, hitstun: 16, blockstun: 11, dmg: 5, height: 'mid', reach: 115, kind: 'normal', strength: 'light' }),
+    kick2: mv({ startup: 8, active: 3, recovery: 13, hitstun: 17, blockstun: 12, dmg: 6, height: 'mid', reach: 115, kind: 'normal', strength: 'medium' }),
+    kick3: mv({ startup: 8, active: 3, recovery: 14, hitstun: 18, blockstun: 12, dmg: 7, height: 'mid', reach: 115, kind: 'normal', strength: 'medium' }),
+    kick4: mv({ startup: 9, active: 3, recovery: 15, hitstun: 19, blockstun: 12, dmg: 5, height: 'mid', reach: 120, kind: 'normal', strength: 'medium' }),
+    kick5: mv({ startup: 10, active: 4, recovery: 16, hitstun: 20, blockstun: 13, dmg: 10, height: 'mid', reach: 120, kind: 'normal', strength: 'heavy' }),
+    crouchPunch: mv({ startup: 9, active: 4, recovery: 14, hitstun: 23, blockstun: 13, dmg: 9, height: 'mid', reach: 110, kind: 'normal', strength: 'medium', antiAir: true }), // cr.HP anti-air: +6/-4
+    sweep: mv({ startup: 10, active: 3, recovery: 22, hitstun: 0, blockstun: 12, dmg: 9, height: 'low', reach: 115, kind: 'normal', strength: 'medium', knockdown: 'hard' }), // -12 on block
+    overhead: mv({ startup: 22, active: 3, recovery: 16, hitstun: 20, blockstun: 14, dmg: 10, height: 'high', reach: 100, kind: 'normal', strength: 'medium' }), // reactable 22f
+    stepKick: mv({ startup: 9, active: 3, recovery: 12, hitstun: 16, blockstun: 10, dmg: 8, height: 'mid', reach: 125, kind: 'normal', strength: 'medium' }), // +2/-4
+    uppercut: mv({ startup: 5, active: 4, recovery: 32, hitstun: 30, blockstun: 12, dmg: 14, height: 'high', reach: 115, kind: 'special', strength: 'special', chip: true, antiAir: true, knockdown: 'soft', invuln: { vs: 'air', from: 0, to: 13 } }), // DP: -23 on block, AA invuln 1-14f, NOT invulnerable vs grounded strikes
+    cyclone: mv({ startup: 12, active: 6, recovery: 20, hitstun: 22, blockstun: 14, dmg: 12, height: 'high', reach: 140, kind: 'special', strength: 'special', chip: true }),
+    slam: mv({ startup: 14, active: 4, recovery: 24, hitstun: 24, blockstun: 14, dmg: 18, height: 'low', reach: 150, kind: 'special', strength: 'special', chip: true, knockdown: 'soft' }),
+    blastLight: mv({ startup: 14, active: 0, recovery: 20, hitstun: 16, blockstun: 14, dmg: 10, height: 'mid', reach: 0, kind: 'projectile', strength: 'special', chip: true, projSpeed: 300 }), // slow projectile, fast recovery — total 34f
+    blastHeavy: mv({ startup: 12, active: 0, recovery: 32, hitstun: 18, blockstun: 14, dmg: 12, height: 'mid', reach: 0, kind: 'projectile', strength: 'special', chip: true, projSpeed: 480 }), // fast projectile, more recovery — total 44f
+    airJab: mv({ startup: 5, active: 6, recovery: 0, hitstun: 14, blockstun: 10, dmg: 5, height: 'high', reach: 105, kind: 'air', strength: 'light', antiAir: true }),
+    airKick: mv({ startup: 7, active: 99, recovery: 0, hitstun: 18, blockstun: 14, dmg: 9, height: 'high', reach: 115, kind: 'air', strength: 'medium' }), // active until landing; deep = more advantage, capped +8 on block
+    throw: mv({ startup: 5, active: 3, recovery: 20, hitstun: 0, blockstun: 0, dmg: 8, height: 'throw', reach: 70, kind: 'throw', strength: 'medium', knockdown: 'hard', unblockable: true }),
+  };
+  // Kage — rushdown assassin, exact hand-tuned table (MECHAINCS.md §1.2).
+  const KAGE_MOVES = {
+    jab1: mv({ startup: 3, active: 2, recovery: 8, hitstun: 12, blockstun: 8, dmg: 4, height: 'mid', reach: 100, kind: 'normal', strength: 'light' }),
+    jab2: mv({ startup: 4, active: 2, recovery: 9, hitstun: 13, blockstun: 9, dmg: 5, height: 'mid', reach: 100, kind: 'normal', strength: 'light' }),
+    jab3: mv({ startup: 4, active: 2, recovery: 10, hitstun: 14, blockstun: 9, dmg: 6, height: 'mid', reach: 100, kind: 'normal', strength: 'light' }),
+    jab4: mv({ startup: 5, active: 3, recovery: 11, hitstun: 15, blockstun: 10, dmg: 7, height: 'mid', reach: 105, kind: 'normal', strength: 'medium' }),
+    kick1: mv({ startup: 6, active: 3, recovery: 11, hitstun: 15, blockstun: 10, dmg: 5, height: 'mid', reach: 120, kind: 'normal', strength: 'light' }),
+    kick2: mv({ startup: 7, active: 3, recovery: 12, hitstun: 16, blockstun: 11, dmg: 6, height: 'mid', reach: 120, kind: 'normal', strength: 'medium' }),
+    kick3: mv({ startup: 7, active: 3, recovery: 13, hitstun: 17, blockstun: 11, dmg: 7, height: 'mid', reach: 120, kind: 'normal', strength: 'medium' }),
+    kick4: mv({ startup: 9, active: 4, recovery: 15, hitstun: 19, blockstun: 12, dmg: 10, height: 'mid', reach: 125, kind: 'normal', strength: 'heavy' }),
+    crouchPunch: mv({ startup: 6, active: 3, recovery: 12, hitstun: 14, blockstun: 10, dmg: 5, height: 'mid', reach: 105, kind: 'normal', strength: 'light', antiAir: true, invuln: { vs: 'air', from: 0, to: 5 } }), // 6P-style: upper-body invuln 1-6f vs air, +0/-4, no knockdown
+    sweep: mv({ startup: 9, active: 3, recovery: 21, hitstun: 0, blockstun: 11, dmg: 8, height: 'low', reach: 120, kind: 'normal', strength: 'medium', knockdown: 'hard' }), // -13 on block
+    overhead: mv({ startup: 20, active: 3, recovery: 15, hitstun: 19, blockstun: 13, dmg: 9, height: 'high', reach: 105, kind: 'normal', strength: 'medium' }), // reactable 20f
+    stepKick: mv({ startup: 8, active: 3, recovery: 12, hitstun: 17, blockstun: 11, dmg: 8, height: 'mid', reach: 130, kind: 'normal', strength: 'medium' }), // +3/-3
+    uppercut: mv({ startup: 6, active: 3, recovery: 26, hitstun: 28, blockstun: 11, dmg: 12, height: 'high', reach: 120, kind: 'special', strength: 'special', chip: true, antiAir: true, knockdown: 'soft', invuln: { vs: 'air', from: 0, to: 9 } }), // weaker DP: -17 on block, AA invuln 1-10f only
+    cyclone: mv({ startup: 11, active: 6, recovery: 19, hitstun: 21, blockstun: 13, dmg: 12, height: 'high', reach: 145, kind: 'special', strength: 'special', chip: true }),
+    slam: mv({ startup: 13, active: 4, recovery: 23, hitstun: 23, blockstun: 13, dmg: 18, height: 'low', reach: 155, kind: 'special', strength: 'special', chip: true, knockdown: 'soft' }),
+    blastLight: mv({ startup: 14, active: 0, recovery: 20, hitstun: 16, blockstun: 14, dmg: 10, height: 'mid', reach: 0, kind: 'projectile', strength: 'special', chip: true, projSpeed: 320 }),
+    blastHeavy: mv({ startup: 12, active: 0, recovery: 32, hitstun: 18, blockstun: 14, dmg: 12, height: 'mid', reach: 0, kind: 'projectile', strength: 'special', chip: true, projSpeed: 500 }),
+    airJab: mv({ startup: 4, active: 6, recovery: 0, hitstun: 13, blockstun: 9, dmg: 4, height: 'high', reach: 105, kind: 'air', strength: 'light', antiAir: true }),
+    airKick: mv({ startup: 6, active: 99, recovery: 0, hitstun: 17, blockstun: 13, dmg: 8, height: 'high', reach: 120, kind: 'air', strength: 'medium', crossup: true }), // true cross-up air normal
+    throw: mv({ startup: 5, active: 3, recovery: 20, hitstun: 0, blockstun: 0, dmg: 8, height: 'throw', reach: 70, kind: 'throw', strength: 'medium', knockdown: 'hard', unblockable: true }),
+  };
+  // Archetype-generated move tables for the 40 stand-in fighters. Same
+  // structure, numbers from the archetype (jab/kick/sweep/overhead/DP
+  // startups) with the standard advantage targets. A fighter's blast slot
+  // is a projectile ('proj') or an advancing rush strike ('rush') per
+  // their archetype — flavour names come from ROSTER.md.
+  function buildArchetypeMoves(def) {
+    const a = ARCHETYPES[def.archetype] || ARCHETYPES.balanced;
+    const rush = a.blast === 'rush';
+    return {
+      jab1: mv({ startup: a.jab, active: 2, recovery: 9, hitstun: 13, blockstun: 9, dmg: 4, height: 'mid', reach: 100, kind: 'normal', strength: 'light' }),
+      jab2: mv({ startup: a.jab + 1, active: 2, recovery: 10, hitstun: 14, blockstun: 10, dmg: 5, height: 'mid', reach: 100, kind: 'normal', strength: 'light' }),
+      jab3: mv({ startup: a.jab + 1, active: 2, recovery: 10, hitstun: 15, blockstun: 10, dmg: 6, height: 'mid', reach: 105, kind: 'normal', strength: 'light' }),
+      jab4: mv({ startup: a.jab + 2, active: 3, recovery: 11, hitstun: 16, blockstun: 11, dmg: 7, height: 'mid', reach: 105, kind: 'normal', strength: 'medium' }),
+      jab5: mv({ startup: a.jab + 2, active: 3, recovery: 12, hitstun: 17, blockstun: 11, dmg: 8, height: 'mid', reach: 105, kind: 'normal', strength: 'medium' }),
+      kick1: mv({ startup: a.kick, active: 3, recovery: 12, hitstun: 16, blockstun: 11, dmg: 5, height: 'mid', reach: 115, kind: 'normal', strength: 'light' }),
+      kick2: mv({ startup: a.kick + 1, active: 3, recovery: 13, hitstun: 17, blockstun: 12, dmg: 6, height: 'mid', reach: 115, kind: 'normal', strength: 'medium' }),
+      kick3: mv({ startup: a.kick + 1, active: 3, recovery: 14, hitstun: 18, blockstun: 12, dmg: 7, height: 'mid', reach: 120, kind: 'normal', strength: 'medium' }),
+      kick4: mv({ startup: a.kick + 2, active: 3, recovery: 15, hitstun: 19, blockstun: 12, dmg: 5, height: 'mid', reach: 120, kind: 'normal', strength: 'medium' }),
+      kick5: mv({ startup: a.kick + 3, active: 4, recovery: 16, hitstun: 20, blockstun: 13, dmg: 10, height: 'mid', reach: 120, kind: 'normal', strength: 'heavy' }),
+      crouchPunch: mv({ startup: a.dp + 3, active: 4, recovery: 14, hitstun: 22, blockstun: 13, dmg: 9, height: 'mid', reach: 110, kind: 'normal', strength: 'medium', antiAir: true }),
+      sweep: mv({ startup: a.sweep, active: 3, recovery: 21, hitstun: 0, blockstun: 12, dmg: 9, height: 'low', reach: 115, kind: 'normal', strength: 'medium', knockdown: 'hard' }),
+      overhead: mv({ startup: a.oh, active: 3, recovery: 15, hitstun: 19, blockstun: 13, dmg: 9, height: 'high', reach: 100, kind: 'normal', strength: 'medium' }),
+      stepKick: mv({ startup: a.kick + 2, active: 3, recovery: 12, hitstun: 17, blockstun: 11, dmg: 8, height: 'mid', reach: 125, kind: 'normal', strength: 'medium' }),
+      uppercut: mv({ startup: a.dp, active: 4, recovery: 30, hitstun: 28, blockstun: 12, dmg: 13, height: 'high', reach: 115, kind: 'special', strength: 'special', chip: true, antiAir: true, knockdown: 'soft', invuln: { vs: 'air', from: 0, to: 11 } }),
+      cyclone: mv({ startup: 12, active: 6, recovery: 20, hitstun: 22, blockstun: 14, dmg: 12, height: 'high', reach: 140, kind: 'special', strength: 'special', chip: true }),
+      slam: mv({ startup: 14, active: 4, recovery: 24, hitstun: 24, blockstun: 14, dmg: 18, height: 'low', reach: 150, kind: 'special', strength: 'special', chip: true, knockdown: 'soft' }),
+      blastLight: rush
+        ? mv({ startup: 12, active: 4, recovery: 20, hitstun: 22, blockstun: 14, dmg: 12, height: 'mid', reach: 130, kind: 'special', strength: 'special', chip: true, knockdown: 'soft', rush: true })
+        : mv({ startup: 14, active: 0, recovery: 20, hitstun: 16, blockstun: 14, dmg: 10, height: 'mid', reach: 0, kind: 'projectile', strength: 'special', chip: true, projSpeed: 320 }),
+      blastHeavy: rush
+        ? mv({ startup: 14, active: 4, recovery: 26, hitstun: 24, blockstun: 14, dmg: 14, height: 'mid', reach: 135, kind: 'special', strength: 'special', chip: true, knockdown: 'soft', rush: true })
+        : mv({ startup: 12, active: 0, recovery: 32, hitstun: 18, blockstun: 14, dmg: 12, height: 'mid', reach: 0, kind: 'projectile', strength: 'special', chip: true, projSpeed: 480 }),
+      airJab: mv({ startup: 5, active: 6, recovery: 0, hitstun: 14, blockstun: 10, dmg: 5, height: 'high', reach: 105, kind: 'air', strength: 'light', antiAir: true }),
+      airKick: mv({ startup: 7, active: 99, recovery: 0, hitstun: 18, blockstun: 14, dmg: 9, height: 'high', reach: 115, kind: 'air', strength: 'medium', crossup: !!a.crossup }),
+      throw: mv({ startup: 5, active: 3, recovery: 20, hitstun: 0, blockstun: 0, dmg: a.throwDmg, height: 'throw', reach: a.throwRange, kind: 'throw', strength: 'medium', knockdown: 'hard', unblockable: true }),
+    };
+  }
+  // Per-fighter stats from archetype (Ember/Kage keep their exact values).
+  function fighterStats(def) {
+    if (def.key === 'ember') return { hp: 100, walk: 165, jumpV: -640, dmgMul: 1.0, airDash: false, crossup: false };
+    if (def.key === 'kage') return { hp: 88, walk: 215, jumpV: -680, dmgMul: 0.85, airDash: true, crossup: true };
+    const a = ARCHETYPES[def.archetype] || ARCHETYPES.balanced;
+    return { hp: a.hp, walk: a.walk, jumpV: -660, dmgMul: a.dmgMul, airDash: !!a.airDash, crossup: !!a.crossup };
+  }
+  function fighterMoves(def) {
+    if (def.key === 'ember') return EMBER_MOVES;
+    if (def.key === 'kage') return KAGE_MOVES;
+    return buildArchetypeMoves(def);
+  }
+  // Test hooks (headless verification reads these, never the UI).
+  window.FG_ROSTER = ROSTER;
+  window.FG_FACTIONS = FACTIONS;
+  window.FG_ARCHETYPES = ARCHETYPES;
+  window.FG_MOVES = { ember: EMBER_MOVES, kage: KAGE_MOVES };
+  window.FG_MOVES_FOR = (key) => fighterMoves(FIGHTERS[key]);
+  window.FG_STATS_FOR = (key) => fighterStats(FIGHTERS[key]);
+  window.FG_ADV = adv;
+  window.FG_CONSTS = { INPUT_BUFFER_F, PREJUMP_F, LAND_F, WAKE_INVULN_F, THROW_TECH_F, THROW_INVULN_F, KNOCKDOWN_SOFT_F, KNOCKDOWN_HARD_F, DELAYED_WAKE_F, DASH_F, DASH_CANCEL_F, HITSTOP, COMBO_WINDOW_MS };
+
+  /* ------------------------------------------------------------ assets */
+  const TEX = {};
+  let assetsLoaded = false, assetsLoading = false;
+  // v0.7.1 — startup loading screen: REAL progress, not a fake timer.
+  // loadState tracks the actual files being fetched: 10 sprite sheets
+  // (Ember + Kage × 5) + 4 stage images = 14 assets. The 40 stand-in
+  // fighters are canvas-drawn at runtime — they are NOT loading assets
+  // and never count toward the bar. Test hook: window.FG_LOAD.
+  const loadState = { total: 0, done: 0, failed: [], current: '' };
+  window.FG_LOAD = loadState;
+  function updateLoadUI() {
+    const fill = document.getElementById('load-fill');
+    if (!fill) return; // overlay already gone (e.g. later loadAssets calls)
+    const pctN = loadState.total ? Math.round(loadState.done / loadState.total * 100) : 0;
+    fill.style.width = pctN + '%';
+    const pct = document.getElementById('load-pct');
+    if (pct) pct.textContent = 'Loading… ' + loadState.done + '/' + loadState.total + ' · ' + pctN + '%';
+    const asset = document.getElementById('load-asset');
+    if (asset) asset.textContent = loadState.current ? 'Loading ' + loadState.current + '…' : 'Starting up…';
+    const fail = document.getElementById('load-fail');
+    if (fail) fail.textContent = loadState.failed.length
+      ? 'Couldn’t load: ' + loadState.failed.join(', ') + ' — continuing without them.'
+      : '';
+  }
+  function loadAssets(cb, onProgress) {
+    if (assetsLoaded) return cb();
+    if (assetsLoading) { const t = setInterval(() => { if (assetsLoaded) { clearInterval(t); cb(); } }, 100); return; }
+    assetsLoading = true;
+    const jobs = [];
+    ['ember', 'kage'].forEach((k) => ['01-simple-combos', '02-special-combos', '03-special-moves', '04-movement-defense', '05-walk']
+      .forEach((s) => jobs.push({ name: k + '_' + s, url: FIGHTERS[k].dir + s + '.png', label: (k === 'ember' ? 'Ember' : 'Kage') + ' ' + s + ' sprites' })));
+    STAGES.forEach((s, i) => jobs.push({ name: 'stage_' + i, url: s.file, label: s.name + ' stage' }));
+    loadState.total = jobs.length; loadState.done = 0; loadState.failed = [];
+    loadState.current = jobs.length ? jobs[0].label : '';
+    if (onProgress) onProgress();
+    let left = jobs.length;
+    const finishOne = (job) => {
+      loadState.done++;
+      loadState.current = job.label;
+      if (onProgress) onProgress(); // render 100% BEFORE the callback moves on
+      if (--left === 0) { assetsLoaded = true; cb(); }
+    };
+    jobs.forEach((job) => {
+      // One retry, then give up and continue WITHOUT that asset — the
+      // bar must never hang. A failed sheet lands as TEX[name] = null,
+      // exactly as the old onerror path did; the failure is named on the
+      // loading screen in plain words (updateLoadUI, above).
+      const attempt = (retried) => {
+        const img = new Image();
+        img.onload = () => { TEX[job.name] = new Texture(img); finishOne(job); };
+        img.onerror = () => {
+          if (!retried) { attempt(true); return; }
+          TEX[job.name] = null;
+          loadState.failed.push(job.label);
+          finishOne(job);
+        };
+        img.src = job.url;
+      };
+      attempt(false);
+    });
+  }
+  function beep(game, freq, dur, type, slide, vol) {
+    try { game.audio.beep({ freq: freq, dur: dur, type: type || 'square', slide: slide || 0, volume: vol === undefined ? 0.12 : vol }); } catch (e) { /* garnish */ }
+  }
+  function hpColor(hp, max) { const r = hp / max; return r > 0.5 ? '#4ade80' : r > 0.25 ? '#ffd23e' : '#ff4a4a'; }
+
+  // Atlas lookup: animation name -> { frames: [{tex, sx, sy}], durations, damage }
+  // Real fighters only (Ember/Kage). Stand-ins never touch the atlases.
+  function buildAnims(fighter) {
+    const out = {};
+    const atlas = fighter.atlas;
+    const frameByName = {};
+    atlas.frames.forEach((f) => { frameByName[f.name] = f; });
+    atlas.animations.forEach((a) => {
+      out[a.name] = {
+        name: a.name,
+        frames: a.frames.map((fn) => {
+          const f = frameByName[fn];
+          return { tex: TEX[fighter.key + '_' + f.sheet], sx: f.cell[0], sy: f.cell[1] };
+        }),
+        durations: a.durations_ms, damage: a.damage, loop: !!a.loop, notes: a.notes || '',
+      };
+    });
+    // Ember's atlas has no idle animation (17 entries); synthesize one from
+    // the duck row's standing frame so the fighter is never invisible.
+    if (!out.idle) {
+      const f = frameByName['04-movement-defense-1-1'];
+      if (f) out.idle = { name: 'idle', frames: [{ tex: TEX[fighter.key + '_04-movement-defense'], sx: f.cell[0], sy: f.cell[1] }], durations: [0], damage: null, loop: false, notes: 'Synthesized: duck-row stand frame.' };
+    }
+    return out;
+  }
+
+  // v0.7 — low/mid/high is WIRED UP (was a stub since v0.2). The move
+  // table IS the height table now: every move carries its height, and
+  // takeHit() resolves blocking against it. Heights:
+  //   high — overheads, jump-ins, DPs: stand block beats it, crouch block loses.
+  //   mid  — most punches/kicks, fireballs: blocked standing OR crouching.
+  //   low  — sweeps, ground slams: crouch block beats it, stand block loses.
+  //   throw — unblockable, short range, techable (see tryThrow).
+  function resolveAttackHeight(move) { return move.height || 'mid'; }
+
+  /* ------------------------------------------------------------ menu */
+  // Menu flow: MODE (Arcade tournament / VS CPU single fight) ->
+  // FIGHTER (all 42, grouped by faction) -> STAGE -> fight.
+  // Tournament: a 5-opponent ladder, one from each of the other five
+  // factions, difficulty ramping EASY -> NORMAL -> NORMAL -> HARD -> HARD.
+  function ladderFor(playerKey) {
+    const pf = FIGHTERS[playerKey].faction;
+    const others = [0, 1, 2, 3, 4, 5].filter((f) => f !== pf);
+    const picks = others.map((f) => {
+      const members = ROSTER.filter((d) => d.faction === f);
+      return members[Math.floor(Math.random() * members.length)].key;
+    });
+    return picks;
+  }
+  class MenuScene extends Scene {
+    constructor() {
+      super();
+      this.kind = 'menu';
+      this.fIdx = 0; this.sIdx = 0; this.dIdx = 1; this.step = 0; this.loading = false;
+      this.showDiff = false; this.diffPick = 1;
+      this.mode = null; // 'arcade' | 'versus'
+      this.tourney = null; // { ladder: [keys], idx: 0, wins: 0 } while in arcade
+      this._vsCpu = null; // versus opponent, picked once per fighter pick
+      this._arcadeLadder = null; // arcade ladder, rolled once per fighter pick
+    }
+    enter() {
+      this.uiEl = document.createElement('div');
+      this.uiEl.className = 'ui-root';
+      this.game.container.appendChild(this.uiEl);
+      this.vroot = new Root(this.uiEl);
+      window.__FG = this; // test hook: the current scene (menu or fight)
+      this.sync();
+    }
+    exit() { if (this.uiEl) this.uiEl.remove(); window.__FG = null; }
+    // Gamepad: poll every frame so a controller plugged in (or pulled
+    // out) while sitting on the menu refreshes the status line at once.
+    // Re-sync ONLY when the connection state changed — never every frame.
+    update(dt) { if (Pad.poll()) this.sync(); }
+    // Plain status line, shown on every menu step. Short on purpose —
+    // the full mapping lives in README.md and the step-0 help block.
+    padLine() {
+      return h('p', { className: 'foot', style: { color: Pad.connected ? '#4ade80' : '#8a7a9e' } },
+        Pad.connected
+          ? '🎮 Controller connected — ' + Pad.shortId() + ' (P1). D-pad / left stick move · A jump · X punch · Y kick · RB special · LB dash · B throw · LT block · Start pause.'
+          : 'No controller connected — keyboard (J/K/L) or touch controls. Plug in an Xbox controller and it just works.');
+    }
+    spriteStyle(k) {
+      // Idle frame = 04-movement-defense R1C4. Show that cell as a CSS sprite.
+      const sheet = k === 'ember' ? { w: 2560, h: 2560 } : { w: 2048, h: 2560 };
+      const s = 190 / CELL;
+      return {
+        backgroundImage: 'url(assets/' + k + '/04-movement-defense.png)',
+        backgroundSize: (sheet.w * s) + 'px ' + (sheet.h * s) + 'px',
+        backgroundPosition: (-3 * CELL * s) + 'px 0px',
+      };
+    }
+    diffPopup() {
+      if (!this.showDiff) return null;
+      return h('div', { className: 'popup-backdrop', onPointerDown: () => { this.showDiff = false; this.sync(); } },
+        h('div', { className: 'popup', onPointerDown: (e) => e.stopPropagation() },
+          h('h3', {}, 'CPU DIFFICULTY'),
+          h('p', { className: 'sub' }, 'Pick a level, then APPLY.'),
+          DIFFS.map((d, i) =>
+            h('button', { className: 'diff-opt' + (i === this.diffPick ? ' sel' : ''), onPointerDown: () => { this.diffPick = i; this.sync(); } },
+              h('b', {}, d.name), h('span', {}, DIFF_DESC[i]))),
+          h('div', { className: 'row' },
+            h('button', { className: 'ghost', onPointerDown: () => { this.showDiff = false; this.sync(); } }, 'CANCEL'),
+            h('button', { className: 'big', onPointerDown: () => { this.dIdx = this.diffPick; this.showDiff = false; this.sync(); } }, 'APPLY'))));
+    }
+    fighterCard(d) {
+      const st = fighterStats(d);
+      const sel = ROSTER[this.fIdx].key === d.key;
+      const real = d.sprite === 'real';
+      return h('button', { className: 'fcard' + (sel ? ' sel' : '') + (real ? ' real' : ''), onPointerDown: () => { this.fIdx = ROSTER.indexOf(d); this.sync(); } },
+        real
+          ? h('span', { className: 'fsprite', style: this.spriteStyle(d.key) })
+          : h('span', { className: 'fstandin', style: { background: d.color, borderColor: d.accent } }, h('span', { className: 'finit' }, d.name.slice(0, 2))),
+        h('span', { className: 'fnm' }, d.name + (d.nick ? ' ' + d.nick : '')),
+        h('span', { className: 'fti' }, d.style + ' · ' + d.weapon),
+        h('span', { className: 'farch' }, d.archetype.toUpperCase() + ' · HP ' + st.hp + ' · ' + (real ? 'REAL SPRITES' : 'SPRITE COMING')),
+        h('span', { className: 'fmv' }, d.desc));
+    }
+    sync() {
+      const f = ROSTER[this.fIdx];
+      let body;
+      if (this.step === 0) {
+        // MODE SELECT
+        body = h('div', { className: 'menu-card' },
+          h('h1', {}, h('span', { className: 'ember' }, 'FIGHTING'), ' ', h('span', { className: 'kage' }, 'UNIVERSE')),
+          h('p', { className: 'tag' }, '42 FIGHTERS · 6 FACTIONS · EASTERN URBAN — HONG KONG / TOKYO / SEOUL'),
+          h('div', { className: 'mode-row' },
+            h('button', { className: 'mode-pick', onPointerDown: () => { this.mode = 'arcade'; this.step = 1; this.sync(); } },
+              h('b', {}, 'ARCADE — TOURNAMENT'),
+              h('span', {}, 'Fight a 5-opponent ladder across the factions. Gang vs gang, company vs company, everyone vs the cops. Best of 3 rounds, 99 seconds. Win all five and take the city.')),
+            h('button', { className: 'mode-pick', onPointerDown: () => { this.mode = 'versus'; this.step = 1; this.sync(); } },
+              h('b', {}, 'VS CPU — SINGLE FIGHT'),
+              h('span', {}, 'One fight, your pick of fighter and stage. CPU plays the other one. Practice your wake-ups, mix-ups and anti-airs.'))),
+          h('div', { className: 'help' },
+            h('p', {}, h('b', {}, 'How to fight: '), 'A/D or ←/→ walk · W/Space jump (4f pre-jump) · S or ▼ duck — crouch while blocking for a LOW block (beats sweeps) · hold Back to block · Shift dash · J punch · K kick — one press = ONE hit: press J/K again quickly (within 0.3s) to continue the combo · ↓+J crouch attack (Ember\'s anti-air heavy) · ↓+K sweep (low, hard knockdown) · →+J overhead (beats crouch block) · →+K step kick · J+K together or T = throw (tech with your own throw) · L special (alone = uppercut, ↓+L ground slam, →+L blast, ↓→+L heavy blast, ←+L cyclone). Kage only: Shift in the air = air dash. Land a punch/kick chain, then press L while they reel for a special-combo finisher.'),
+            h('p', {}, h('b', {}, 'Xbox controller: '), 'D-pad or left stick move · A jump · X punch · Y kick · RB special (hold a direction for slam / blast / cyclone) · LB dash (Kage: air dash) · B throw · LT block (hold) · Start pause. Right stick, RT and Back/View do nothing.'),
+            h('p', {}, h('b', {}, 'The match: '), 'Best of 3 rounds, 99-second timer. Chip damage only from specials — and chip can never KO. Throws are unblockable but techable. Wake up blocking, delay-tech, backdash, jump, or eat the meaty.')),
+          this.padLine(),
+          h('p', { className: 'foot' }, 'v0.7 · Fighting Universe · traditional 2D fighting — flat ground, no platforms, no stocks'));
+      } else if (this.step === 1) {
+        // FIGHTER SELECT — all 42, grouped by faction
+        body = h('div', { className: 'menu-card wide' },
+          h('h1', {}, h('span', { className: 'ember' }, 'PICK'), ' ', h('span', { className: 'kage' }, 'YOUR FIGHTER')),
+          h('p', { className: 'tag' }, (this.mode === 'arcade' ? 'ARCADE TOURNAMENT · ' : 'VS CPU · ') + 'CPU: ' + DIFFS[this.dIdx].name + ' — tap ⚙ to change. Ember and Kage have real sprite sheets; the other 40 are temporary stand-in drawings — real art comes one fighter at a time.'),
+          FACTIONS.map((fac, fi) =>
+            h('div', { className: 'faction-block' },
+              h('h3', { style: { color: fac.color } }, fac.name + ' — ' + fac.sub),
+              h('div', { className: 'fgrid' }, ROSTER.filter((d) => d.faction === fi).map((d) => this.fighterCard(d))))),
+          h('div', { className: 'row' },
+            h('button', { className: 'ghost', onPointerDown: () => { this.step = 0; this.sync(); } }, '← BACK'),
+            h('button', { className: 'ghost', onPointerDown: () => { this.diffPick = this.dIdx; this.showDiff = true; this.sync(); } }, '⚙ CPU: ' + DIFFS[this.dIdx].name),
+            h('button', { className: 'big', onPointerDown: () => { this.step = 2; this.sync(); } }, 'CHOOSE STAGE →')),
+          this.padLine(),
+          h('p', { className: 'foot' }, 'Selected: ' + f.name + ' ' + (f.nick || '') + ' — ' + f.style + ', ' + f.weapon + ', ' + f.archetype + '. HP ' + fighterStats(f).hp + '.'));
+      } else if (this.step === 2) {
+        // STAGE SELECT — the opponent is picked ONCE (versus: a random
+        // fighter, not the player; arcade: the current ladder rung), so
+        // the name on this screen is the fighter you actually fight.
+        let cpuKey;
+        if (this.mode === 'arcade') {
+          const ladder = this.tourney ? this.tourney.ladder : (this._arcadeLadder || (this._arcadeLadder = ladderFor(f.key)));
+          cpuKey = ladder[this.tourney ? this.tourney.idx : 0];
+        } else {
+          if (!this._vsCpu || this._vsCpu === f.key) {
+            const pool = ROSTER.filter((d) => d.key !== f.key);
+            this._vsCpu = pool[Math.floor(Math.random() * pool.length)].key;
+          }
+          cpuKey = this._vsCpu;
+        }
+        const cpu = FIGHTERS[cpuKey];
+        body = h('div', { className: 'menu-card' },
+          h('h1', {}, h('span', { className: 'ember' }, 'PICK'), ' ', h('span', { className: 'kage' }, 'A STAGE')),
+          h('p', { className: 'tag' }, 'You are ' + f.name + ' · Opponent: ' + cpu.name + ' (' + cpu.style + ') · ' + DIFFS[this.dIdx].name + '.'),
+          h('div', { className: 'stage-grid' }, STAGES.map((s, i) =>
+            h('button', { className: 'stage-pick' + (i === this.sIdx ? ' sel' : ''), onPointerDown: () => { this.sIdx = i; this.sync(); } },
+              h('img', { src: s.file, alt: s.name }),
+              h('span', { className: 'sn' }, s.name + ' — ' + s.note)))),
+          h('button', { className: 'big', disabled: this.loading, onPointerDown: () => {
+            if (this.loading) return;
+            this.loading = true; this.sync();
+            if (this.mode === 'arcade' && !this.tourney) {
+              this.tourney = { ladder: this._arcadeLadder || ladderFor(f.key), idx: 0, wins: 0, playerKey: f.key };
+            }
+            loadAssets(() => this.game.scenes.replace(new FightScene(f.key, cpuKey, this.sIdx, this.dIdx, this.mode === 'arcade' ? this.tourney : null)));
+          } }, this.loading ? 'LOADING…' : 'FIGHT ON ' + STAGES[this.sIdx].name.toUpperCase()),
+          h('button', { className: 'ghost', onPointerDown: () => { this.step = 1; this.sync(); } }, '← BACK TO FIGHTERS'),
+          this.padLine());
+      }
+      this.vroot.render(h('div', { className: 'menu' }, body,
+        h('button', { className: 'gear-btn', onPointerDown: () => { this.diffPick = this.dIdx; this.showDiff = true; this.sync(); } }, '⚙'),
+        this.diffPopup()));
+    }
+  }
+
+  /* ------------------------------------------------------------ fighter */
+  class Fighter extends Entity {
+    constructor(def, x, facing, isCPU) {
+      super(x, 0);
+      this.def = def; this.facing = facing; this.isCPU = isCPU;
+      const st = fighterStats(def);
+      this.stats = st;
+      this.maxHp = st.hp; this.hp = st.hp; this.wins = 0;
+      this.moves = fighterMoves(def);
+      this.dmgMul = st.dmgMul; this.airDashOK = st.airDash; this.crossupOK = st.crossup;
+      this.frame = 0; // v0.7: frame counter — one update() call = one frame (fixed 60Hz step)
+      this.state = 'idle';
+      this.move = null; this.moveName = null; this.moveF = 0; this.moveHitDone = false;
+      this.anim = null; this.animIdx = 0; this.finisher = false; this.finisherIdx = 0;
+      this.vy = 0; this.air = false; this.feetY = 0;
+      this.stunF = 0; this.blockstunF = 0; this.invulnF = 0; this.throwInvulnF = 0;
+      this.spCdF = 0; this.dashCdF = 0; this.dashF = 0; this.dashDir = 1; this.dashAnim = 'dash_forward';
+      this.downF = 0; this.landF = 0; this.prejumpF = 0;
+      this.comboCount = 0; this.lastHitAt = -9;
+      this.ducking = false; this.blocking = false; this.walkAnimT = 0;
+      this.buf = []; // v0.7 input buffer: [{action, frame}] — 6f window, see bufferPush
+      this.lastThrowPressF = -999;
+      this.airMove = null; this.airMoveF = 0; this.airAttackUsed = false; this.airDashUsed = false;
+      this.jumpStartSide = 0; this.airDashF = 0;
+      // v0.4 COMBO RULE state (unchanged in v0.7): comboStep = index of the
+      // NEXT hit in the string (0 = no chain open); comboKind; comboWindowUntil
+      // (game.time the chain window closes); comboQueue (presses queued mid-hit).
+      this.comboStep = 0; this.comboKind = null; this.comboWindowUntil = 0;
+      this.comboQueue = []; this.attackSingle = false; this.comboIsLast = false;
+      this.anims = def.sprite === 'real' ? buildAnims(def) : null;
+      this.input = { left: false, right: false, down: false, up: false, punch: false, kick: false, special: false, block: false, dash: false, throw: false };
+      this.prev = { up: false, punch: false, kick: false, special: false, dash: false, throw: false };
+      this.groundY = 0;
+    }
+    setGround(y) { this.groundY = y; this.feetY = y; this.y = y; }
+    idleAnim() { return this.anims ? this.anims.idle : null; }
+    // --- v0.7 input buffer (6f). A press made during blockstun, recovery,
+    // hitstop or knockdown is remembered and fires on the first valid
+    // frame — including reversals (a DP buffered during blockstun comes
+    // out on the first frame after blockstun ends). Expired entries drop.
+    bufferPush(action) {
+      if (this.buf.length >= 3) return;
+      if (this.buf.some((b) => b.action === action)) return;
+      this.buf.push({ action: action, frame: this.frame });
+    }
+    bufferTry(foe, scene) {
+      while (this.buf.length) {
+        const b = this.buf[0];
+        if (this.frame - b.frame > INPUT_BUFFER_F) { this.buf.shift(); continue; }
+        this.buf.shift();
+        if (this.doEdgeAction(b.action, foe, scene)) return true;
+      }
+      return false;
+    }
+    // --- frame-data helpers ---
+    // Frame semantics (MECHAINCS.md §1): moveF counts attack updates since
+    // startMove, starting at 1 on the first attack update. The hitbox is
+    // present on frames [startup, startup+active) — i.e. the hitbox appears
+    // ON the stated startup frame. The move occupies updates
+    // 1..(startup+active+recovery-1): the last startup frame doubles as
+    // the first active frame, so total updates = S+A+R-1 and the advantage
+    // formula adv = stun - (recovery + active - 1) holds exactly.
+    moveTotal(m) { return m.startup + m.active + m.recovery; }
+    // --- actions ---
+    // Map a generic move onto the real fighter's atlas animation.
+    // No new poses: each new use reuses the closest existing frame
+    // (MECHAINCS.md §8 lists every reuse; a move with no fitting frame
+    // uses the closest frame and is flagged for a drawn frame later).
+    atlasForMove(name) {
+      const a = this.anims;
+      if (!a) return null;
+      const k = this.def.key;
+      const pre = k === 'ember' ? 'ember' : 'shadow';
+      switch (name) {
+        case 'uppercut': return { anim: a['special_1_' + pre + '_uppercut'], phase: true };
+        case 'cyclone': return { anim: a['special_2_' + pre + (k === 'ember' ? '_cyclone_kick' : '_cyclone_slash')], phase: true };
+        case 'slam': return { anim: a['special_3_' + pre + '_ground_slam'], phase: true };
+        case 'blastLight': case 'blastHeavy': return { anim: a['special_4_' + pre + (k === 'ember' ? '_blast' : '_shuriken_blast')], phase: true };
+        case 'crouchPunch': return { anim: a['special_1_' + pre + '_uppercut'], idx: 0 }; // crouch windup frame as the cr.HP
+        case 'sweep': return { anim: a.simple_combo_3_palm_sweep, idx: 3 }; // the sweep IS frame 3 of palm sweep
+        case 'overhead': return { anim: a[k === 'ember' ? 'simple_combo_1_jab_rush' : 'simple_combo_1_blade_rush'], idx: 2 }; // committed punch frame
+        case 'stepKick': return { anim: a[k === 'ember' ? 'simple_combo_4_step_kick' : 'simple_combo_4_step_slash'], idx: 3 }; // step-kick frame
+        case 'airJab': return { anim: a.jump, idx: 1 };
+        case 'airKick': return { anim: a.jump, idx: 2 };
+        case 'throw': return { anim: a[k === 'ember' ? 'simple_combo_1_jab_rush' : 'simple_combo_1_blade_rush'], idx: 0 }; // grab pose — flagged: needs a drawn throw frame later
+        default: return null;
+      }
+    }
+    startMove(name) {
+      const m = this.moves[name];
+      if (!m) return false;
+      this.resetChain(); // a special / normal ends any simple chain
+      this.state = 'attack'; this.move = m; this.moveName = name; this.moveF = 0; this.moveHitDone = false;
+      this.finisher = false;
+      this.attackSingle = false;
+      const map = this.atlasForMove(name);
+      if (map) {
+        this.anim = map.anim;
+        this.animIdx = map.idx !== undefined ? map.idx : 0;
+        this.animPhase = !!map.phase;
+      } else { this.anim = null; this.animIdx = 0; this.animPhase = false; }
+      return true;
+    }
+    startAttack(animName) {
+      // Finisher (legacy path): full special-combo animation, hits fire on
+      // the atlas frames whose damage > 0, with finisher frame data.
+      const a = this.anims ? this.anims[animName] : null;
+      if (!a && this.def.sprite === 'real') return false;
+      this.state = 'attack'; this.anim = a; this.animT = 0; this.animIdx = 0; this.animHitDone = {};
+      this.finisher = true; this.attackSingle = false;
+      this.move = { startup: 8, active: 999, recovery: 20, hitstun: 20, blockstun: 14, dmg: 0, height: 'mid', reach: 140, kind: 'special', strength: 'special', chip: true };
+      this.moveName = 'finisher'; this.moveF = 0; this.moveHitDone = false;
+      this.comboCount = 0;
+      this.resetChain();
+      return true;
+    }
+    resetChain() {
+      this.comboStep = 0; this.comboKind = null; this.comboWindowUntil = 0; this.comboQueue = [];
+    }
+    // v0.4 COMBO RULE — press-per-hit chaining (UNCHANGED in v0.7). One
+    // press plays ONE hit of the punch/kick string. Each hit is now a
+    // frame-data move (jab1..5 / kick1..5) whose total frames are the
+    // hit's duration; the hit lands during its active frames.
+    tryChainHit(animName, kind, step) {
+      const a = this.anims ? this.anims[animName] : null;
+      const now = this.game.time;
+      const inWindow = this.comboKind === kind && this.comboStep > 0 &&
+        this.comboWindowUntil > 0 && now <= this.comboWindowUntil;
+      if (step === undefined) {
+        if (inWindow) step = this.comboStep;
+        else { step = 0; this.comboCount = 0; }
+      }
+      const names = kind === 'punch' ? ['jab1', 'jab2', 'jab3', 'jab4', 'jab5'] : ['kick1', 'kick2', 'kick3', 'kick4', 'kick5'];
+      const moveName = names[Math.min(step, names.length - 1)];
+      const m = this.moves[moveName];
+      if (!m) return;
+      this.state = 'attack'; this.anim = a; this.animT = 0; this.animIdx = step; this.animHitDone = {};
+      this.move = m; this.moveName = moveName; this.moveF = 0; this.moveHitDone = false;
+      this.finisher = false; this.attackSingle = true; this.animPhase = false;
+      this.comboKind = kind;
+      this.comboIsLast = (step >= names.length - 1) || (a && step >= a.frames.length - 1);
+      this.comboStep = this.comboIsLast ? 0 : step + 1;
+      this.comboWindowUntil = 0; // the window opens when this hit ends
+    }
+    tryPunch() {
+      if (this.state !== 'idle' && this.state !== 'walk' && this.state !== 'duck' && this.state !== 'block') return false;
+      if (this.input.down) return this.startMove('crouchPunch');
+      const toward = (this.facing > 0 && this.input.right) || (this.facing < 0 && this.input.left);
+      if (toward) return this.startMove('overhead');
+      const name = this.def.key === 'ember' ? 'simple_combo_1_jab_rush' : (this.def.key === 'kage' ? 'simple_combo_1_blade_rush' : null);
+      if (name) this.tryChainHit(name, 'punch');
+      else this.tryChainHit(null, 'punch');
+      return true;
+    }
+    tryKick() {
+      if (this.state !== 'idle' && this.state !== 'walk' && this.state !== 'duck' && this.state !== 'block') return false;
+      if (this.input.down) return this.startMove('sweep');
+      const toward = (this.facing > 0 && this.input.right) || (this.facing < 0 && this.input.left);
+      if (toward) return this.startMove('stepKick');
+      const name = this.def.key === 'ember' ? 'simple_combo_2_hook_kick' : (this.def.key === 'kage' ? 'simple_combo_2_kick_slash' : null);
+      if (name) this.tryChainHit(name, 'kick');
+      else this.tryChainHit(null, 'kick');
+      return true;
+    }
+    trySpecial(foe) {
+      if (this.state !== 'idle' && this.state !== 'walk' && this.state !== 'duck' && this.state !== 'block') return false;
+      if (this.spCdF > 0) return false;
+      const inp = this.input;
+      // Finisher: foe still reeling from your string, press L for a special combo.
+      const foeReeling = foe && (foe.state === 'hurt' || foe.state === 'blockstun') &&
+        (this.game.time - this.lastHitAt < 0.7) && this.comboCount >= 1;
+      if (foeReeling && this.def.sprite === 'real') {
+        const n = (this.finisherIdx % 4) + 1; this.finisherIdx++;
+        const pre = this.def.key === 'ember' ? 'special_combo_' + n + '_ember_' : 'special_combo_' + n + '_shadow_';
+        const names = { 1: 'rush', 2: 'cyclone', 3: 'slam', 4: 'flurry' };
+        if (this.startAttack(pre + names[n])) { this.spCdF = Math.round(1.2 * 60); return true; }
+      }
+      if (foeReeling) {
+        // Stand-ins have no special-combo finisher sheets yet: L while the
+        // foe reels plays their cyclone special instead. The full finisher
+        // comes with their drawn sheets (MECHAINCS.md §8).
+        if (this.startMove('cyclone')) { this.spCdF = Math.round(1.2 * 60); return true; }
+      }
+      let name;
+      const fwd = (this.facing > 0 && inp.right) || (this.facing < 0 && inp.left);
+      const back = (this.facing > 0 && inp.left) || (this.facing < 0 && inp.right);
+      if (inp.down && fwd) name = 'blastHeavy'; // ↓→+L = heavy blast: fast projectile, more recovery
+      else if (inp.down) name = 'slam';
+      else if (back) name = 'cyclone';
+      else if (fwd) name = 'blastLight'; // →+L = light blast: slow projectile, fast recovery
+      else name = 'uppercut';
+      if (this.startMove(name)) { this.spCdF = Math.round(2.2 * 60); return true; }
+      return false;
+    }
+    tryThrow(foe) {
+      if (this.state !== 'idle' && this.state !== 'walk' && this.state !== 'duck' && this.state !== 'block') return false;
+      this.lastThrowPressF = this.frame;
+      const m = this.moves.throw;
+      this.state = 'attack'; this.move = m; this.moveName = 'throw'; this.moveF = 0; this.moveHitDone = false;
+      this.finisher = false; this.attackSingle = false;
+      const map = this.atlasForMove('throw');
+      if (map) { this.anim = map.anim; this.animIdx = map.idx || 0; this.animPhase = false; }
+      return true;
+    }
+    tryJump() {
+      if (this.state !== 'idle' && this.state !== 'walk' && this.state !== 'duck' && this.state !== 'block') return false;
+      this.resetChain();
+      this.state = 'prejump'; this.prejumpF = PREJUMP_F; // 4f pre-jump: grounded, throwable, cannot act
+      this.jumpStartSide = this.foe ? Math.sign(this.x - this.foe.x) || 1 : 1;
+      beep(this.game, 300, 0.08, 'sine', 200, 0.05);
+      return true;
+    }
+    tryDash() {
+      if (this.dashCdF > 0) return false;
+      if (this.state !== 'idle' && this.state !== 'walk' && this.state !== 'duck' && this.state !== 'block') return false;
+      this.resetChain();
+      const dir = this.input.left ? -1 : this.input.right ? 1 : this.facing;
+      this.state = 'dash'; this.dashF = DASH_F; this.dashCdF = Math.round(0.4 * 60); this.dashDir = dir;
+      this.dashAnim = (dir === this.facing) ? 'dash_forward' : 'dash_back';
+      if (dir !== this.facing) this.throwInvulnF = 8; // backdash: throw-invincible only, NOT strike-invincible
+      return true;
+    }
+    startAirDash() {
+      if (!this.airDashOK || this.airDashUsed || !this.air) return false;
+      this.airDashUsed = true; this.airDashF = 16; // 4f startup + 8f active + 4f recovery; cancel into air attack after frame 6
+      return true;
+    }
+    startAirMove(name) {
+      if (!this.air || this.airAttackUsed) return false;
+      // Air-dash cancel gate (MECHAINCS.md §6): an air attack can only
+      // cancel an air dash after frame 6 (airDashF counts down from 16,
+      // so elapsed >= 6 means airDashF <= 10). Attacking earlier whiffs
+      // the cancel — the dash must be committed to first.
+      if (this.airDashF > 10) return false;
+      const m = this.moves[name];
+      if (!m) return false;
+      this.airAttackUsed = true;
+      this.airMove = m; this.airMoveName = name; this.airMoveF = 0; this.airMoveHitDone = false;
+      const map = this.atlasForMove(name);
+      if (map) { this.anim = map.anim; this.animIdx = map.idx || 0; this.animPhase = false; }
+      return true;
+    }
+    // One entry point for buffered / immediate edge actions. Returns true
+    // if the action started.
+    doEdgeAction(action, foe, scene) {
+      switch (action) {
+        case 'punch': return this.tryPunch();
+        case 'kick': return this.tryKick();
+        case 'special': return this.trySpecial(foe);
+        case 'jump': return this.tryJump();
+        case 'dash': return this.tryDash();
+        case 'throw': return this.tryThrow(foe);
+        default: return false;
+      }
+    }
+    // --- damage ---
+    takeHit(move, att, scene) {
+      if (this.state === 'ko' || this.state === 'down') return false;
+      if (this.invulnF > 0) return false; // wake-up invulnerability (3f)
+      this.resetChain(); // getting hit (or blocking one) drops your chain
+      const height = resolveAttackHeight(move);
+      // Blocking is recomputed from the defender's CURRENT inputs and the
+      // attacker's CURRENT position — so a cross-up (attacker now behind
+      // you) is only blocked by holding the NEW away direction. BLK blocks
+      // the facing side only; it does not auto-block a cross-up.
+      const attLeft = att.x < this.x;
+      const dirAway = (attLeft && this.input.right) || (!attLeft && this.input.left);
+      const blkAway = this.input.block && ((attLeft && this.facing < 0) || (!attLeft && this.facing > 0));
+      const awayHeld = dirAway || blkAway;
+      const ducking = !!this.input.down || this.state === 'duck';
+      const blocked = awayHeld && (
+        (height === 'high' && !ducking) ||
+        (height === 'mid') ||
+        (height === 'low' && ducking));
+      if (blocked) {
+        // Chip ONLY from specials / projectiles (~10-25% of the hit) and
+        // chip can NEVER KO — hp floors at 1.
+        const chip = move.chip ? 2 : 0;
+        if (chip) this.hp = Math.max(1, this.hp - chip);
+        this.state = 'blockstun'; this.blockstunF = move.blockstun;
+        this.x += (this.x < att.x ? -1 : 1) * 14;
+        beep(this.game, 320, 0.05, 'square', 0, 0.07);
+        scene.addSpark((this.x + att.x) / 2, this.feetY - 110, '#9fd8ff', 6);
+        return true;
+      }
+      // Counter-hit: catching the defender during their attack startup —
+      // +20% damage, +2f hitstun (SF6 rule).
+      let dmg = Math.max(1, Math.round(move.dmg * att.dmgMul));
+      let hitstun = move.hitstun;
+      if (this.state === 'attack' && this.move && this.moveF <= this.move.startup) {
+        dmg = Math.round(dmg * 1.2); hitstun += 2;
+      }
+      this.hp = Math.max(0, this.hp - dmg);
+      this.comboCount = 0;
+      att.comboCount++;
+      att.lastHitAt = this.game.time;
+      this.stunF = hitstun;
+      // Getting hit mid-air cancels your air attack: an anti-air that
+      // connects beats the jump-in cleanly instead of trading with a
+      // kick that comes out after your hitstun (the 6P's invuln had
+      // already expired by then). MECHAINCS.md §7.
+      if (this.air) { this.airMove = null; this.airMoveF = 0; this.airMoveHitDone = false; }
+      const push = move.strength === 'heavy' ? 55 : move.strength === 'special' ? 45 : move.strength === 'medium' ? 30 : 22;
+      this.x += (this.x < att.x ? -1 : 1) * push;
+      this.state = 'hurt';
+      beep(this.game, move.strength === 'heavy' ? 140 : 190, 0.09, 'square', -60, 0.14);
+      scene.addSpark(this.x, this.feetY - 120, '#ffd23e', move.strength === 'heavy' ? 12 : 8);
+      scene.hitstopF = HITSTOP[move.strength] || 8;
+      if (move.knockdown) {
+        this.state = 'down';
+        this.downF = move.knockdown === 'hard' ? KNOCKDOWN_HARD_F : KNOCKDOWN_SOFT_F;
+        // ONE delayed wake-up timing: hold down on knockdown -> +10f.
+        // Quick rise (soft knockdown only): hold up on knockdown -> -8f.
+        if (this.input.down) this.downF += DELAYED_WAKE_F;
+        else if (this.input.up && move.knockdown === 'soft') this.downF -= 8;
+      }
+      if (this.hp <= 0) { this.hp = 0; this.state = 'ko'; }
+      return true;
+    }
+    update(dt, foe, scene) {
+      this.frame++;
+      this.foe = foe;
+      if (this.spCdF > 0) this.spCdF--;
+      if (this.dashCdF > 0) this.dashCdF--;
+      if (this.invulnF > 0) this.invulnF--;
+      if (this.throwInvulnF > 0) this.throwInvulnF--;
+      if (this.state === 'ko') return;
+      const inp = this.input;
+      // Edge detection (one-step pulses, all states — the buffer needs them
+      // even during blockstun / hitstop / knockdown).
+      const e = {
+        up: inp.up && !this.prev.up,
+        punch: inp.punch && !this.prev.punch,
+        kick: inp.kick && !this.prev.kick,
+        special: inp.special && !this.prev.special,
+        dash: inp.dash && !this.prev.dash,
+        throw: (inp.throw && !this.prev.throw) || (inp.punch && inp.kick && !this.prev.punch && !this.prev.kick),
+      };
+      this.prev = { up: !!inp.up, punch: !!inp.punch, kick: !!inp.kick, special: !!inp.special, dash: !!inp.dash, throw: !!inp.throw };
+      const actionable = this.state === 'idle' || this.state === 'walk' || this.state === 'duck' || this.state === 'block';
+      if (this.state === 'attack' && this.attackSingle) {
+        // v0.4: queue a punch/kick pressed mid-hit so mashing chains
+        // smoothly (capped at COMBO_QUEUE_MAX). Throw on the same frame
+        // as a chain press is ignored — the chain owns the press.
+        if (e.punch && !e.throw) { if (this.comboQueue.length < COMBO_QUEUE_MAX) this.comboQueue.push('punch'); }
+        else if (e.kick && !e.throw) { if (this.comboQueue.length < COMBO_QUEUE_MAX) this.comboQueue.push('kick'); }
+      } else if (actionable) {
+        if (e.throw) this.doEdgeAction('throw', foe, scene);
+        else if (e.up) this.doEdgeAction('jump', foe, scene);
+        else if (e.punch) this.doEdgeAction('punch', foe, scene);
+        else if (e.kick) this.doEdgeAction('kick', foe, scene);
+        else if (e.special) this.doEdgeAction('special', foe, scene);
+        else if (e.dash) this.doEdgeAction('dash', foe, scene);
+      } else if (this.state === 'jump') {
+        // Air game: one air attack per jump; air dash (Kage only).
+        if (e.punch && !this.airAttackUsed) this.startAirMove('airJab');
+        else if (e.kick && !this.airAttackUsed) this.startAirMove('airKick');
+        else if (e.dash) this.startAirDash();
+      } else if (this.state === 'blockstun' || this.state === 'hurt' || this.state === 'down' || this.state === 'wake' || this.state === 'prejump' || this.state === 'land') {
+        // v0.7 buffer: remember the press, fire it on the first valid frame.
+        if (e.throw) this.bufferPush('throw');
+        else if (e.up) this.bufferPush('jump');
+        else if (e.punch) this.bufferPush('punch');
+        else if (e.kick) this.bufferPush('kick');
+        else if (e.special) this.bufferPush('special');
+        else if (e.dash) this.bufferPush('dash');
+      } else if (this.state === 'dash') {
+        // Dash cancels into block/attack at a fixed frame (8f in).
+        const elapsed = DASH_F - this.dashF;
+        if (elapsed >= DASH_CANCEL_F) {
+          if (e.throw) this.doEdgeAction('throw', foe, scene);
+          else if (e.punch) this.doEdgeAction('punch', foe, scene);
+          else if (e.kick) this.doEdgeAction('kick', foe, scene);
+          else if (e.special) this.doEdgeAction('special', foe, scene);
+        }
+      }
+      // face the foe
+      if (this.state !== 'attack' && this.state !== 'ko' && this.state !== 'down') {
+        this.facing = foe.x > this.x ? 1 : -1;
+      }
+      if (this.state === 'down') {
+        this.downF--;
+        if (this.downF <= 0) {
+          this.state = 'wake'; this.invulnF = WAKE_INVULN_F; this.throwInvulnF = THROW_INVULN_F;
+        }
+        return;
+      }
+      if (this.state === 'wake') {
+        if (this.invulnF <= 0) { this.state = 'idle'; this.bufferTry(foe, scene); }
+        return;
+      }
+      if (this.state === 'hurt') {
+        if (this.stunF > 0) this.stunF--;
+        if (this.stunF <= 0) { this.state = 'idle'; this.bufferTry(foe, scene); }
+        return;
+      }
+      if (this.state === 'blockstun') {
+        if (this.blockstunF > 0) this.blockstunF--;
+        if (this.blockstunF <= 0) { this.state = 'idle'; this.throwInvulnF = THROW_INVULN_F; this.bufferTry(foe, scene); }
+        return;
+      }
+      if (this.state === 'prejump') {
+        this.prejumpF--;
+        if (this.prejumpF <= 0) {
+          this.state = 'jump'; this.air = true; this.vy = this.stats.jumpV;
+          this.airAttackUsed = false; this.airDashUsed = false; this.airMove = null;
+        }
+        return;
+      }
+      if (this.state === 'land') {
+        this.landF--;
+        if (this.landF <= 0) { this.state = 'idle'; this.bufferTry(foe, scene); }
+        return;
+      }
+      if (this.state === 'attack') {
+        const m = this.move;
+        if (this.finisher) {
+          // Legacy finisher: full animation, atlas durations, hits on the
+          // atlas frames whose damage > 0.
+          const a = this.anim;
+          const dmg = (a && a.damage && a.damage[this.animIdx]) || 0;
+          if (dmg > 0 && !this.animHitDone[this.animIdx]) {
+            this.animHitDone[this.animIdx] = true;
+            const fm = { startup: 0, active: 1, recovery: 0, hitstun: 20, blockstun: 14, dmg: dmg, height: 'mid', reach: 140, kind: 'special', strength: 'special', chip: true };
+            scene.tryMeleeHit(this, foe, fm);
+          }
+          this.animT += dt;
+          const dur = (a && a.durations[this.animIdx] || 100) / 1000;
+          if (this.animT >= dur) {
+            this.animT = 0; this.animIdx++;
+            if (!a || this.animIdx >= a.frames.length) { this.state = 'idle'; this.anim = null; this.finisher = false; this.bufferTry(foe, scene); }
+          }
+          return;
+        }
+        this.moveF++;
+        // Projectile spawns at the end of startup.
+        if (m.kind === 'projectile' && this.moveF === m.startup) scene.spawnProjectile(this, m);
+        // Rush strikes advance during their active frames.
+        if (m.rush && this.moveF >= m.startup && this.moveF < m.startup + m.active) {
+          this.x += this.facing * 260 * dt; this.clampX();
+        }
+        // Hit attempt on each active frame until it connects.
+        // Throws are NOT melee hits — they resolve only in tryThrowHit
+        // below (a throw going through tryMeleeHit dealt counter-hit
+        // damage and skipped the tech window entirely).
+        if (m.kind !== 'projectile' && m.kind !== 'throw' && this.moveF >= m.startup && this.moveF < m.startup + m.active && !this.moveHitDone) {
+          if (scene.tryMeleeHit(this, foe, m)) this.moveHitDone = true;
+        }
+        // Throw resolution: active frames, tech window, strike-beats-throw.
+        if (m.kind === 'throw' && this.moveF >= m.startup && this.moveF < m.startup + m.active && !this.moveHitDone) {
+          if (scene.tryThrowHit(this, foe, m)) this.moveHitDone = true;
+        }
+        if (this.moveF >= this.moveTotal(m) - 1) {
+          if (this.attackSingle) {
+            // ONE hit played. Open the combo window (unless it was the
+            // last hit of the string — then the chain is done).
+            this.attackSingle = false;
+            const animName = this.anim ? this.anim.name : null, kind = this.comboKind, queued = this.comboQueue.shift();
+            const rest = this.comboQueue;
+            if (this.comboIsLast) {
+              this.resetChain();
+              this.comboQueue = rest;
+              this.state = 'idle'; this.anim = null; this.move = null;
+            } else {
+              this.comboWindowUntil = this.game.time + COMBO_WINDOW_MS / 1000;
+              this.state = 'idle'; this.anim = null; this.move = null;
+            }
+            if (queued) {
+              if (queued === kind) this.tryChainHit(animName, kind);
+              else {
+                const other = queued === 'punch'
+                  ? (this.def.key === 'ember' ? 'simple_combo_1_jab_rush' : 'simple_combo_1_blade_rush')
+                  : (this.def.key === 'ember' ? 'simple_combo_2_hook_kick' : 'simple_combo_2_kick_slash');
+                this.tryChainHit(other, queued);
+              }
+            }
+            return;
+          }
+          this.state = 'idle'; this.anim = null; this.move = null;
+          this.bufferTry(foe, scene);
+        }
+        return;
+      }
+      // airborne physics
+      if (this.air) {
+        // Air dash: 4f startup, 8f active (fast horizontal), 4f recovery;
+        // cancel into an air attack after frame 6.
+        if (this.airDashF > 0) {
+          this.airDashF--;
+          const elapsed = 16 - this.airDashF;
+          if (elapsed > 4 && elapsed <= 12) this.x += this.facing * 520 * dt;
+          if (this.airDashF <= 0) { /* back to normal falling */ }
+        }
+        this.vy += 1500 * dt;
+        this.feetY += this.vy * dt;
+        // Air attack hit attempts (active until landing).
+        if (this.airMove && !this.airMoveHitDone) {
+          this.airMoveF++;
+          const am = this.airMove;
+          if (this.airMoveF >= am.startup) {
+            if (scene.tryMeleeHit(this, foe, am)) this.airMoveHitDone = true;
+          }
+        }
+        if (this.feetY >= this.groundY) {
+          this.feetY = this.groundY; this.air = false; this.vy = 0;
+          this.airMove = null; this.airDashF = 0;
+          this.state = 'land'; this.landF = LAND_F; // 2f landing recovery
+        } else {
+          this.state = 'jump';
+          this.x += (this.input.right ? 1 : this.input.left ? -1 : 0) * 90 * dt;
+          this.clampX();
+        }
+        return;
+      }
+      if (this.state === 'dash') {
+        this.dashF--;
+        this.x += this.dashDir * 430 * dt;
+        this.clampX();
+        if (this.dashF <= 0) { this.state = 'idle'; this.bufferTry(foe, scene); }
+        return;
+      }
+      // grounded: movement + blocking + ducking
+      const away = (this.facing > 0 && inp.left) || (this.facing < 0 && inp.right);
+      const toward = (this.facing > 0 && inp.right) || (this.facing < 0 && inp.left);
+      this.ducking = !!inp.down;
+      this.blocking = false;
+      if (inp.block) this.blocking = inp.down ? 'low' : 'high';
+      else if (away && scene.phase === 'fight' && foe.state === 'attack') this.blocking = inp.down ? 'low' : 'high';
+      if (this.blocking) { this.state = 'block'; }
+      else if (this.ducking) { this.state = 'duck'; }
+      else if (toward || away) {
+        this.state = 'walk';
+        this.walkAnimT += dt;
+        const dir = toward ? this.facing : -this.facing;
+        this.x += dir * this.stats.walk * dt; // walk starts frame 1 — no acceleration ramp
+        this.clampX();
+      } else this.state = 'idle';
+    }
+    clampX() { this.x = Math.max(56, Math.min(VW - 56, this.x)); }
+    curAnim() {
+      if (this.state === 'attack' && this.anim) return this.anim;
+      if (this.state === 'hurt' || this.state === 'down') return this.anims ? this.anims.hurt : null;
+      if (this.state === 'block' || this.state === 'blockstun' || this.state === 'wake') return this.anims ? this.anims.block : null;
+      if (this.state === 'duck') return this.anims ? this.anims.duck : null;
+      if (this.state === 'jump' || this.state === 'prejump') return this.anims ? this.anims.jump : null;
+      if (this.state === 'dash') return this.anims ? this.anims[this.dashAnim || 'dash_forward'] : null;
+      if (this.state === 'walk') return this.anims ? (this.anims.walk || this.anims.dash_forward) : null;
+      return this.anims ? this.anims.idle : null;
+    }
+    curFrame() {
+      const a = this.curAnim();
+      if (this.def.sprite === 'standin') return { standin: true };
+      if (!a) return null;
+      if (this.state === 'attack' && this.anim) {
+        if (this.finisher) return a.frames[Math.min(this.animIdx, a.frames.length - 1)];
+        if (this.animPhase) {
+          // 3-frame specials: frame 0 = startup, frame 1 = active, frame 2 = recovery.
+          const m = this.move;
+          const idx = this.moveF < m.startup ? 0 : this.moveF < m.startup + Math.max(1, m.active) ? 1 : 2;
+          return a.frames[Math.min(idx, a.frames.length - 1)];
+        }
+        return a.frames[Math.min(this.animIdx, a.frames.length - 1)];
+      }
+      if (this.state === 'walk') {
+        const idx = Math.floor(this.walkAnimT / 0.18) % a.frames.length;
+        return a.frames[idx];
+      }
+      if (this.state === 'jump' || this.state === 'prejump') {
+        if (this.airMove) return a.frames[Math.min(this.animIdx, a.frames.length - 1)];
+        if (this.vy < -200) return a.frames[0];
+        if (this.vy > 200) return a.frames[3];
+        return a.frames[1];
+      }
+      if (this.state === 'duck') return a.frames[Math.min(2, a.frames.length - 1)];
+      if (this.state === 'block' || this.state === 'blockstun' || this.state === 'wake') return a.frames[this.blocking === 'low' ? 2 : 0];
+      if (this.state === 'hurt' || this.state === 'down') return a.frames[0];
+      return a.frames[0];
+    }
+    render(r) {
+      if (this.def.sprite === 'standin') { drawStandin(r, this); return; }
+      const f = this.curFrame();
+      if (!f || !f.tex) return;
+      const w = CELL * SCALE, h = CELL * SCALE;
+      let alpha = 1;
+      if (this.state === 'ko') alpha = 0.85;
+      r.drawImage(f.tex, f.sx, f.sy, CELL, CELL, this.x, this.feetY, w, h,
+        { flipX: this.facing < 0, ax: PIVOT_X / CELL, ay: PIVOT_Y / CELL, alpha: alpha });
+    }
+  }
+
+  /* ------------------------------------------------------------ stand-in renderer */
+  // TEMPORARY stand-in fighters (v0.7): canvas-drawn humanoids matched to
+  // each fighter's style / weapon / colours / silhouette from ROSTER.md.
+  // These are NOT the finished art — real sheets are drawn one fighter at
+  // a time later. Poses are procedural: idle bob, walk step, duck, block,
+  // hurt lean, down (lying), jump tuck, dash lean, and per-move attack
+  // poses (punch/kick/uppercut/cyclone/spin/slam/blast/throw).
+  // Height ~175 screen px, same on-screen scale as the real sprites.
+  function drawStandin(r, f) {
+    const def = f.def;
+    const x = f.x, gy = f.feetY;
+    const dir = f.facing;
+    const buildW = def.build === 'huge' ? 1.35 : def.build === 'wide' ? 1.2 : def.build === 'slim' ? 0.85 : 1;
+    const buildH = def.build === 'huge' ? 1.12 : def.build === 'slim' ? 1.02 : 1;
+    const H = 168 * buildH; // total height in screen px
+    const skin = '#e8b48a';
+    const pants = '#22222e';
+    const col = def.color, acc = def.accent;
+    const alpha = f.state === 'ko' ? 0.85 : 1;
+    // Pose parameters from state / move.
+    let lean = 0, crouch = 0, armF = 0, armB = 0, legF = 0, legB = 0, airY = 0, spin = 0;
+    const t = f.frame;
+    switch (f.state) {
+      case 'idle': lean = Math.sin(t * 0.08) * 2; armF = 12; armB = -8; break;
+      case 'walk': { const s = Math.sin(f.walkAnimT * 18); legF = s * 16; legB = -s * 16; armF = -s * 8; armB = s * 8; break; }
+      case 'duck': crouch = 34; lean = 8; armF = 20; break;
+      case 'block': armF = -38; armB = -30; lean = -4; break;
+      case 'blockstun': armF = -38; armB = -30; lean = -10; break;
+      case 'hurt': lean = -16; armF = -24; armB = 18; break;
+      case 'down': crouch = 999; break; // lying — handled below
+      case 'wake': armF = -30; armB = -24; break;
+      case 'prejump': crouch = 14; break;
+      case 'jump': airY = -14; legF = 18; legB = 26; armF = -20; armB = -14; break;
+      case 'land': crouch = 18; break;
+      case 'dash': lean = dir * 14; legF = 22; legB = -14; break;
+      case 'attack': {
+        const m = f.move;
+        if (m) {
+          const ph = f.moveF <= m.startup ? 0 : f.moveF <= m.startup + Math.max(1, m.active) ? 1 : 2;
+          const n = f.moveName;
+          if (n === 'uppercut') { armF = ph === 0 ? 20 : ph === 1 ? -70 : -20; lean = ph === 1 ? -8 : 4; crouch = ph === 0 ? 12 : 0; }
+          else if (n === 'cyclone') { spin = ph * 120; armF = -50; armB = 50; }
+          else if (n === 'slam') { armF = ph === 0 ? -40 : ph === 1 ? 60 : 20; crouch = ph === 1 ? 16 : 0; lean = ph === 1 ? 12 : 0; }
+          else if (n === 'blastLight' || n === 'blastHeavy') { armF = ph === 1 ? 55 : 25; armB = -10; }
+          else if (n === 'sweep') { crouch = 40; legF = 55; lean = 14; }
+          else if (n === 'overhead') { armF = -60; lean = -6; }
+          else if (n === 'stepKick' || n === 'crouchPunch') { legF = n === 'stepKick' ? 42 : 0; armF = n === 'crouchPunch' ? 45 : 10; crouch = n === 'crouchPunch' ? 18 : 0; }
+          else if (n === 'throw') { armF = 48; armB = 40; lean = 6; }
+          else if (n === 'finisher') { armF = 50; armB = -40; }
+          else { // jab/kick strings
+            const punch = f.comboKind === 'punch' || n.indexOf('jab') === 0;
+            if (punch) { armF = 52; lean = 6; } else { legF = 48; lean = 8; }
+          }
+        }
+        break;
+      }
+      default: break;
+    }
+    const hipY = gy - H * 0.52 + crouch * 0.7 - airY;
+    const shoulderY = gy - H * 0.88 + crouch - airY;
+    const headY = gy - H * 0.97 + crouch - airY;
+    const hipX = x - lean * 0.4;
+    const shX = x + lean * 0.5;
+    if (f.state === 'down') {
+      // Lying flat: body horizontal on the ground.
+      r.fillRect(x - 62 * buildW, gy - 16, 124 * buildW, 16, col, { alpha: alpha });
+      r.drawTexture(f.game.circle(11, skin), x - 68 * buildW, gy - 8, { ax: 0.5, ay: 0.5, alpha: alpha });
+      r.line(x + 62 * buildW, gy - 8, x + 84 * buildW, gy - 4, 7, pants, { alpha: alpha });
+      return;
+    }
+    // Legs (back leg, then front leg).
+    const legLen = H * 0.5;
+    r.line(hipX, hipY, hipX - dir * legB * 0.7, gy - 2, 9 * buildW, pants, { alpha: alpha });
+    r.line(hipX, hipY, hipX + dir * legF * 0.7, gy - 2, 9 * buildW, pants, { alpha: alpha });
+    // Torso.
+    const torsoH = H * 0.38;
+    r.fillRect(shX - 13 * buildW, shoulderY, 26 * buildW, torsoH, col, { alpha: alpha, rotation: (lean * 0.01) * dir, ax: 0.5, ay: 0 });
+    r.fillRect(shX - 13 * buildW, shoulderY + torsoH * 0.55, 26 * buildW, 5, acc, { alpha: alpha });
+    // Head.
+    r.drawTexture(f.game.circle(12, skin), shX, headY, { ax: 0.5, ay: 0.5, alpha: alpha });
+    // Hair / hat by build + weapon hint.
+    r.drawTexture(f.game.circle(12, '#111111'), shX, headY - 4, { ax: 0.5, ay: 0.5, alpha: alpha * 0.9 });
+    // Arms + weapon. Front arm first (weapon hand).
+    const handFX = shX + dir * armF * 0.9, handFY = shoulderY + 22 + (armF < 0 ? armF * 0.5 : armF * 0.2);
+    const handBX = shX - dir * armB * 0.7, handBY = shoulderY + 26;
+    r.line(shX, shoulderY + 10, handBX, handBY, 8, col, { alpha: alpha });
+    r.line(shX, shoulderY + 10, handFX, handFY, 8, col, { alpha: alpha });
+    drawWeapon(r, f, def, handFX, handFY, dir, spin, alpha);
+    // Belt / sash.
+    r.fillRect(shX - 13 * buildW, hipY - 6, 26 * buildW, 6, acc, { alpha: alpha });
+  }
+  // Weapon drawing for stand-ins: a distinct silhouette per weapon type.
+  function drawWeapon(r, f, def, hx, hy, dir, spin, alpha) {
+    const w = def.weapon || '';
+    const glow = def.accent;
+    const rot = spin ? (spin * Math.PI) / 180 : 0;
+    const L = (x1, y1, x2, y2, wd, c) => r.line(x1, y1, x2, y2, wd, c, { alpha: alpha });
+    if (/laser sword/.test(w)) {
+      L(hx, hy, hx + dir * 46, hy - 34, 5, glow);
+      L(hx, hy, hx + dir * 46, hy - 34, 2, '#ffffff');
+    } else if (/katana/.test(w)) {
+      L(hx, hy, hx + dir * 44, hy - 30, 4, '#dfe6ee');
+      L(hx, hy, hx + dir * 10, hy - 6, 6, '#5a4632');
+    } else if (/butterfly knives|twin daggers|knives|kerambit|kunai|needles/.test(w)) {
+      L(hx, hy, hx + dir * 18, hy - 10, 3, '#dfe6ee');
+      L(hx, hy, hx - dir * 8, hy + 12, 3, '#dfe6ee');
+    } else if (/bat wrapped/.test(w)) {
+      L(hx, hy, hx + dir * 40, hy - 22, 8, '#8b5a2b');
+      L(hx + dir * 14, hy - 8, hx + dir * 30, hy - 16, 2, '#c0c0c0');
+    } else if (/tonfa/.test(w)) {
+      L(hx, hy, hx + dir * 22, hy - 4, 6, '#5a4632');
+      L(hx + dir * 8, hy - 2, hx + dir * 8, hy + 12, 5, '#5a4632');
+    } else if (/war fans/.test(w)) {
+      L(hx, hy, hx + dir * 20, hy - 18, 2, glow);
+      L(hx, hy, hx + dir * 24, hy - 6, 2, glow);
+      L(hx, hy, hx + dir * 14, hy - 24, 2, glow);
+    } else if (/nunchaku/.test(w)) {
+      L(hx, hy, hx + dir * 16, hy - 8, 5, '#5a4632');
+      L(hx + dir * 16, hy - 8, hx + dir * 28, hy + 6, 4, '#8b5a2b');
+    } else if (/chain whip|chain and wire|rope dart/.test(w)) {
+      L(hx, hy, hx + dir * 20, hy - 14, 2, '#c0c0c0');
+      L(hx + dir * 20, hy - 14, hx + dir * 38, hy - 2, 2, '#c0c0c0');
+      L(hx + dir * 38, hy - 2, hx + dir * 48, hy - 12, 3, glow);
+    } else if (/riot shield/.test(w)) {
+      r.fillRect(hx, hy - 26, 10, 52, '#1a2a5e', { alpha: alpha, rotation: rot, ax: 0.5, ay: 0.5 });
+    } else if (/pistol|sidearm|scoped/.test(w)) {
+      L(hx, hy, hx + dir * 16, hy - 2, 5, '#222222');
+    } else if (/electric baton|riot baton/.test(w)) {
+      L(hx, hy, hx + dir * 30, hy - 12, 6, '#222222');
+      L(hx, hy, hx + dir * 30, hy - 12, 2, glow);
+    } else if (/staff/.test(w)) {
+      L(hx - dir * 20, hy + 16, hx + dir * 20, hy - 26, 5, '#5a4632');
+    } else if (/wine gourd/.test(w)) {
+      L(hx, hy, hx + dir * 22, hy - 6, 2, '#c0c0c0');
+    } else if (/fire fists|weighted gloves|electric gloves|gloves/.test(w)) {
+      r.drawTexture(f.game.circle(8, glow), hx, hy, { ax: 0.5, ay: 0.5, alpha: alpha });
+    } else if (/smoke/.test(w)) {
+      r.drawTexture(f.game.circle(9, '#888888'), hx, hy - 6, { ax: 0.5, ay: 0.5, alpha: alpha * 0.7 });
+    }
+    // spin (cyclone): a horizontal arc around the fighter.
+    if (spin) {
+      L(hx - dir * 34, hy - 10, hx + dir * 34, hy - 10, 3, glow);
+    }
+  }
+
+  /* ------------------------------------------------------------ fight */
+  class FightScene extends Scene {
+    constructor(pKey, cKey, sIdx, dIdx, tourney) {
+      super();
+      this.kind = 'fight';
+      this.pKey = pKey; this.cKey = cKey; this.sIdx = sIdx; this.dIdx = dIdx;
+      this.tourney = tourney || null; // arcade ladder context, or null for VS CPU
+      this.stage = STAGES[sIdx]; this.diff = DIFFS[dIdx];
+      this.groundY = Math.round(VH * this.stage.ground);
+      this.round = 1; this.timer = ROUND_TIME; this.phase = 'intro'; this.phaseT = 0;
+      this.banner = ''; this.bannerSub = '';
+      this.paused = false; this.matchOver = false; this.winner = null;
+      this.hitstopF = 0; this.sparks = []; this.projectiles = [];
+      this.cpuThink = 0; this.cpuBlockT = 0; this.cpuBlockLow = false;
+      this.p1 = new Fighter(FIGHTERS[pKey], 330, 1, false);
+      this.p2 = new Fighter(FIGHTERS[cKey], 630, -1, true);
+      this.p1.setGround(this.groundY); this.p2.setGround(this.groundY);
+      window.__FG = this;
+    }
+    enter() {
+      this.p1.game = this.game; this.p2.game = this.game;
+      this.p1.scene = this; this.p2.scene = this;
+      window.__FG = this;
+      this.uiEl = document.createElement('div');
+      this.uiEl.className = 'ui-root';
+      this.game.container.appendChild(this.uiEl);
+      this.vroot = new Root(this.uiEl);
+      const g = this.game;
+      const mk = (x, y, r, label, key) => {
+        const b = new Button(g, { x: x, y: y, r: r, label: label, font: 'bold 15px system-ui, sans-serif' });
+        b._key = key; this.addUI(b); return b;
+      };
+      this.btnLeft = mk(60, VH - 108, 34, '◀', 'left');
+      this.btnRight = mk(160, VH - 108, 34, '▶', 'right');
+      this.btnDown = mk(110, VH - 50, 26, '▼', 'down');
+      this.btnJump = mk(230, VH - 62, 30, 'JMP', 'jump');
+      this.btnPunch = mk(VW - 230, VH - 62, 32, 'P', 'punch');
+      this.btnKick = mk(VW - 150, VH - 62, 32, 'K', 'kick');
+      this.btnSpecial = mk(VW - 70, VH - 62, 32, 'S', 'special');
+      this.btnBlock = mk(VW - 150, VH - 128, 30, 'BLK', 'block');
+      this.btnDash = mk(VW - 70, VH - 128, 30, 'DSH', 'dash');
+      this.btnThrow = mk(VW - 230, VH - 128, 30, 'THR', 'throw');
+      this.sync();
+    }
+    exit() { if (this.uiEl) this.uiEl.remove(); window.__FG = null; }
+    addSpark(x, y, color, n) {
+      for (let i = 0; i < n; i++) {
+        this.sparks.push({ x: x, y: y, vx: (Math.random() - 0.5) * 260, vy: -Math.random() * 200 - 40, t: 0.18, color: color });
+      }
+    }
+    spawnProjectile(f, move) {
+      const isEmber = f.def.key === 'ember';
+      this.projectiles.push({
+        x: f.x + f.facing * 70, y: f.feetY - 120, vx: f.facing * move.projSpeed, dmg: move.dmg,
+        owner: f, color: isEmber ? '#ff7a3c' : f.def.accent, r: isEmber ? 16 : 12, spin: 0,
+        move: move,
+      });
+      beep(this.game, isEmber ? 500 : 700, 0.12, 'sawtooth', -200, 0.1);
+    }
+    tryMeleeHit(att, def, move) {
+      if (def.state === 'ko' || def.state === 'down') return false;
+      if (def.invulnF > 0) return false; // wake-up invulnerability
+      // Defender's invulnerability: DP / 6P upper-body invuln vs air
+      // attacks only (NOT vs grounded strikes — no meterless full invuln).
+      if (def.state === 'attack' && def.move && def.move.invuln) {
+        const iv = def.move.invuln;
+        if (def.moveF >= iv.from && def.moveF <= iv.to && iv.vs === 'air' && (move.kind === 'air' || att.air)) return false;
+      }
+      const dx = def.x - att.x;
+      const dist = Math.abs(dx);
+      // A cross-up air normal (Kage's air kick) connects from either side:
+      // the attacker has jumped over the defender, so the facing check
+      // would wrongly whiff it. Blocking still uses the attacker's CURRENT
+      // side (takeHit), so the defender must hold the NEW away direction.
+      const facingOk = (move.crossup && att.air) ||
+        ((att.facing > 0 && dx > 0) || (att.facing < 0 && dx < 0) || dist < 40);
+      if (!facingOk) return false;
+      if (dist > move.reach + 34) return false;
+      if (def.air && move.kind !== 'air' && !move.antiAir) return false; // whiffs over a jumping foe
+      if (att.air && move.kind !== 'air') return false;
+      // v0.7 — air attacks only connect near the ground. A jump kick
+      // started at the apex whiffs a grounded foe: that is what makes a
+      // jump-in deep or shallow, and what lets anti-airs win. Air-vs-air
+      // needs vertical overlap instead. Anti-air strikes reach up, but
+      // not to the jump apex (200px).
+      if (move.kind === 'air' && att.air) {
+        if (def.air) { if (Math.abs(att.feetY - def.feetY) > 160) return false; }
+        else if (att.feetY < att.groundY - 130) return false;
+      }
+      if (def.air && move.antiAir && def.feetY < def.groundY - 200) return false;
+      // Jump-in advantage scales with depth and is CAPPED (+8 on block,
+      // +10 on hit): the deeper the hit, the fewer fall frames remain
+      // before the attacker lands (+2f landing recovery).
+      let m = move;
+      if (move.kind === 'air' && att.air) {
+        const fallF = Math.max(0, Math.ceil(((att.groundY - att.feetY) / Math.max(att.vy, 200)) * 60));
+        m = Object.assign({}, move, {
+          blockstun: Math.min(move.blockstun, fallF + LAND_F + 8),
+          hitstun: Math.min(move.hitstun, fallF + LAND_F + 10),
+        });
+      }
+      return def.takeHit(m, att, this);
+    }
+    // Throw resolution: 5f startup, unblockable, very short range.
+    // Tech window 8f — defender pressing throw in that window techs it.
+    // Throw-invulnerable 5f after blockstun / wake-up. Strike wins if the
+    // defender's attack is active on the connect frame. Throws whiff on a
+    // defender in blockstun/hitstun or in the air.
+    tryThrowHit(att, def, move) {
+      const dist = Math.abs(def.x - att.x);
+      if (dist > move.reach + 10) return false;
+      if (def.air || def.state === 'ko' || def.state === 'down') return false;
+      if (def.state === 'blockstun' || def.state === 'hurt') return false;
+      if (def.throwInvulnF > 0) return false;
+      if (def.state === 'attack' && def.move && def.moveF > def.move.startup && def.moveF <= def.move.startup + def.move.active) return false; // strike wins
+      if (def.frame - def.lastThrowPressF <= THROW_TECH_F) {
+        // Teched: both pushed apart, no damage, both neutral.
+        def.x += (def.x < att.x ? -1 : 1) * 40; att.x += (att.x < def.x ? -1 : 1) * 40;
+        def.clampX(); att.clampX();
+        def.state = 'idle'; def.stunF = 0; def.blockstunF = 0;
+        this.addSpark((att.x + def.x) / 2, def.feetY - 110, '#9fd8ff', 8);
+        beep(this.game, 420, 0.06, 'square', 0, 0.08);
+        return true;
+      }
+      def.resetChain();
+      const dmg = Math.max(1, Math.round(move.dmg * att.dmgMul));
+      def.hp = Math.max(0, def.hp - dmg);
+      att.comboCount++; att.lastHitAt = this.game.time;
+      def.state = 'down'; def.downF = KNOCKDOWN_HARD_F;
+      if (def.input.down) def.downF += DELAYED_WAKE_F;
+      def.x += (def.x < att.x ? -1 : 1) * 60;
+      this.addSpark(def.x, def.feetY - 110, '#ffd23e', 10);
+      beep(this.game, 140, 0.12, 'square', -60, 0.14);
+      this.hitstopF = HITSTOP[move.strength] || 10;
+      if (def.hp <= 0) { def.hp = 0; def.state = 'ko'; }
+      return true;
+    }
+    readPlayerInput() {
+      const k = this.game.input;
+      const p = this.p1;
+      // Gamepad (v0.7.1): Pad.poll() already ran once this frame at the
+      // top of update() — these are this frame's held/pressed states.
+      // Keyboard, touch and pad are OR'd into the SAME p.input fields;
+      // the 6f input buffer and Fighter.update()'s edge detection apply
+      // to pad presses exactly as they do to keyboard presses.
+      p.input.left = k.key('ArrowLeft') || k.key('KeyA') || this.btnLeft.held || Pad.held.left;
+      p.input.right = k.key('ArrowRight') || k.key('KeyD') || this.btnRight.held || Pad.held.right;
+      p.input.down = k.key('ArrowDown') || k.key('KeyS') || this.btnDown.held || Pad.held.down;
+      p.input.up = k.key('ArrowUp') || k.key('KeyW') || k.key('Space') || this.btnJump.pressed || Pad.held.up;
+      p.input.punch = k.keyPressed('KeyJ') || this.btnPunch.pressed || Pad.pressed.punch;
+      p.input.kick = k.keyPressed('KeyK') || this.btnKick.pressed || Pad.pressed.kick;
+      p.input.special = k.keyPressed('KeyL') || this.btnSpecial.pressed || Pad.pressed.special;
+      p.input.block = this.btnBlock.held || Pad.held.block;
+      p.input.dash = k.keyPressed('ShiftLeft') || k.keyPressed('ShiftRight') || this.btnDash.pressed || Pad.pressed.dash;
+      p.input.throw = k.keyPressed('KeyT') || this.btnThrow.pressed || Pad.pressed.throw;
+    }
+    cpuInput(dt) {
+      const c = this.p2, p = this.p1, d = this.diff;
+      const inp = c.input;
+      // Test hook: cpuManual freezes the CPU's decision-making WITHOUT
+      // clearing its inputs, so a headless test can hold the CPU in a
+      // block / walk / jump and drive it by hand. Normal play never sets it.
+      if (this.cpuManual) return;
+      inp.left = inp.right = inp.down = inp.up = inp.punch = inp.kick = inp.special = inp.block = inp.dash = inp.throw = false;
+      if (d.idle) return;
+      if (this.cpuBlockT > 0) {
+        this.cpuBlockT -= dt;
+        inp.block = true; inp.down = this.cpuBlockLow;
+        inp.left = c.facing > 0; inp.right = c.facing < 0;
+        return;
+      }
+      // Air attack / air dash while airborne.
+      if (c.air) {
+        if (!c.airAttackUsed && Math.abs(p.x - c.x) < 130) inp.kick = true;
+        else if (c.airDashOK && !c.airDashUsed && Math.abs(p.x - c.x) > 200) inp.dash = true;
+        this._cpuEdge = { punch: inp.punch, kick: inp.kick, special: inp.special, up: inp.up, dash: inp.dash, throw: inp.throw };
+        return;
+      }
+      this.cpuThink -= dt;
+      if (this.cpuThink > 0) return;
+      this.cpuThink = d.react * (0.8 + Math.random() * 0.5);
+      const dist = Math.abs(p.x - c.x);
+      const r = Math.random();
+      if (r < d.blunder) return; // whiff a decision
+      // Reactive block — height-aware: crouch-block a low, stand-block a high.
+      if (p.state === 'attack' && p.move && dist < 170 && Math.random() < d.block) {
+        this.cpuBlockT = 0.4 + Math.random() * 0.4;
+        this.cpuBlockLow = p.move.height === 'low' ? true : p.move.height === 'high' ? false : Math.random() < 0.5;
+        return;
+      }
+      if (dist > 150) {
+        if (r < 0.12) { inp.dash = true; inp.right = p.x > c.x; inp.left = p.x < c.x; }
+        else if (r < 0.22) { inp.up = true; } // jump-in
+        else { inp.right = p.x > c.x; inp.left = p.x < c.x; }
+      } else {
+        if (r < 0.30) inp.punch = true;
+        else if (r < 0.48) inp.kick = true;
+        else if (r < 0.56) { inp.down = true; inp.kick = true; } // sweep
+        else if (r < 0.62) { inp.right = p.x > c.x; inp.left = p.x < c.x; inp.punch = true; } // overhead
+        else if (r < 0.68 && dist < 80) { inp.throw = true; } // throw
+        else if (r < 0.84 && c.spCdF <= 0) {
+          if (p.air) { inp.special = true; } // uppercut vs airborne foe
+          else if (dist > 110) { inp.right = p.x > c.x; inp.left = p.x < c.x; inp.special = true; } // blast
+          else if (Math.random() < 0.5) { inp.down = true; inp.special = true; } // ground slam
+          else inp.special = true; // uppercut
+        }
+        else if (r < 0.90) { inp.down = true; inp.block = true; }
+        else if (r < 0.96) { inp.dash = true; inp.left = p.x > c.x; inp.right = p.x < c.x; } // dash back
+        else inp.up = true;
+      }
+      this._cpuEdge = { punch: inp.punch, kick: inp.kick, special: inp.special, up: inp.up, dash: inp.dash, throw: inp.throw };
+    }
+    update(dt) {
+      // Gamepad: poll ONCE per frame, here — readPlayerInput() runs later
+      // in this same update and must reuse this frame's pressed edges.
+      Pad.poll();
+      if (Pad.pressed.start || this.game.input.keyPressed('KeyP') || this.game.input.keyPressed('Escape')) {
+        this.paused = !this.paused;
+        if (this.paused) this.game.pause(); else this.game.resume();
+        this.sync();
+        return;
+      }
+      if (this.paused || this.matchOver && this.phase === 'done') { this.sync(); return; }
+      if (this.hitstopF > 0) {
+        this.hitstopF--;
+        // v0.4: hitstop freezes the fight, but it must NOT eat a chain
+        // press — and v0.7: it must not eat a buffered input either.
+        // Read the input and stash the press on the attacker; the CPU
+        // stays frozen (only the human's presses are remembered).
+        this.readPlayerInput();
+        for (const f of [this.p1]) {
+          if (f.attackSingle && f.state === 'attack') {
+            if (f.input.punch && !f.prev.punch) { if (f.comboQueue.length < COMBO_QUEUE_MAX) f.comboQueue.push('punch'); }
+            else if (f.input.kick && !f.prev.kick) { if (f.comboQueue.length < COMBO_QUEUE_MAX) f.comboQueue.push('kick'); }
+          } else {
+            if (f.input.throw && !f.prev.throw) f.bufferPush('throw');
+            else if (f.input.up && !f.prev.up) f.bufferPush('jump');
+            else if (f.input.punch && !f.prev.punch) f.bufferPush('punch');
+            else if (f.input.kick && !f.prev.kick) f.bufferPush('kick');
+            else if (f.input.special && !f.prev.special) f.bufferPush('special');
+            else if (f.input.dash && !f.prev.dash) f.bufferPush('dash');
+          }
+          f.prev = { up: !!f.input.up, punch: !!f.input.punch, kick: !!f.input.kick, special: !!f.input.special, dash: !!f.input.dash, throw: !!f.input.throw };
+        }
+        return;
+      }
+      // sparks + projectiles always animate
+      for (const s of this.sparks) { s.t -= dt; s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 500 * dt; }
+      this.sparks = this.sparks.filter((s) => s.t > 0);
+      for (const pr of this.projectiles) { pr.x += pr.vx * dt; pr.spin += dt * 12; }
+      // Two same-strength projectiles cancel each other (SFII rule).
+      for (let i = 0; i < this.projectiles.length; i++) {
+        for (let j = i + 1; j < this.projectiles.length; j++) {
+          const a = this.projectiles[i], b = this.projectiles[j];
+          if (a.owner !== b.owner && Math.abs(a.x - b.x) < 30 && Math.abs(a.y - b.y) < 40) {
+            this.addSpark((a.x + b.x) / 2, (a.y + b.y) / 2, '#ffffff', 10);
+            a.dead = b.dead = true;
+          }
+        }
+      }
+      this.projectiles = this.projectiles.filter((pr) => {
+        if (pr.dead || pr.x < -40 || pr.x > VW + 40) return false;
+        const foe = pr.owner === this.p1 ? this.p2 : this.p1;
+        if (Math.abs(pr.x - foe.x) < 44 && Math.abs(pr.y - (foe.feetY - 110)) < 110 && foe.state !== 'ko' && foe.state !== 'down') {
+          foe.takeHit(pr.move, pr.owner, this);
+          this.addSpark(pr.x, pr.y, pr.color, 8);
+          return false;
+        }
+        return true;
+      });
+      if (this.phase === 'intro') {
+        this.phaseT += dt;
+        this.banner = 'ROUND ' + this.round;
+        this.bannerSub = this.round === 1 ? 'First to 2 rounds' : '';
+        if (this.phaseT > 1.1) { this.phase = 'fight'; this.phaseT = 0; this.banner = 'FIGHT!'; this.bannerSub = ''; }
+        this.sync();
+        return;
+      }
+      if (this.phase === 'fight' && this.banner === 'FIGHT!') {
+        this.phaseT += dt;
+        if (this.phaseT > 0.6) { this.banner = ''; this.phaseT = 0; }
+      }
+      if (this.phase === 'fight') {
+        this.timer -= dt;
+        if (this.timer <= 0) { this.timer = 0; this.endRound(null); this.sync(); return; }
+        this.readPlayerInput();
+        this.cpuInput(dt);
+        const c = this.p2;
+        if (this._cpuEdge) {
+          c.input.punch = c.input.punch || this._cpuEdge.punch;
+          c.input.kick = c.input.kick || this._cpuEdge.kick;
+          c.input.special = c.input.special || this._cpuEdge.special;
+          c.input.up = c.input.up || this._cpuEdge.up;
+          c.input.dash = c.input.dash || this._cpuEdge.dash;
+          c.input.throw = c.input.throw || this._cpuEdge.throw;
+          this._cpuEdge = null;
+        }
+        this.p1.update(dt, this.p2, this);
+        this.p2.update(dt, this.p1, this);
+        // push apart when bodies overlap
+        const overlap = 56 - Math.abs(this.p1.x - this.p2.x);
+        if (overlap > 0 && !this.p1.air && !this.p2.air) {
+          const dir = this.p1.x < this.p2.x ? -1 : 1;
+          this.p1.x += dir * overlap / 2; this.p2.x -= dir * overlap / 2;
+          this.p1.clampX(); this.p2.clampX();
+        }
+        if (this.p1.hp <= 0 || this.p2.hp <= 0) this.endRound(this.p1.hp <= 0 ? this.p2 : this.p1);
+      } else if (this.phase === 'roundEnd') {
+        this.phaseT += dt;
+        if (this.phaseT > 1.9) {
+          if (this.p1.wins >= 2 || this.p2.wins >= 2) {
+            this.phase = 'done'; this.matchOver = true;
+            this.winner = this.p1.wins >= 2 ? this.p1 : this.p2;
+            if (this.tourney && this.winner === this.p1) {
+              this.tourney.wins++;
+              this.banner = 'LADDER ' + (this.tourney.idx + 1) + ' OF 5 CLEARED!';
+            } else {
+              this.banner = this.winner.def.name + ' WINS!';
+            }
+            this.bannerSub = '';
+            const rec = this.game.save.get('record', { wins: 0, losses: 0 });
+            if (this.winner === this.p1) rec.wins++; else rec.losses++;
+            this.game.save.set('record', rec);
+          } else {
+            this.round++;
+            this.resetRound();
+            this.timer = ROUND_TIME;
+            this.phase = 'intro'; this.phaseT = 0;
+          }
+        }
+      }
+      this.sync();
+    }
+    resetRound() {
+      for (const f of [this.p1, this.p2]) {
+        f.hp = f.maxHp; f.state = 'idle'; f.anim = null; f.move = null;
+        f.stunF = 0; f.blockstunF = 0; f.invulnF = 0; f.throwInvulnF = 0;
+        f.spCdF = 0; f.downF = 0; f.airMove = null; f.airDashF = 0; f.buf = [];
+        f.resetChain();
+        f.air = false; f.vy = 0;
+      }
+      this.p1.x = 330; this.p2.x = 630;
+      this.p1.feetY = this.groundY; this.p2.feetY = this.groundY;
+    }
+    endRound(winner) {
+      if (winner) {
+        winner.wins++;
+        this.banner = 'K.O.!';
+        this.bannerSub = winner.def.name + ' takes round ' + this.round;
+        beep(this.game, 90, 0.5, 'sawtooth', -40, 0.18);
+        const loser = winner === this.p1 ? this.p2 : this.p1;
+        loser.state = 'ko';
+      } else {
+        this.banner = 'TIME UP';
+        const w = this.p1.hp === this.p2.hp ? null : (this.p1.hp > this.p2.hp ? this.p1 : this.p2);
+        if (w) { w.wins++; this.bannerSub = w.def.name + ' takes round ' + this.round + ' on health'; }
+        else this.bannerSub = 'Draw round — no point';
+      }
+      this.phase = 'roundEnd'; this.phaseT = 0;
+    }
+    drawBack(r) {
+      const tex = TEX['stage_' + this.sIdx];
+      if (tex) r.drawTexture(tex, 0, 0, { w: VW, h: VH });
+      else r.fillRect(0, 0, VW, VH, '#1a0f2e');
+    }
+    draw(r) {
+      [this.p1, this.p2].forEach((f) => {
+        if (f.state === 'ko') return;
+        r.drawTexture(this.game.circle(24, 'rgba(0,0,0,0.45)'), f.x, this.groundY + 4, { ax: 0.5, ay: 0.5, w: 72, h: 12 });
+      });
+      const order = this.p1.hp <= 0 ? [this.p1, this.p2] : this.p2.hp <= 0 ? [this.p2, this.p1] : [this.p2, this.p1];
+      order.forEach((f) => f.render(r));
+      for (const s of this.sparks) {
+        r.fillRect(s.x - 3, s.y - 3, 6, 6, s.color, { alpha: Math.max(0, s.t / 0.18) });
+      }
+      for (const pr of this.projectiles) {
+        r.drawTexture(this.game.circle(pr.r, pr.color, '#ffffff'), pr.x, pr.y, { ax: 0.5, ay: 0.5, rotation: pr.spin });
+        r.drawText(pr.owner.def.key === 'ember' ? '🔥' : '✦', pr.x, pr.y, { font: 'bold 16px system-ui', align: 'center', baseline: 'middle' });
+      }
+    }
+    drawUI(r) {
+      if (this.banner) {
+        r.drawText(this.banner, VW / 2, 120, { font: '900 40px system-ui, sans-serif', color: '#f9d733', align: 'center', outline: 'rgba(0,0,0,0.7)', outlineWidth: 5 });
+        if (this.bannerSub) r.drawText(this.bannerSub, VW / 2, 168, { font: 'bold 17px system-ui, sans-serif', color: '#fff', align: 'center', outline: 'rgba(0,0,0,0.7)', outlineWidth: 4 });
+      }
+      if (this.paused) {
+        r.drawText('PAUSED', VW / 2, 220, { font: '900 30px system-ui, sans-serif', color: '#fff', align: 'center', outline: 'rgba(0,0,0,0.7)', outlineWidth: 5 });
+      }
+    }
+    tourneyPanel() {
+      // Arcade ladder panel after a match ends (or the champion screen).
+      const t = this.tourney;
+      const playerWon = this.winner === this.p1;
+      const ladderRows = t.ladder.map((k, i) => {
+        const d = FIGHTERS[k];
+        const mark = i < t.idx + (playerWon ? 1 : 0) ? '✓ ' : i === t.idx ? '▶ ' : '· ';
+        return h('p', { style: { color: i === t.idx ? '#f9d733' : '#c9b8d8' } }, mark + (i + 1) + '. ' + d.name + ' ' + (d.nick || '') + ' — ' + FACTIONS[d.faction].name);
+      });
+      if (playerWon && t.idx >= t.ladder.length - 1) {
+        return h('div', { className: 'panel-wrap' },
+          h('div', { className: 'panel' },
+            h('h2', {}, 'CHAMPION OF THE CITY'),
+            h('p', { className: 'big-score' }, this.p1.def.name + ' takes the ladder 5–0'),
+            h('p', {}, 'Five factions, five fights, one winner. The grid is yours.'),
+            h('div', { className: 'row' },
+              h('button', { className: 'big', onPointerDown: () => this.game.scenes.replace(new MenuScene()) }, 'BACK TO MENU'))));
+      }
+      if (playerWon) {
+        const nextKey = t.ladder[t.idx + 1];
+        const next = FIGHTERS[nextKey];
+        const nextDiff = [0, 1, 1, 2, 2][t.idx + 1];
+        return h('div', { className: 'panel-wrap' },
+          h('div', { className: 'panel' },
+            h('h2', {}, 'LADDER ' + (t.idx + 1) + ' OF 5 CLEARED'),
+            h('p', { className: 'big-score' }, this.p1.wins + ' — ' + this.p2.wins),
+            h('p', {}, 'Next: ' + next.name + ' ' + (next.nick || '') + ' — ' + next.style + ', ' + next.weapon + ' (' + DIFFS[nextDiff].name + ').'),
+            h('div', {}, ladderRows),
+            h('div', { className: 'row' },
+              h('button', { className: 'big', onPointerDown: () => {
+                t.idx++;
+                loadAssets(() => this.game.scenes.replace(new FightScene(t.playerKey, nextKey, this.sIdx, nextDiff, t)));
+              } }, 'NEXT OPPONENT →'),
+              h('button', { className: 'ghost', onPointerDown: () => this.game.scenes.replace(new MenuScene()) }, 'QUIT TO MENU'))));
+      }
+      return h('div', { className: 'panel-wrap' },
+        h('div', { className: 'panel' },
+          h('h2', {}, this.p2.def.name + ' WINS THE MATCH'),
+          h('p', { className: 'big-score' }, this.p1.wins + ' — ' + this.p2.wins),
+          h('p', {}, 'The ladder stops here — unless you run it back.'),
+          h('div', {}, ladderRows),
+          h('div', { className: 'row' },
+            h('button', { className: 'big', onPointerDown: () => {
+              loadAssets(() => this.game.scenes.replace(new FightScene(t.playerKey, t.ladder[t.idx], this.sIdx, this.dIdx, t)));
+            } }, 'RETRY OPPONENT'),
+            h('button', { className: 'ghost', onPointerDown: () => this.game.scenes.replace(new MenuScene()) }, 'QUIT TO MENU'))));
+    }
+    sync() {
+      const p1 = this.p1, p2 = this.p2;
+      const finisherReady = (this.phase === 'fight') &&
+        (p2.state === 'hurt' || p2.state === 'blockstun') &&
+        (this.game.time - p1.lastHitAt < 0.7) && p1.comboCount >= 1;
+      // v0.5: the CHAIN OPEN prompt was removed at the user's direction.
+      // The chain mechanic is UNCHANGED — press-per-hit, 300 ms window —
+      // it just has no on-screen prompt. FINISHER READY stays.
+      const pips = (f) => '●'.repeat(f.wins) + '○'.repeat(Math.max(0, 2 - f.wins));
+      let panel = null;
+      if (this.matchOver) {
+        panel = this.tourney ? this.tourneyPanel() : h('div', { className: 'panel-wrap' },
+          h('div', { className: 'panel' },
+            h('h2', {}, this.winner.def.name + ' WINS'),
+            h('p', { className: 'big-score' }, p1.wins + ' — ' + p2.wins),
+            h('p', {}, this.winner === p1 ? 'You beat the CPU on ' + this.diff.name + '.' : 'The CPU wins this one. Rematch?'),
+            h('div', { className: 'row' },
+              h('button', { className: 'big', onPointerDown: () => loadAssets(() => this.game.scenes.replace(new FightScene(this.pKey, this.cKey, this.sIdx, this.dIdx, null))) }, 'REMATCH'),
+              h('button', { className: 'ghost', onPointerDown: () => this.game.scenes.replace(new MenuScene()) }, 'CHANGE UP'))));
+      } else if (this.paused) {
+        panel = h('div', { className: 'panel-wrap' },
+          h('div', { className: 'panel' },
+            h('h2', {}, 'PAUSED'),
+            h('p', {}, 'Tap RESUME to continue, or quit to the menu.'),
+            h('div', { className: 'row' },
+              h('button', { className: 'big', onPointerDown: () => { this.paused = false; this.game.resume(); this.sync(); } }, 'RESUME'),
+              h('button', { className: 'ghost', onPointerDown: () => { this.paused = false; this.game.resume(); this.game.scenes.replace(new MenuScene()); } }, 'QUIT TO MENU'))));
+      }
+      const ladderTag = this.tourney ? ' · ARCADE ' + (this.tourney.idx + 1) + '/5' : '';
+      this.vroot.render(h('div', { className: 'hud' },
+        h('div', { className: 'hud-row' },
+          h('div', { className: 'pcard' },
+            h('span', { className: 'nm', style: { color: p1.def.color } }, 'P1 · ' + p1.def.name),
+            h('div', { className: 'hpbar' }, h('i', { style: { width: (p1.hp / p1.maxHp * 100) + '%', background: hpColor(p1.hp, p1.maxHp) } })),
+            h('div', { className: 'pips' }, pips(p1) + '  ' + Math.ceil(p1.hp) + ' HP')),
+          h('div', { className: 'timer-box' },
+            h('div', { className: 'tm' }, String(Math.ceil(this.timer))),
+            h('div', { className: 'st' }, 'ROUND ' + this.round + ' · ' + this.diff.name + ladderTag),
+            finisherReady ? h('div', { className: 'st', style: { color: '#f9d733', fontWeight: '800' } }, 'FINISHER READY — L') : null),
+          h('div', { className: 'pcard right' },
+            h('span', { className: 'nm', style: { color: p2.def.color } }, p2.def.name + ' · CPU'),
+            h('div', { className: 'hpbar' }, h('i', { style: { width: (p2.hp / p2.maxHp * 100) + '%', background: hpColor(p2.hp, p2.maxHp) } })),
+            h('div', { className: 'pips' }, Math.ceil(p2.hp) + ' HP  ' + pips(p2)))),
+        h('div', { style: { textAlign: 'right' } },
+          h('button', { className: 'pause-btn', onPointerDown: () => { this.paused = true; this.game.pause(); this.sync(); } }, 'II PAUSE')),
+        Pad.connected ? h('div', { style: { textAlign: 'right', fontSize: '11px', color: '#c9b8d8', marginTop: '2px' } }, '🎮 ' + Pad.shortId() + ' — P1') : null,
+        panel));
+    }
+  }
+
+  /* ------------------------------------------------------------ boot */
+  const params = new URLSearchParams(location.search);
+  const game = new Game({
+    width: VW, height: VH, mode: 'fit', background: '#0a0612',
+    renderer: (location.protocol === 'file:' ? 'canvas' : 'auto'),
+    orientation: 'landscape', pixelArt: true, id: 'ember-kage:',
+  });
+  // v0.7.1 — startup loading screen: the overlay in index.html is
+  // already on screen (static HTML paints before any script runs).
+  // Load the real assets with real progress, show a brief "Ready!"
+  // beat at 100%, then move to the menu automatically. No click is
+  // needed — there is no music / no audio autoplay to unlock.
+  updateLoadUI();
+  loadAssets(() => {
+    const pct = document.getElementById('load-pct');
+    if (pct) pct.textContent = 'Ready! 100%';
+    const screen = document.getElementById('load-screen');
+    setTimeout(() => {
+      if (screen) { screen.classList.add('done'); setTimeout(() => screen.remove(), 320); }
+      if (params.get('test') === '1') game.start(new FightScene('ember', 'kage', 0, 1, null));
+      else game.start(new MenuScene());
+    }, 350);
+  }, updateLoadUI);
+})();
