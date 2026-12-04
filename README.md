@@ -1,5 +1,7 @@
 # FIGHTING UNIVERSE — 2D Fighting Game v0.7
 
+> **Play it:** https://seabears25.github.io/fighting-universe/ — browser only, keyboard / touch / Xbox controller.
+>
 > **Framework log:** `FRAMEWORK.md` is the canonical fallback document —
 > sprite requirements, the full fighter inventory, how the game works,
 > version history, and what is not yet wired up. Read it before changing
