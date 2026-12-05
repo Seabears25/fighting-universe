@@ -1560,7 +1560,7 @@ fighting-game-spritesheet/
   stand-in-pick expectations were updated, and the v0.7 suite's
   stand-in fight pick moved Kenji → Min-jun "Wolf" Park (faction 2
   1st card, nth=14; Kenji is real since v0.7.11). Pushed live to
-  GitHub Pages (commit TBD; index.html, main.js, his atlas and all 5
+  GitHub Pages (commit 91f85d1; index.html, main.js, his atlas and all 5
   sheets return 200).
 
 ---
