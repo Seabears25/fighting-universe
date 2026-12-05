@@ -1477,6 +1477,91 @@ fighting-game-spritesheet/
   card, nth=13; Sora is real since v0.7.10). Pushed live to GitHub
   Pages (commit 0083eee; index.html, main.js, her atlas and all 5
   sheets return 200).
+- **v0.7.11 (Dec 5):** KENJI "WIRE" WATANABE JOINS AS A REAL FIGHTER —
+  the seventh Mei-Lin-pipeline fighter (ninth real sprite overall,
+  after Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi and Sora).
+  His 5 sheets (`assets/kenji/`, 68 frames, 20 animations, idle
+  robust height 348px at the **360px** fit box — the Mei-Lin box;
+  the 460px Daichi box would make him ~24% taller than Ember/Kage)
+  were drawn from his bible (`characters/kenji-watanabe.md`) and
+  clean-gridded with the proven pipeline
+  (`fighting-game-spritesheet/kenji/build_kenji.py`, BAND_PAD 120px,
+  `is_fx` excludes near-white so the silver chain links / white dart
+  flashes never inflate the body measurement). **Anomalies found in
+  his build and fixed, not pushed past:** sheet 04 v1/v2 drew only 4
+  rows (dash-back row missing, dash-forward as a run) — v3 is the
+  tall portrait sheet (992×2480, 5 rows) with the dash-forward as
+  short walking steps and the dash-back as long gliding steps; the
+  vertical split cuts at the FIRST row that STARTS a sustained dark
+  run so the row-3 figures' feet survive the 960 boundary; the
+  sheet-04 row-5 blob splits at a hard-coded x=555 after both the
+  nominal and middle-third cuts severed a head; post-F2 audit found
+  the 01 row-3 severed legs (the y~786 split cut the row-2 figures'
+  lower legs, which dangled into row 3 touching the row-3 heads by a
+  pixel) — erased by rectangle, heads spared — plus the 04-5-2
+  dash-back frame REBUILT from source (a split piece had caught half
+  of C1's head), 04-5-3 rescaled back to full height, and the S4
+  overhead chains pasted above the raised hands (the split had
+  severed them at y~920); see `fix_kenji_fragments.py` (idempotent
+  for the rebuild/rescale/pastes, and the atlas notes append only
+  when missing). **Engine (KENJI_MOVES, MECHANICS.md §1.9):** zoner,
+  Chain whip / rope dart, HP 90, walk 165, dmg ×0.90, chain strikes
+  +2 hit / −2 block, dash forward the shortest in the game (one short
+  step) and dash back the longest (one long gliding step), NO
+  projectile anywhere (his →+L is the advancing Nine Sections rekka,
+  12f light / 14f heavy, −8 / −10 block, soft KD — the
+  grappler/brawler rule). His four special slots map onto his bible's
+  S1–S4 (Nine Sections rekka rush light+heavy / Coil Guard parry /
+  Long Drag command grab / Rising Dart DP strike — the DP is a rising
+  dart strike with feet planted, NOT a dragon punch, AA invuln 1–12f,
+  −20 or worse on block). **ENGINE FIX (v0.7.11):** `tryThrowHit`
+  hard-coded `KNOCKDOWN_HARD_F` for every throw, so S3 Long Drag's
+  bible SOFT knockdown was unreachable — it now reads
+  `move.knockdown` ('soft' → `KNOCKDOWN_SOFT_F`, else hard) and
+  grants the same quick-rise (−8f on hold-up) the melee path already
+  gave soft KDs. Every existing throw declares knockdown 'hard', so
+  no existing throw changes behaviour — only Kenji's S3 lands soft.
+  S2 Coil Guard reuses the Mei-Lin v0.7.2 'parry' kind (no new engine
+  kind): 8–12f catch window, high/mid only, never a projectile
+  reflect. A2 hit 1 (wrap arm) is dmg 0 — the v0.7.7 non-hit rule.
+  A3/A4 are atlas-only, as with Sora/Akira; the A3 chain's
+  knockdown-on-hit-3 is atlas-only too (kick4 has no KD for Kenji,
+  the ↓+K sweep is the real hard KD). **Wiring caught by the first
+  verify run:** two TEST bugs, no game bug — the A4 check asserted
+  the wrong atlas name (`special_combo_4` for a simple-combo anim)
+  and the parry check read `p1.anim` after the catch had cleared it
+  (the catch itself was proven: attacker stunned 30f, Kenji took no
+  damage). Fixed in the test (assert `simple_combo_4_kenji_figure_eight`;
+  read the anim before the catch). Load bar now counts **49 assets**
+  (45 sheets + 4 stages). Known deviations (recorded in the atlas
+  `known_flaws`): the throw uses the S3 long-drag reach pose (needs a
+  drawn throw frame later, as with Daichi/Sora); the R5C2 dash-back
+  loop reads as a ~320deg arc and R5C3's as a ~300deg arc (both cut at
+  two strand points by the x=555 split); the S4 chain links read
+  slightly smaller than the body (0.52–0.55 vs 0.716 scale — invisible
+  at game scale on a 4px chain). Verified headless (see §7):
+  `verify_kenji.py` — **89 passed, 0 failed, 0 console/page errors**
+  (load bar 49/49, 9 real sprites, every bible move A1–A4 / B1–B4 /
+  S1–S4 run and asserted, B finishers land the full atlas HP
+  17/18/18/16 via the v0.7.9 step-in, parry catch + stun 30f + low
+  NOT caught + post-window jab connects, wrap dmg-0 non-hit + chain
+  continues, Long Drag connects at 190px / whiffs at 220px / soft-KD
+  downF 39 vs the throw control's 51, fight to KO as Kenji, magenta
+  + ground checks) — the first run was 87/89 with the 2 test bugs
+  above, both fixed in the test. Full regression green: v0.7 96/96,
+  Mei-Lin 49/49, Renji 50/50, Akira 52/52, Yuki 64/64, Daichi 80/80,
+  gamepad 28/28, loadbar 12/12, dmg0 19/19, Sora 70/70, Kenji 89/89
+  — **609 checks, 0 console/page errors**. (Daichi is 80 checks, not
+  79 — the v0.7.11 brief's "79" was stale; the v0.7.10 entry's 80/80
+  was right.) Test maintenance in this pass (same as the v0.7.6
+  precedent): the eight older suites still expected Kenji's pre-join
+  counts, so their load-bar (44 → 49 assets, 45 sheets + 4 stages),
+  roster (8 → 9 REAL SPRITES, 34 → 33 SPRITE COMING) and
+  stand-in-pick expectations were updated, and the v0.7 suite's
+  stand-in fight pick moved Kenji → Min-jun "Wolf" Park (faction 2
+  1st card, nth=14; Kenji is real since v0.7.11). Pushed live to
+  GitHub Pages (commit TBD; index.html, main.js, his atlas and all 5
+  sheets return 200).
 
 ---
 

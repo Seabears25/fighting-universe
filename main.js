@@ -218,6 +218,69 @@
 // 0.872, so the recovery reads ~13% smaller than the other S4 frames;
 // see fix_sora_fragments.py. The R3C3 cell keeps the severed head+arms
 // half and is unreferenced.
+// v0.7.11 — KENJI JOINS AS A REAL FIGHTER. His 5 sheets (assets/kenji/)
+// load as real assets (45 sheets + 4 stages = 49). KENJI_MOVES is his
+// bible's game mapping (characters/kenji-watanabe.md): zoner, HP 90,
+// walk 165, dmg x0.90, chain strikes +2 hit / -2 block, dash forward
+// the shortest in the game (one short step) and dash back the longest
+// (one long gliding step). NO projectile anywhere: his ->+L is the
+// advancing Nine Sections rekka (12f light / 14f heavy, rush strikes,
+// soft KD — the grappler/brawler rule, MECHANICS.md §1.3). Slot mapping
+// (MECHANICS.md §1.9):
+//   uppercut slot (L)      -> S4 Rising Dart (DP — a STRIKE in this
+//                            engine; a rising dart strike, NOT a dragon
+//                            punch; deep knee dip, chain circling low,
+//                            feet STAY PLANTED, AA invuln 1-12f vs
+//                            AIRBORNE ONLY, -20 block, soft KD)
+//   cyclone slot (<-+L)    -> S2 Coil Guard PARRY (kind 'parry', the
+//                            Mei-Lin v0.7.2 kind, reused — no engine
+//                            change: tryMeleeHit already resolves a
+//                            parry defender generically)
+//   slam slot (v+L)        -> S3 Long Drag COMMAND GRAB (kind 'throw';
+//                            14f startup, 200px reach — the longest
+//                            grab in the game, the chain's reach not
+//                            arm's length; 10 damage, SOFT knockdown:
+//                            the drag does not slam them)
+//   blast slots (->+L)     -> S1 Nine Sections rekka RUSH STRIKES,
+//                            light + heavy (NOT a projectile, NOT split)
+//   A3/A4 are atlas-only, as with Sora/Akira. The A3 chain's
+//   knockdown-on-hit-3 is atlas-only too: kick4 has no KD for Kenji,
+//   the ↓+K sweep is the real hard KD (see MECHANICS.md §1.9). A2
+//   hit 1 (wrap arm) is dmg 0 — the v0.7.7 non-hit rule: it connects,
+//   deals nothing, no stun, and the chain continues.
+//   Wiring (main.js): chainAnim() and the trySpecial finisher branch
+//   both key on the fighter — Kenji needed his own cases in each
+//   (long_line / wrap_pull chains; meteor_circle / chain_exchange /
+//   long_pull / coat_turn finishers). All four B finishers are ALL
+//   STRIKES (no kinds arrays in the atlas) — the finisher path's
+//   per-frame kinds only matter for Yuki's throws.
+//   ENGINE FIX (v0.7.11): tryThrowHit hard-coded KNOCKDOWN_HARD_F for
+//   every throw, so S3's bible SOFT knockdown was unreachable. It now
+//   reads move.knockdown ('soft' -> KNOCKDOWN_SOFT_F, else hard) and
+//   grants the same quick-rise (-8f on hold-up) the melee path already
+//   gave soft KDs. Every existing throw declares knockdown 'hard'
+//   (Mei-Lin/Yuki/Daichi/Sora slams, Ember/Kage/archetype throws,
+//   Yuki chain throws, finisher throw frames hard-code 'hard' in
+//   their local tm object), so no existing throw changes behaviour —
+//   only Kenji's S3 lands soft. See MECHANICS.md §1.9.
+// Pipeline notes landed with him (build_kenji.py): the fit box is
+// 360px (Mei-Lin/Akira/Yuki/Sora box); BAND_PAD is 120px; is_fx
+// excludes near-white (silver chain links / white dart flashes never
+// inflate the body measurement). Sheet 04 v3 is the tall portrait
+// sheet (992x2480, 5 rows) — v1/v2 drew only 4 rows (dash-back row
+// missing, dash-forward as a run). Two split-rule fixes, Kenji-only:
+// the vertical split cuts at the FIRST row that STARTS a sustained
+// dark run (next 8 rows all dark) so the row-3 figures' feet survive
+// the 960 boundary, and the sheet-04 row-5 blob splits at a hard-coded
+// x=555 (the gap between C2's outstretched arm and C3's torso) after
+// both the nominal and middle-third cuts severed a head. Post-F2
+// audit found the 01 row-3 severed legs (the y~786 split cut the
+// row-2 figures' lower legs, which dangled into row 3 touching the
+// row-3 heads by a pixel) — erased by rectangle, heads spared; the
+// 04-5-2 dash-back frame was REBUILT from source (a split piece had
+// caught half of C1's head), 04-5-3 rescaled back to full height, and
+// the S4 overhead chains were pasted above the raised hands (the
+// split had severed them at y~920); see fix_kenji_fragments.py.
 // Flat ground, no platforms, no stocks. Best of 3 rounds, 99s timer.
 // Built on Pocket 1.0.0 + the game-shipped VDom, same patterns as RANGER CLASH.
 (function () {
@@ -375,7 +438,7 @@
     { key: 'yuki', name: 'YUKI', nick: '"Snow" Tanaka', faction: 1, style: 'Aikido / Judo', weapon: 'tonfa', archetype: 'grappler', color: '#ffffff', accent: '#4a6cff', build: 'normal', sprite: 'real', dir: 'assets/yuki/', atlas: window.YUKI_ATLAS, desc: 'White kimono over dark hakama, calm. Throws everything.' },
     { key: 'daichi', name: 'DAICHI', nick: '"Boar" Ito', faction: 1, style: 'Sumo / Judo', weapon: 'bare hands', archetype: 'tank', color: '#8b4513', accent: '#f9d733', build: 'huge', sprite: 'real', dir: 'assets/daichi/', atlas: window.DAICHI_ATLAS, desc: 'Massive, street clothes stretched tight, topknot. A wall that walks.' },
     { key: 'sora', name: 'SORA', nick: '"Raven" Hayashi', faction: 1, style: 'Ninjutsu', weapon: 'kunai and smoke', archetype: 'rushdown', color: '#5a4a6a', accent: '#b06bff', build: 'slim', sprite: 'real', dir: 'assets/sora/', atlas: window.SORA_ATLAS, desc: 'Hooded, crow-feather trim, purple-grey. Gone before you blink.' },
-    { key: 'kenji', name: 'KENJI', nick: '"Wire" Watanabe', faction: 1, style: 'Chain whip / rope dart', weapon: 'chain whip', archetype: 'zoner', color: '#222222', accent: '#f9d733', build: 'normal', sprite: 'standin', desc: 'Long coat, sunglasses at night, cigarette never lit. Range is his.' },
+    { key: 'kenji', name: 'KENJI', nick: '"Wire" Watanabe', faction: 1, style: 'Chain whip / rope dart', weapon: 'chain whip', archetype: 'zoner', color: '#222222', accent: '#f9d733', build: 'normal', sprite: 'real', dir: 'assets/kenji/', atlas: window.KENJI_ATLAS, desc: 'Long coat, sunglasses at night, cigarette never lit. Range is his.' },
     // 3. NIGHT DOGS
     { key: 'min-jun', name: 'MIN-JUN', nick: '"Wolf" Park', faction: 2, style: 'Taekwondo', weapon: 'spinning kicks', archetype: 'rushdown', color: '#39ff6a', accent: '#111111', build: 'normal', sprite: 'standin', desc: 'Tracksuit and sneakers, bleached hair. Kicks from everywhere.' },
     { key: 'hana', name: 'HANA', nick: '"Viper" Lee', faction: 2, style: 'Hapkido', weapon: 'knives', archetype: 'setplay', color: '#2ecc71', accent: '#111111', build: 'slim', sprite: 'standin', desc: 'Crop top and cargo pants, joint locks, snake tattoo. Bends you wrong.' },
@@ -722,6 +785,60 @@
     airKick: mv({ startup: 6, active: 99, recovery: 0, hitstun: 17, blockstun: 13, dmg: 8, height: 'high', reach: 120, kind: 'air', strength: 'medium', crossup: true }), // active until landing; deep = more advantage, capped +8 on block; TRUE cross-up (shared with Kage only)
     throw: mv({ startup: 5, active: 3, recovery: 20, hitstun: 0, blockstun: 0, dmg: 8, height: 'throw', reach: 70, kind: 'throw', strength: 'medium', knockdown: 'hard', unblockable: true }),
   };
+  // Kenji — zoner, Chain whip / rope dart (characters/kenji-watanabe.md).
+  // HP 90, walk 165, dmg x0.90, chain strikes +2 hit / -2 block, dash
+  // forward the shortest in the game (one short step) and dash back the
+  // longest (one long gliding step). NO projectile anywhere: his ->+L is
+  // the advancing Nine Sections rekka (12f light / 14f heavy, rush
+  // strikes, soft KD — the grappler/brawler rule, MECHANICS.md §1.3).
+  // Slot mapping (MECHANICS.md §1.9):
+  //   uppercut slot (L)      -> S4 Rising Dart (DP — a STRIKE in this
+  //                            engine; a rising dart strike, NOT a dragon
+  //                            punch; deep knee dip, chain circling low,
+  //                            feet STAY PLANTED, AA invuln 1-12f vs
+  //                            AIRBORNE ONLY, -20 block, soft KD)
+  //   cyclone slot (<-+L)    -> S2 Coil Guard PARRY (kind 'parry', the
+  //                            Mei-Lin v0.7.2 kind, reused — no engine
+  //                            change: tryMeleeHit resolves a parry
+  //                            defender generically, 8-12f active,
+  //                            high/mid only, never projectile reflect)
+  //   slam slot (v+L)        -> S3 Long Drag COMMAND GRAB (kind 'throw';
+  //                            14f startup, 200px reach — the longest
+  //                            grab in the game, the chain's reach not
+  //                            arm's length; 10 damage, SOFT knockdown:
+  //                            the drag does not slam them; longest
+  //                            recovery in the game on miss)
+  //   blast slots (->+L)     -> S1 Nine Sections rekka RUSH STRIKES,
+  //                            light + heavy (NOT a projectile, NOT split)
+  //   A3/A4 are atlas-only, as with Sora/Akira. The A3 chain's
+  //   knockdown-on-hit-3 is atlas-only too: kick4 has no KD for Kenji,
+  //   the ↓+K sweep is the real hard KD. A2 hit 1 (wrap arm) is dmg 0
+  //   — the v0.7.7 non-hit rule: it connects, deals nothing, no stun,
+  //   and the chain continues.
+  const KENJI_MOVES = {
+    jab1: mv({ startup: 5, active: 2, recovery: 9, hitstun: 12, blockstun: 8, dmg: 4, height: 'mid', reach: 180, kind: 'normal', strength: 'light' }), // dart thrust (A1 hit 1): +2 hit / -2 block
+    jab2: mv({ startup: 5, active: 2, recovery: 10, hitstun: 13, blockstun: 9, dmg: 5, height: 'mid', reach: 180, kind: 'normal', strength: 'light' }), // dart slash low (A1 hit 2)
+    jab3: mv({ startup: 6, active: 2, recovery: 10, hitstun: 13, blockstun: 9, dmg: 6, height: 'mid', reach: 180, kind: 'normal', strength: 'light' }), // dart thrust high (A1 hit 3)
+    jab4: mv({ startup: 6, active: 3, recovery: 11, hitstun: 15, blockstun: 11, dmg: 7, height: 'mid', reach: 180, kind: 'normal', strength: 'medium' }), // retrieval pull finisher (A1 hit 4)
+    jab5: mv({ startup: 7, active: 3, recovery: 12, hitstun: 16, blockstun: 12, dmg: 8, height: 'mid', reach: 180, kind: 'normal', strength: 'medium' }), // unreachable in the 4-hit string; defined for completeness
+    kick1: mv({ startup: 8, active: 3, recovery: 12, hitstun: 0, blockstun: 0, dmg: 0, height: 'mid', reach: 170, kind: 'normal', strength: 'light' }), // wrap arm (A2 hit 1): NO HIT YET — dmg 0, the v0.7.7 non-hit rule: connects, deals nothing, no stun, chain continues
+    kick2: mv({ startup: 8, active: 3, recovery: 13, hitstun: 17, blockstun: 13, dmg: 6, height: 'mid', reach: 170, kind: 'normal', strength: 'medium' }), // pull (A2 hit 2)
+    kick3: mv({ startup: 8, active: 3, recovery: 14, hitstun: 18, blockstun: 14, dmg: 7, height: 'mid', reach: 170, kind: 'normal', strength: 'medium' }), // thrust (A2 hit 3)
+    kick4: mv({ startup: 9, active: 4, recovery: 15, hitstun: 20, blockstun: 16, dmg: 10, height: 'mid', reach: 170, kind: 'normal', strength: 'medium' }), // release + retrieval (A2 hit 4): NO knockdown — the A-string finishers are strikes, not KDs; the A3 chain's KD is atlas-only
+    kick5: mv({ startup: 10, active: 4, recovery: 16, hitstun: 21, blockstun: 17, dmg: 10, height: 'mid', reach: 170, kind: 'normal', strength: 'heavy' }), // unreachable in the 4-hit string; defined for completeness
+    crouchPunch: mv({ startup: 9, active: 4, recovery: 14, hitstun: 23, blockstun: 13, dmg: 9, height: 'mid', reach: 150, kind: 'normal', strength: 'medium', antiAir: true }), // S4 dip frame (03-4-1) as the cr. attack: +6/-4
+    sweep: mv({ startup: 10, active: 3, recovery: 22, hitstun: 0, blockstun: 12, dmg: 9, height: 'low', reach: 170, kind: 'normal', strength: 'medium', knockdown: 'hard' }), // chain sweep low (A3 frame 0): -12 on block, hard KD — the real knockdown
+    overhead: mv({ startup: 20, active: 3, recovery: 15, hitstun: 19, blockstun: 13, dmg: 9, height: 'high', reach: 150, kind: 'normal', strength: 'medium' }), // high thrust (A1 frame 2): reactable 20f, +2/-4
+    stepKick: mv({ startup: 9, active: 3, recovery: 12, hitstun: 16, blockstun: 10, dmg: 8, height: 'mid', reach: 160, kind: 'normal', strength: 'medium' }), // slash from the circle (A4 frame 1): +2/-4
+    uppercut: mv({ startup: 6, active: 3, recovery: 29, hitstun: 28, blockstun: 11, dmg: 12, height: 'high', reach: 120, kind: 'special', strength: 'special', chip: true, antiAir: true, knockdown: 'soft', invuln: { vs: 'air', from: 0, to: 11 } }), // S4 Rising Dart as the DP STRIKE: -20 on block, AA invuln 1-12f vs AIRBORNE ONLY, feet stay planted (a rising dart strike, NOT a dragon punch)
+    cyclone: mv({ startup: 8, active: 12, recovery: 24, hitstun: 0, blockstun: 0, dmg: 0, height: 'mid', reach: 0, kind: 'parry', strength: 'light' }), // S2 Coil Guard PARRY: 8-12f catch window, high/mid only, never vs lows/throws/projectiles, never a projectile reflect; success stuns the attacker 30f (see tryMeleeHit)
+    slam: mv({ startup: 14, active: 3, recovery: 24, hitstun: 0, blockstun: 0, dmg: 10, height: 'throw', reach: 200, kind: 'throw', strength: 'medium', knockdown: 'soft', unblockable: true }), // S3 Long Drag command grab: resolves through tryThrowHit (tech window applies); 200px reach — the chain's reach, not arm's length; SOFT knockdown (the drag does not slam them); longest recovery in the game on miss
+    blastLight: mv({ startup: 12, active: 4, recovery: 20, hitstun: 23, blockstun: 15, dmg: 12, height: 'mid', reach: 130, kind: 'special', strength: 'special', chip: true, knockdown: 'soft', rush: true }), // S1 Nine Sections rekka, light: RUSH STRIKE, NOT a projectile (-8 on block)
+    blastHeavy: mv({ startup: 14, active: 4, recovery: 26, hitstun: 24, blockstun: 19, dmg: 14, height: 'mid', reach: 135, kind: 'special', strength: 'special', chip: true, knockdown: 'soft', rush: true }), // S1 Nine Sections rekka, heavy: RUSH STRIKE, NOT a projectile (-10 on block; blockstun 19, not the archetype 14, so adv() reports the bible's -10)
+    airJab: mv({ startup: 5, active: 6, recovery: 0, hitstun: 14, blockstun: 10, dmg: 5, height: 'high', reach: 105, kind: 'air', strength: 'light', antiAir: true }),
+    airKick: mv({ startup: 7, active: 99, recovery: 0, hitstun: 18, blockstun: 14, dmg: 9, height: 'high', reach: 115, kind: 'air', strength: 'medium' }), // active until landing; deep = more advantage, capped +8 on block; NO cross-up
+    throw: mv({ startup: 5, active: 3, recovery: 20, hitstun: 0, blockstun: 0, dmg: 8, height: 'throw', reach: 70, kind: 'throw', strength: 'medium', knockdown: 'hard', unblockable: true }),
+  };
   // structure, numbers from the archetype (jab/kick/sweep/overhead/DP
   // startups) with the standard advantage targets. A fighter's blast slot
   // is a projectile ('proj') or an advancing rush strike ('rush') per
@@ -768,6 +885,7 @@
     if (def.key === 'yuki') return { hp: 115, walk: 145, jumpV: -660, dmgMul: 1.15, airDash: false, crossup: false };
     if (def.key === 'daichi') return { hp: 120, walk: 140, jumpV: -660, dmgMul: 1.15, airDash: false, crossup: false };
     if (def.key === 'sora') return { hp: 88, walk: 215, jumpV: -680, dmgMul: 0.85, airDash: true, crossup: true };
+    if (def.key === 'kenji') return { hp: 90, walk: 165, jumpV: -660, dmgMul: 0.90, airDash: false, crossup: false };
     const a = ARCHETYPES[def.archetype] || ARCHETYPES.balanced;
     return { hp: a.hp, walk: a.walk, jumpV: -660, dmgMul: a.dmgMul, airDash: !!a.airDash, crossup: !!a.crossup };
   }
@@ -780,13 +898,14 @@
     if (def.key === 'yuki') return YUKI_MOVES;
     if (def.key === 'daichi') return DAICHI_MOVES;
     if (def.key === 'sora') return SORA_MOVES;
+    if (def.key === 'kenji') return KENJI_MOVES;
     return buildArchetypeMoves(def);
   }
   // Test hooks (headless verification reads these, never the UI).
   window.FG_ROSTER = ROSTER;
   window.FG_FACTIONS = FACTIONS;
   window.FG_ARCHETYPES = ARCHETYPES;
-  window.FG_MOVES = { ember: EMBER_MOVES, kage: KAGE_MOVES, 'mei-lin': MEILIN_MOVES, renji: RENJI_MOVES, akira: AKIRA_MOVES, yuki: YUKI_MOVES, daichi: DAICHI_MOVES, sora: SORA_MOVES };
+  window.FG_MOVES = { ember: EMBER_MOVES, kage: KAGE_MOVES, 'mei-lin': MEILIN_MOVES, renji: RENJI_MOVES, akira: AKIRA_MOVES, yuki: YUKI_MOVES, daichi: DAICHI_MOVES, sora: SORA_MOVES, kenji: KENJI_MOVES };
   window.FG_MOVES_FOR = (key) => fighterMoves(FIGHTERS[key]);
   window.FG_STATS_FOR = (key) => fighterStats(FIGHTERS[key]);
   window.FG_ADV = adv;
@@ -796,8 +915,8 @@
   const TEX = {};
   let assetsLoaded = false, assetsLoading = false;
   // v0.7.1 — startup loading screen: REAL progress, not a fake timer.
-  // loadState tracks the actual files being fetched: 40 sprite sheets
-  // (Ember + Kage + Mei-Lin + Renji + Akira + Yuki + Daichi + Sora × 5) + 4 stage images = 44 assets. The 34
+  // loadState tracks the actual files being fetched: 45 sprite sheets
+  // (Ember + Kage + Mei-Lin + Renji + Akira + Yuki + Daichi + Sora + Kenji × 5) + 4 stage images = 49 assets. The 33
   // stand-in fighters are canvas-drawn at runtime — they are NOT loading
   // assets and never count toward the bar. Test hook: window.FG_LOAD.
   const loadState = { total: 0, done: 0, failed: [], current: '' };
@@ -821,8 +940,8 @@
     if (assetsLoading) { const t = setInterval(() => { if (assetsLoaded) { clearInterval(t); cb(); } }, 100); return; }
     assetsLoading = true;
     const jobs = [];
-    const LOAD_LABELS = { ember: 'Ember', kage: 'Kage', 'mei-lin': 'Mei-Lin', renji: 'Renji', akira: 'Akira', yuki: 'Yuki', daichi: 'Daichi', sora: 'Sora' };
-    ['ember', 'kage', 'mei-lin', 'renji', 'akira', 'yuki', 'daichi', 'sora'].forEach((k) => ['01-simple-combos', '02-special-combos', '03-special-moves', '04-movement-defense', '05-walk']
+    const LOAD_LABELS = { ember: 'Ember', kage: 'Kage', 'mei-lin': 'Mei-Lin', renji: 'Renji', akira: 'Akira', yuki: 'Yuki', daichi: 'Daichi', sora: 'Sora', kenji: 'Kenji' };
+    ['ember', 'kage', 'mei-lin', 'renji', 'akira', 'yuki', 'daichi', 'sora', 'kenji'].forEach((k) => ['01-simple-combos', '02-special-combos', '03-special-moves', '04-movement-defense', '05-walk']
       .forEach((s) => jobs.push({ name: k + '_' + s, url: FIGHTERS[k].dir + s + '.png', label: LOAD_LABELS[k] + ' ' + s + ' sprites' })));
     STAGES.forEach((s, i) => jobs.push({ name: 'stage_' + i, url: s.file, label: s.name + ' stage' }));
     loadState.total = jobs.length; loadState.done = 0; loadState.failed = [];
@@ -1000,12 +1119,12 @@
             h('p', {}, h('b', {}, 'Xbox controller: '), 'D-pad or left stick move · A jump · X punch · Y kick · RB special (hold a direction for slam / blast / cyclone) · LB dash (Kage and Sora: air dash) · B throw · LT block (hold) · Start pause. Right stick, RT and Back/View do nothing.'),
             h('p', {}, h('b', {}, 'The match: '), 'Best of 3 rounds, 99-second timer. Chip damage only from specials — and chip can never KO. Throws are unblockable but techable. Wake up blocking, delay-tech, backdash, jump, or eat the meaty.')),
           this.padLine(),
-          h('p', { className: 'foot' }, 'v0.7.4 · Fighting Universe · traditional 2D fighting — flat ground, no platforms, no stocks'));
+          h('p', { className: 'foot' }, 'v0.7.11 · Fighting Universe · traditional 2D fighting — flat ground, no platforms, no stocks'));
       } else if (this.step === 1) {
         // FIGHTER SELECT — all 42, grouped by faction
         body = h('div', { className: 'menu-card wide' },
           h('h1', {}, h('span', { className: 'ember' }, 'PICK'), ' ', h('span', { className: 'kage' }, 'YOUR FIGHTER')),
-          h('p', { className: 'tag' }, (this.mode === 'arcade' ? 'ARCADE TOURNAMENT · ' : 'VS CPU · ') + 'CPU: ' + DIFFS[this.dIdx].name + ' — tap ⚙ to change. Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi and Sora have real sprite sheets; the other 34 are temporary stand-in drawings — real art comes one fighter at a time.'),
+          h('p', { className: 'tag' }, (this.mode === 'arcade' ? 'ARCADE TOURNAMENT · ' : 'VS CPU · ') + 'CPU: ' + DIFFS[this.dIdx].name + ' — tap ⚙ to change. Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora and Kenji have real sprite sheets; the other 33 are temporary stand-in drawings — real art comes one fighter at a time.'),
           FACTIONS.map((fac, fi) =>
             h('div', { className: 'faction-block' },
               h('h3', { style: { color: fac.color } }, fac.name + ' — ' + fac.sub),
@@ -1128,6 +1247,28 @@
       const a = this.anims;
       if (!a) return null;
       const k = this.def.key;
+      if (k === 'kenji') {
+        // Kenji (characters/kenji-watanabe.md): the four special slots map onto
+        // his bible's S1-S4, NOT onto the generic uppercut/cyclone/slam/
+        // blast shapes. See KENJI_MOVES for the slot mapping — the blast
+        // pair is NOT split (light + heavy are both S1 rush strikes) and
+        // the DP slot (S4 Rising Dart) is a STRIKE, not a grab; the
+        // cyclone slot (S2 Coil Guard) is a PARRY, not a strike.
+        switch (name) {
+          case 'uppercut': return { anim: a.special_4_kenji_rising_dart, phase: true }; // S4 Rising Dart as the DP STRIKE (AA, feet planted — a rising dart strike, NOT a dragon punch)
+          case 'cyclone': return { anim: a.special_2_kenji_coil_guard, phase: true }; // S2 Coil Guard parry (kind 'parry')
+          case 'slam': return { anim: a.special_3_kenji_long_drag, phase: true }; // S3 Long Drag (command grab, kind 'throw', 200px reach, soft KD)
+          case 'blastLight': case 'blastHeavy': return { anim: a.special_1_kenji_nine_sections, phase: true }; // S1 Nine Sections rekka (rush strikes, NOT a projectile)
+          case 'crouchPunch': return { anim: a.special_4_kenji_rising_dart, idx: 0 }; // Rising Dart dip frame as the cr. attack
+          case 'sweep': return { anim: a.simple_combo_3_kenji_low_sweep, idx: 0 }; // the chain sweep low IS frame 0 of Low Sweep
+          case 'overhead': return { anim: a.simple_combo_1_kenji_long_line, idx: 2 }; // high thrust finisher
+          case 'stepKick': return { anim: a.simple_combo_4_kenji_figure_eight, idx: 1 }; // slash from the circle
+          case 'airJab': return { anim: a.jump, idx: 1 };
+          case 'airKick': return { anim: a.jump, idx: 2 };
+          case 'throw': return { anim: a.special_3_kenji_long_drag, idx: 0 }; // S3 long-drag reach as the grab pose — flagged: needs a drawn throw frame later
+          default: return null;
+        }
+      }
       if (k === 'sora') {
         // Sora (characters/sora-hayashi.md): the four special slots map onto
         // her bible's S1-S4, NOT onto the generic uppercut/cyclone/slam/
@@ -1323,7 +1464,7 @@
       this.comboWindowUntil = 0; // the window opens when this hit ends
     }
     // One source of truth for which atlas animation a punch/kick chain
-    // plays: Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi and Sora each have their own simple-combo
+    // plays: Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora and Kenji each have their own simple-combo
     // sheets; stand-ins pass null (no sprite animation, move data only).
     chainAnim(kind) {
       const k = this.def.key;
@@ -1336,6 +1477,7 @@
         if (k === 'yuki') return 'simple_combo_1_yuki_irimi';
         if (k === 'daichi') return 'simple_combo_1_daichi_tsuppari';
         if (k === 'sora') return 'simple_combo_1_sora_twin_thrust';
+        if (k === 'kenji') return 'simple_combo_1_kenji_long_line';
         return null;
       }
       if (k === 'ember') return 'simple_combo_2_hook_kick';
@@ -1346,6 +1488,7 @@
       if (k === 'yuki') return 'simple_combo_2_yuki_kotegaeshi';
       if (k === 'daichi') return 'simple_combo_2_daichi_yorikiri';
       if (k === 'sora') return 'simple_combo_2_sora_hook_pull';
+      if (k === 'kenji') return 'simple_combo_2_kenji_wrap_pull';
       return null;
     }
     tryPunch() {
@@ -1386,6 +1529,7 @@
         else if (k === 'yuki') { pre = 'special_combo_' + n + '_yuki_'; names = { 1: 'tenkan_flow', 2: 'shihonage', 3: 'tokushu_hook', 4: 'hanmi_turn' }; }
         else if (k === 'daichi') { pre = 'special_combo_' + n + '_daichi_'; names = { 1: 'tachiai', 2: 'shitatenage', 3: 'sukuinage', 4: 'kubinage' }; }
         else if (k === 'sora') { pre = 'special_combo_' + n + '_sora_'; names = { 1: 'raven_flow', 2: 'feather_exchange', 3: 'crow_cross', 4: 'hood_turn' }; }
+        else if (k === 'kenji') { pre = 'special_combo_' + n + '_kenji_'; names = { 1: 'meteor_circle', 2: 'chain_exchange', 3: 'long_pull', 4: 'coat_turn' }; }
         else { pre = 'special_combo_' + n + '_shadow_'; names = { 1: 'rush', 2: 'cyclone', 3: 'slam', 4: 'flurry' }; }
         if (this.startAttack(pre + names[n])) { this.spCdF = Math.round(1.2 * 60); return true; }
       }
@@ -2193,8 +2337,14 @@
       const dmg = Math.max(1, Math.round(move.dmg * att.dmgMul));
       def.hp = Math.max(0, def.hp - dmg);
       att.comboCount++; att.lastHitAt = this.game.time;
-      def.state = 'down'; def.downF = KNOCKDOWN_HARD_F;
+      // v0.7.11 — a throw's knockdown follows move.knockdown, like the
+      // melee path already did: 'soft' -> KNOCKDOWN_SOFT_F (quick-rise
+      // eligible), anything else -> KNOCKDOWN_HARD_F. Every existing
+      // throw declares 'hard', so only Kenji's S3 Long Drag (soft — the
+      // drag does not slam them) lands soft.
+      def.state = 'down'; def.downF = move.knockdown === 'soft' ? KNOCKDOWN_SOFT_F : KNOCKDOWN_HARD_F;
       if (def.input.down) def.downF += DELAYED_WAKE_F;
+      else if (def.input.up && move.knockdown === 'soft') def.downF -= 8;
       def.x += (def.x < att.x ? -1 : 1) * 60;
       this.addSpark(def.x, def.feetY - 110, '#ffd23e', 10);
       beep(this.game, 140, 0.12, 'square', -60, 0.14);

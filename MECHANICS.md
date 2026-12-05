@@ -624,7 +624,154 @@ together at the true join and fit-scaled 0.872, so the recovery reads
 ~13% smaller than the other S4 frames; see fix_sora_fragments.py. The
 R3C3 cell keeps the severed head+arms half and is unreferenced.
 
-### 1.9 Stand-in fighters (the other 34)
+### 1.9 Kenji — zoner, Chain whip / rope dart (HP 90, walk 165 px/s, damage ×0.90)
+
+Seventh real fighter after Sora (v0.7.11). Bible:
+`characters/kenji-watanabe.md`. Long black coat, sunglasses at night,
+unlit cigarette, slicked hair, one weapon — a nine-section chain whip
+with a rope-dart tip, fixed length, nine sections always, retrieval
+hand-over-hand, never teleports / stretches / disappears. Stance
+upright, relaxed, bored; one hand on the handle, the other managing
+the slack. Chain strikes +2 hit / −2 block; dash forward the shortest
+in the game (one short step) and dash back the longest (one long
+gliding step). Weak up close by design; no reversal, no cross-up.
+**No projectile anywhere** — his →+L is the advancing Nine Sections
+rekka (12f light / 14f heavy, rush strikes, soft KD — the
+grappler/brawler rule, §1.3). WEAPON circles (overhead / figure-eight)
+are the documented real technique, with a narrow Flags exception —
+BODY never spins, feet never leave the floor, head never turns away.
+The jump is a GAME INVENTION (one small tight hop with ONE downward
+dart strike at apex — the rope dart has no jumping attack); the S3
+command grab is a GAME INVENTION (the wrap-and-drag is real, the grab
+itself is not).
+
+| Move | Input | Startup | Active | Recovery | Hitstun | Blockstun | Dmg | Height | Reach | Adv hit | Adv block | Notes |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Jab 1 | J | 5 | 2 | 9 | 12 | 8 | 4 | mid | 180 | +2 | −2 | chain hit 1 (A1 Long Line, dart thrust) |
+| Jab 2 | J | 5 | 2 | 10 | 13 | 9 | 5 | mid | 180 | +2 | −2 | chain hit 2 (dart slash low) |
+| Jab 3 | J | 6 | 2 | 10 | 13 | 9 | 6 | mid | 180 | +2 | −2 | chain hit 3 (dart thrust high) |
+| Jab 4 | J | 6 | 3 | 11 | 15 | 11 | 7 | mid | 180 | +2 | −2 | chain hit 4 (retrieval pull finisher) |
+| Jab 5 | J | 7 | 3 | 12 | 16 | 12 | 8 | mid | 180 | +2 | −2 | chain hit 5 (unreachable in the 4-hit string; defined for completeness) |
+| Kick 1 | K | 8 | 3 | 12 | 0 | 0 | 0 | mid | 170 | — | — | chain hit 1 (A2 Wrap and Pull, wrap arm): **NO HIT YET** — dmg 0, the v0.7.7 non-hit rule, see below |
+| Kick 2 | K | 8 | 3 | 13 | 17 | 13 | 6 | mid | 170 | +2 | −2 | chain hit 2 (pull) |
+| Kick 3 | K | 8 | 3 | 14 | 18 | 14 | 7 | mid | 170 | +2 | −2 | chain hit 3 (thrust) |
+| Kick 4 | K | 9 | 4 | 15 | 20 | 16 | 10 | mid | 170 | +2 | −2 | chain hit 4 (release + retrieval): **NO knockdown** — see below |
+| Kick 5 | K | 10 | 4 | 16 | 21 | 17 | 10 | mid | 170 | +2 | −2 | chain hit 5 (unreachable in the 4-hit string; defined for completeness) |
+| Crouch HP | ↓+J | 9 | 4 | 14 | 23 | 13 | 9 | mid | 150 | +6 | −4 | anti-air (Rising Dart dip frame 03-4-1) |
+| Sweep | ↓+K | 10 | 3 | 22 | — | 12 | 9 | low | 170 | KD | −12 | hard knockdown (A3 frame 0, chain sweep low) — the real knockdown |
+| Overhead | →+J | 20 | 3 | 15 | 19 | 13 | 9 | high | 150 | +2 | −4 | reactable (20f), high thrust (A1 frame 2) |
+| Step kick | →+K | 9 | 3 | 12 | 16 | 10 | 8 | mid | 160 | +2 | −4 | slash from the circle (A4 frame 1) |
+| Rising Dart (DP) | L | 6 | 3 | 29 | 28 | 11 | 12 | high | 120 | KD | −20 | S4 as the DP **STRIKE**, AA invuln 1–12f vs AIRBORNE ONLY, soft KD, chip. Feet stay planted — a rising dart strike, NOT a dragon punch |
+| Coil Guard parry | ←+L | 8 | 12 | 24 | — | — | 0 | mid | 0 | — | — | S2, **kind 'parry'** — see below |
+| Long Drag grab | ↓+L | 14 | 3 | 24 | — | — | 10 | throw | 200 | KD | — | S3, command grab, **SOFT KD**, tech window applies; 200px reach — see below |
+| Nine Sections (light) | →+L | 12 | 4 | 20 | 23 | 15 | 12 | mid | 130 | 0 | −8 | S1 rekka stage 1, RUSH strike, NOT a projectile, chip, soft KD |
+| Nine Sections (heavy) | ↓→+L | 14 | 4 | 26 | 24 | 19 | 14 | mid | 135 | −5 | −10 | S1 rekka stage 2, RUSH strike, NOT a projectile, chip, soft KD (blockstun 19, not the archetype 14, so adv() reports the bible's −10) |
+| Air jab | air J | 5 | 6 | — | 14 | 10 | 5 | high | 105 | — | — | air-to-air capable |
+| Air kick (jump-in) | air K | 7 | until landing | — | 18 | 14 | 9 | high | 115 | — | — | deep = more advantage, capped +8 block / +10 hit; NO cross-up |
+| Throw | J+K / T / THR | 5 | 3 | 20 | — | — | 8 | throw | 70 | KD | — | hard KD, tech window 8f |
+
+**Slot mapping (his bible's S1–S4 onto the four special slots):**
+uppercut slot (L) → S4 Rising Dart as the DP **strike**; cyclone slot
+(←+L) → S2 Coil Guard as a PARRY (kind 'parry'); slam slot (↓+L) →
+S3 Long Drag as a COMMAND GRAB (kind 'throw'); blastLight (→+L) → S1
+Nine Sections rekka light as a RUSH strike (kind 'special', rush:
+true); blastHeavy (↓→+L) → S1 Nine Sections rekka heavy as a RUSH
+strike (kind 'special', rush: true). **The blast pair is NOT split**
+(unlike Yuki §1.6): both blast slots are S1 rush strikes, light and
+heavy — the bible's S1 is a rekka, and the grab (S3 Long Drag) is
+testable without splitting. Both blast slots use the special_1 (S1
+Nine Sections) animation. The atlas has all four S1–S4 animations
+either way.
+
+**S4 DP translation — a rising dart strike, not a dragon punch.** The
+bible calls S4 Rising Dart a rising dart strike from a deep knee dip
+with the chain circling low, and says the feet STAY PLANTED; it is
+wired as the DP-slot strike (6f startup, 3f active, 29f recovery, 12
+damage, high, 120 reach, chip, soft KD, AA invuln 1–12f vs AIRBORNE
+ONLY, −20 on block). It is reported plainly as the bible's DP
+translation, not as a dragon punch and not as a grab.
+
+**S2 Coil Guard — the parry kind (Mei-Lin v0.7.2 precedent, reused,
+no new engine kind).** The bible says Coil Guard is a hold parry:
+the coiled chain held across the body to meet the attack, active
+8–12f, high/mid only, never a projectile reflect. It reuses kind
+`'parry'` — `tryMeleeHit` already resolves a parry defender
+generically (the attacker's strike is caught, the attacker is stunned
+30f, Kenji is already thrusting). On whiff: 24f recovery, fully
+punishable. The move is dmg 0, so the v0.7.7 non-hit rule also applies
+(it never reaches `takeHit` as an attack — the hit-attempt line
+excludes kind 'parry'). Verified in `verify_kenji.py` §E: a jab into
+the parry window is caught (Kenji takes no damage, the attacker is
+stunned), the same jab after the window connects, and the parry
+itself deals no damage.
+
+**S3 Long Drag — the long-range command grab, SOFT knockdown (engine
+fix in v0.7.11).** The bible gives S3 a 14f startup, 200px range (the
+chain's reach, not arm's length), 10 damage, and a SOFT knockdown —
+"not hard — the drag does not slam them" — with the longest recovery
+in the game on miss. The range works with no engine change
+(`tryThrowHit`'s range check is generic, `dist > move.reach + 10`),
+but the knockdown did not: `tryThrowHit` hard-coded
+`KNOCKDOWN_HARD_F` for every throw, so the bible's soft KD was
+unreachable. v0.7.11 reads `move.knockdown` there ('soft' →
+`KNOCKDOWN_SOFT_F`, else hard) and grants the same quick-rise (−8f
+on hold-up) the melee path already gave soft KDs. Every existing
+throw declares knockdown 'hard' (Mei-Lin/Yuki/Daichi/Sora slams,
+Ember/Kage/archetype throws, Yuki chain throws, finisher throw frames
+hard-code 'hard' in their local `tm` object), so no existing throw
+changes behaviour — only Kenji's S3 lands soft. Verified in
+`verify_kenji.py` §E: the grab connects at ~190px and whiffs past
+~210px, and the downed foe rises in soft-KD time, not hard.
+
+**A2 hit 1 (wrap arm) is dmg 0 — the v0.7.7 non-hit rule.** The bible
+says the A2 opener wraps the arm with "no hit yet" — the wrap
+connects, deals nothing, no stun, and the chain continues to hit 2.
+kick1 is wired dmg 0 with hitstun/blockstun 0, so the chain plays
+through it exactly like Daichi's A2 grip and Sora's A2 (whose hit 1
+deals damage — Kenji's is the first dmg-0 chain opener since Daichi).
+Verified in `verify_kenji.py` §E: the wrap leaves the foe's HP and
+stun unchanged and the chain continues to hit 2.
+
+**The A3 chain's knockdown is atlas-only.** The bible gives A3 (Low
+Sweep) a knockdown on hit 3 (wrap leg + pull), but the A-string
+finishers are strikes, not knockdowns: kick4 is wired with NO
+knockdown for Kenji (unlike Daichi's kick4, which has the hard KD).
+The ↓+K sweep (10f, −12, hard KD) is the real knockdown; the A3
+chain's KD exists only in the atlas damage array ([5, 6, 7, 8], no
+kinds entry), the same way Sora's and Akira's A3 are atlas-only.
+
+**B-string finishers are all strikes (no kinds arrays).** Every B-string
+finisher frame is a chain strike — no finisher throws, so no per-frame
+`kinds` entry, and the v0.7.9 finisher-strike step-in applies (a
+finisher strike steps toward the foe the way throw frames do, but only
+while the foe is farther than at finisher start). Expected HP (atlas
+damage ×0.90, rounded per hit): A1 20, A2 20, B1 17, B2 18, B3 18,
+B4 16 — verified in `verify_kenji.py` §D. A3/A4 are atlas-only, as
+with Sora/Akira. The throw uses the S3 long-drag reach as its grab
+pose (no drawn throw frame yet, like Daichi/Sora).
+
+Pipeline note (build_kenji.py): the fit box is 360px (the
+Mei-Lin/Akira/Yuki/Sora box); BAND_PAD is 120px; is_fx excludes
+near-white (silver chain links / white dart flashes never inflate the
+body measurement). Sheet 04 v3 is the tall portrait sheet (992×2480,
+5 rows) — v1/v2 drew only 4 rows (dash-back row missing, dash-forward
+as a run). Two split-rule fixes, Kenji-only: the vertical split cuts at
+the FIRST row that STARTS a sustained dark run (next 8 rows all dark)
+so the row-3 figures' feet survive the 960 boundary, and the sheet-04
+row-5 blob splits at a hard-coded x=555 (the gap between C2's
+outstretched arm and C3's torso) after both the nominal and
+middle-third cuts severed a head. Post-F2 audit found the 01 row-3
+severed legs (the y~786 split cut the row-2 figures' lower legs,
+which dangled into row 3 touching the row-3 heads by a pixel) —
+erased by rectangle, heads spared; the 04-5-2 dash-back frame was
+REBUILT from source (a split piece had caught half of C1's head),
+04-5-3 rescaled back to full height, and the S4 overhead chains were
+pasted above the raised hands (the split had severed them at y~920);
+see fix_kenji_fragments.py. The R5C2 rebuild reads as a ~320deg loop
+arc and the R5C3 loop as a ~300deg arc (both cut at two strand points
+by the x=555 split), recorded in the atlas `known_flaws`.
+
+### 1.10 Stand-in fighters (the other 33)
 
 Same move structure, numbers generated from their archetype
 (`buildArchetypeMoves()` in `main.js`, archetype table in §9):
@@ -891,9 +1038,9 @@ frame and is flagged here as needing a drawn frame later.
 
 ---
 
-## 11. Stand-in fighters (the other 34)
+## 11. Stand-in fighters (the other 33)
 
-Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi and Sora use their real sprite sheets. The other 34 are TEMPORARY
+Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora and Kenji use their real sprite sheets. The other 33 are TEMPORARY
 canvas-drawn stand-ins matched to their ROSTER.md style / weapon / colours /
 silhouette (laser sword glows, bat with wire, butterfly knives, tonfa, war
 fans, and so on). The select screen says "SPRITE COMING" on every stand-in
