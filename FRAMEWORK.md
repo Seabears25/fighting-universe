@@ -1323,6 +1323,87 @@ fighting-game-spritesheet/
   to GitHub Pages. The rendering run resumes with Daichi Ito (#12),
   pipeline step 2 (draw sheet 01 — step 1 bible check already done).
 
+- **v0.7.8 (Dec 5):** DAICHI JOINS AS A REAL FIGHTER — the fifth real
+  fighter after Mei-Lin, Renji, Akira and Yuki. His 5 sheets
+  (`assets/daichi/`, 68 frames, 20 animations, idle robust height
+  340px at the 460px fit box — the SIZE RULE matters most for him,
+  mass never shrinks between frames) were drawn from his bible
+  (`characters/daichi-ito.md`) and clean-gridded with the proven
+  pipeline (`fighting-game-spritesheet/daichi/build_daichi.py`). Two
+  pipeline notes landed with him and are now part of the runbook
+  (§8): the fit box is **460px, NOT 360px** (his poses are ~420–460px
+  wide; the 360px box would cap width at 360 and shrink his robust
+  height ~30% shorter than Ember) and BAND_PAD is 120px (sheet 03
+  R2C2 parry flash streaks bridge the row boundary); a post-F2 audit
+  fixed 5 fragments that touched the main component (see
+  `fix_daichi_fragments.py`) and kept the 1251px dust blob in 03-3-3
+  as a legitimate throw-impact dust puff. **Engine (DAICHI_MOVES,
+  MECHAINCS.md §1.7):** grappler/tank, HP 120, walk 140, dmg ×1.15,
+  6f jab class, command grabs 5f startup, 85px range, 14 dmg, hard KD,
+  tech window 8f, NO projectile anywhere (his →+L is the advancing
+  tachiai charge into oshidashi, 12f startup, −8 block, soft KD — the
+  grappler/brawler rule). His four special slots map onto his bible's
+  S1–S4 (Oshidashi rekka rush light+heavy / Hatakikomi parry /
+  Uwatenage command grab / Koshinage DP strike — the DP is a strike
+  in this engine because the bible itself calls the DP role a game
+  translation of a real throw and `tryThrowHit` cannot hit airborne
+  foes). A2 hit 1 (yorikiri grip) is dmg 0 — the v0.7.7 non-hit rule.
+  B-string finisher throws are REAL grabs (per-frame kinds, v0.7.6):
+  B2's hit-2 strike hitstun is tuned 20f → 10f in the atlas (the
+  Yuki-B2 pattern) and B4's hit-1 strike hitstun likewise, so the
+  stun ends inside the throw frame. **Anomaly found in his build and
+  fixed by v0.7.9 (see below):** B1 Tachiai's 4th strike whiffed
+  (28 HP observed, 42 atlas-computed) because each strike's 45px
+  pushback put the foe at 213px against a 174px finisher reach.
+  `verify_daichi.py` asserted the honest 42 and failed on it — the
+  failure was the anomaly, not a weakened test. Load bar now counts
+  **39 assets** (35 sheets + 4 stages). Known deviations (recorded in
+  the atlas `known_flaws`): the throw uses an open-hands reach pose
+  (needs a drawn throw frame later, MECHAINCS.md §10); A3's animation
+  is entirely unplayed, as with Akira's A3. Verified headless (see
+  §7): `verify_daichi.py` — **79 passed, 0 failed, 0 console/page
+  errors** (load bar 39/39, 7 real sprites, every bible move A1–A4 /
+  B1–B4 / S1–S4 run and asserted, grip non-hit, B-finisher grabs,
+  parry catch, fight to KO as Daichi, magenta + ground checks) — after
+  the v0.7.9 fix below; before it the suite ran 78/79 with B1 the
+  single failure.
+
+- **v0.7.9 (Dec 5):** ENGINE FIX — finisher STRIKE frames step in
+  like throw frames (user's pick over accepting 28 HP). Daichi B1
+  Tachiai is all strikes (atlas [8, 6, 10, 12]) and its 4th strike
+  whiffed: each strike's 45px pushback put the foe at 123, 168, 213,
+  but a finisher strike only reaches 140 + 34 = 174px, so B1 dealt 28
+  HP, not the atlas-computed 42 (the v0.7.8 anomaly, MECHANICS.md
+  §1.7). The fix (`main.js`, finisher branch): a strike frame is spent
+  only when the attempt connects (`tryMeleeHit` returns true); on a
+  miss it retries on the next tick while the frame is displayed, and
+  if the miss is range AND the foe is farther than at finisher start
+  (pushback earned inside this finisher), the attacker steps toward
+  the foe with the throw frame's speed rules (at least dash 430 px/s,
+  at most 1.5× dash, never past the finisher-start distance, never
+  through the foe, never toward a downed/KO'd foe). A genuine whiff
+  (foe far at finisher start) never steps and stays a whiff; every
+  other finisher's strikes already connect on the first tick, before
+  any step, so they behave exactly as before. No bible changed, no
+  pushback/reach constant changed. The finisher-start distance is
+  captured on the first finisher tick and reset in `startAttack`, so
+  every finisher re-captures it. Verified headless (see §7):
+  `verify_daichi.py` — **79 passed, 0 failed** (B1 lands the full 42
+  HP with no knockdown, B1 whiff still 0 HP). Full regression green:
+  v0.7 96/96, Mei-Lin 49/49, Renji 50/50, Akira 52/52, gamepad 28/28,
+  loadbar 12/12, Yuki 64/64, Daichi 79/79, `verify_dmg0.py` 19/19 —
+  **450 checks, 0 console/page errors**. Test maintenance in this
+  pass (same as the v0.7.6 precedent — the game was right, the
+  scripts were stale): the six older suites still expected Daichi's
+  pre-join counts, so their load-bar (34 → 39 assets, 35 sheets + 4
+  stages), roster (6 → 7 REAL SPRITES, 36 → 35 SPRITE COMING) and
+  stand-in-pick expectations were updated — the first full run after
+  the fix showed 22 such failures and zero engine failures, and the
+  v0.7 suite's stand-in fight pick moved Daichi → Sora (13th card,
+  faction 1 6th card, nth=12; Daichi is real since v0.7.8). Pushed
+  live to GitHub Pages. The rendering run resumes with Sora Hayashi
+  (#13).
+
 ---
 
 ## 6. Not yet wired / open items — be honest

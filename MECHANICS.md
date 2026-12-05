@@ -368,7 +368,156 @@ to neutral with advantage (gold spark + beep). Never vs lows, never vs
 throws, never vs projectiles. Whiffed parry: 24f recovery, fully
 punishable. Kind 'parry', resolved in `tryMeleeHit` (see §1.3).
 
-### 1.7 Stand-in fighters (the other 36)
+### 1.7 Daichi — grappler/tank, Sumo / Judo (HP 120, walk 140 px/s, damage ×1.15)
+
+Fifth real fighter after Yuki (v0.7.8). Bible:
+`characters/daichi-ito.md`. Massive, street clothes stretched tight,
+topknot, bare hands, always open palms — a wall that walks. Jab class
+6f; tsuppari thrusts 6–7f startup, +2 hit / −2 block; kekaeshi sweep 10f,
+−12, hard knockdown; overhead (oshidashi double-palm) 20f, reactable;
+command grabs 5f startup, 85px range, 14 damage, hard knockdown, tech
+window 8f. **No projectile anywhere** — his →+L is the advancing tachiai
+charge into oshidashi (12f startup, 4f active, 20f recovery, −8 block,
+soft KD — the grappler/brawler rule, §1.3). No air dash; no cross-up air
+kick.
+
+| Move | Input | Startup | Active | Recovery | Hitstun | Blockstun | Dmg | Height | Reach | Adv hit | Adv block | Notes |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Jab 1 | J | 6 | 2 | 9 | 12 | 8 | 4 | mid | 100 | +2 | −2 | chain hit 1 (A1 Tsuppari, alternating palm thrust) |
+| Jab 2 | J | 6 | 2 | 10 | 13 | 9 | 5 | mid | 100 | +2 | −2 | chain hit 2 (tsuppari thrust) |
+| Jab 3 | J | 7 | 2 | 10 | 13 | 9 | 6 | mid | 100 | +2 | −2 | chain hit 3 (tsuppari thrust) |
+| Jab 4 | J | 7 | 3 | 11 | 16 | 11 | 8 | mid | 105 | +3 | −2 | chain hit 4 (oshidashi double-palm push finisher) |
+| Jab 5 | J | 7 | 3 | 12 | 14 | 10 | 8 | mid | 100 | 0 | −4 | chain hit 5 (unreachable in the 4-hit string; defined for completeness) |
+| Kick 1 | K | 7 | 3 | 12 | 16 | 12 | 0 | mid | 115 | +2 | −2 | chain hit 1 (A2 Yorikiri, mawashi grip): **dmg 0 — the v0.7.7 non-hit rule, see below** |
+| Kick 2 | K | 8 | 3 | 13 | 17 | 13 | 6 | mid | 115 | +2 | −2 | chain hit 2 (yorikiri drive) |
+| Kick 3 | K | 8 | 3 | 14 | 18 | 14 | 7 | mid | 115 | +2 | −2 | chain hit 3 (yorikiri drive) |
+| Kick 4 | K | 9 | 3 | 15 | 19 | 12 | 10 | mid | 120 | +2 | −5 | chain hit 4 (yoritaoshi crush-out finisher): hard KD |
+| Kick 5 | K | 10 | 4 | 16 | 20 | 13 | 10 | mid | 115 | +1 | −6 | chain hit 5 (unreachable in the 4-hit string; defined for completeness) |
+| Crouch HP | ↓+J | 9 | 4 | 14 | 23 | 13 | 9 | mid | 110 | +6 | −4 | anti-air (Koshinage dip frame 03-4-1) |
+| Sweep | ↓+K | 10 | 3 | 22 | — | 12 | 9 | low | 115 | KD | −12 | hard knockdown (A4 frame 1, kekaeshi foot sweep) |
+| Overhead | →+J | 20 | 3 | 15 | 19 | 13 | 9 | high | 105 | +2 | −4 | reactable (20f), oshidashi double-palm (A1 frame 4) |
+| Step kick | →+K | 9 | 3 | 12 | 16 | 10 | 8 | mid | 125 | +2 | −4 | advancing mid, tachiai charge step-in (B1 frame 1) |
+| Koshinage (DP) | L | 6 | 3 | 29 | 28 | 11 | 12 | high | 120 | KD | −20 | S4 as the DP **STRIKE**, AA invuln 1–10f vs AIRBORNE ONLY, soft KD, chip. Feet stay planted |
+| Hatakikomi parry | ←+L | 8 | 12 | 24 | — | — | 0 | mid | 0 | — | — | S2, **kind 'parry'** — see below |
+| Uwatenage grab | ↓+L | 5 | 3 | 24 | — | — | 14 | throw | 85 | KD | — | S3, command grab, hard KD, tech window applies |
+| Oshidashi (light) | →+L | 12 | 4 | 20 | 23 | 15 | 12 | mid | 130 | 0 | −8 | S1 rekka stage 1, RUSH strike, NOT a projectile, chip, soft KD |
+| Oshidashi (heavy) | ↓→+L | 14 | 4 | 26 | 24 | 19 | 14 | mid | 135 | −5 | −10 | S1 rekka stage 2, RUSH strike, NOT a projectile, chip, soft KD (blockstun 19, not the archetype 14, so adv() reports the bible's −10) |
+| Air jab | air J | 5 | 6 | — | 14 | 10 | 5 | high | 105 | — | — | air-to-air capable |
+| Air kick (jump-in) | air K | 7 | until landing | — | 18 | 14 | 9 | high | 115 | — | — | deep = more advantage, capped +8 block / +10 hit |
+| Throw | J+K / T / THR | 5 | 3 | 20 | — | — | 14 | throw | 85 | KD | — | hard KD, tech window 8f |
+
+**Slot mapping (his bible's S1–S4 onto the four special slots):**
+uppercut slot (L) → S4 Koshinage as the DP **strike**; cyclone slot (←+L)
+→ S2 Hatakikomi parry; slam slot (↓+L) → S3 Uwatenage as a COMMAND GRAB
+(kind 'throw'); blastLight (→+L) → S1 Oshidashi rekka light as a RUSH
+strike (kind 'special', rush: true); blastHeavy (↓→+L) → S1 Oshidashi
+rekka heavy as a RUSH strike (kind 'special', rush: true). **The blast
+pair is NOT split** (unlike Yuki §1.6): both blast slots are S1 rush
+strikes, light and heavy — the bible's S1 is a rekka, and both grabs
+(S3 Uwatenage here, plus the B-string throws) are testable without
+splitting. Both blast slots use the special_1 (S1 Oshidashi) animation.
+The atlas has all four S1–S4 animations either way.
+
+**S4 DP translation — a strike, not a grab.** The bible itself says "The
+DP role is a game translation of a real throw": the DP slot is a strike
+in this engine, and `tryThrowHit` rejects airborne defenders outright, so
+a kind-'throw' S4 could never hit a jumping opponent and would fail its
+own anti-air job. S4 is therefore wired as the DP-slot strike (6f startup,
+3f active, 29f recovery, 12 damage, high, 120 reach, chip, soft KD, AA
+invuln 1–10f vs AIRBORNE ONLY, −20 on block). It is reported plainly as
+the bible's DP translation, not as a grab.
+
+**A2 hit 1 (yorikiri grip) is dmg 0 — the v0.7.7 non-hit rule.** The bible
+says the mawashi grip "takes the grip, no hit yet" (§A2). The move is
+wired with dmg 0 and `takeHit` returns false before any damage, stun,
+pushback, combo count, or chain reset when `move.dmg <= 0` (v0.7.7
+engine fix, `verify_dmg0.py`): the grip connects, deals nothing, applies
+no stun or pushback, and the chain continues to hit 2 for real damage.
+Unlike Yuki's A-string throws (§1.6), Daichi's jab4/kick4 are strikes —
+his throws live in S3, the B-string finisher frames, and the plain throw.
+
+**B-string finisher throws are REAL grabs (v0.7.6 engine fix).** The
+finisher path (`startAttack`) carries a per-frame `kinds` array parallel
+to `damage` ("" = strike, "throw" = grab), passed through by `buildAnims`
+from the atlas, plus an optional per-frame `hitstun` array. A throw
+frame resolves through the honest grab path (`tryThrowHit` semantics:
+85px reach + 10, 8f tech window, hard knockdown, no damage on whiff) —
+never as strike damage. Daichi's B-strings carry kinds: B1 all strikes
+(tachiai charge into oshidashi); B2 hits 3–4 (shitatenage, kotenage);
+B3 hit 2 (sukuinage); B4 hit 2 (kubinage). B2's hit-2 strike hitstun is
+tuned 20f → 10f in the atlas so the stun ends inside the hit-3 throw
+frame (the Yuki-B2 pattern). Every other fighter's finishers have no
+kinds entry except Yuki's, and resolve as strikes, exactly as before.
+No bible changed.
+
+A throw frame works like this: the grab is attempted on EVERY tick
+while the frame is displayed (same per-active-frame attempts as a chain
+throw), so it connects the moment the foe's hitstun expires inside the
+frame; a success or a tech spends the frame, a whiff retries next tick
+and deals nothing. The frame also steps the attacker toward the foe,
+delivering them to the 85px grab-range edge by the frame's final tick —
+at least dash speed (430 px/s), faster when the gap needs it, never
+faster than 1.5× dash, never past the edge or through the foe. A far foe
+is never magnet-dashed into range — a whiff stays a whiff. B4's hit-1
+strike hitstun is tuned 20f → 10f in the atlas (the Yuki-B2 pattern):
+without it the 20f stun outlasts the 160ms hit-2 throw frame and the
+throw can never connect — the probe showed 29 HP with no knockdown
+before the tuning, 24 HP with the foe down on frame 1 after it.
+Verified in `verify_daichi.py` §E (expected HP computed from the atlas,
+not hardcoded): B2 30 HP (strike 14, throw 16), B3 16 HP (throw 16),
+B4 24 HP (strike 8, throw 16) — the foe goes down on the first throw
+frame of each string; B2 tech (press inside the 8f window: strikes-only
+14 HP, no knockdown, tech push-apart seen); B1 whiff (out of range:
+0 HP, no knockdown). The B2 tech press is range-gated (press throw
+only while a throw frame is showing and the foe is within 120px, and
+the defender is idle) — a blind mash cannot tech B2's second throw:
+after teching the first throw the defender's press starts a 28f throw
+that locks them out, and the second throw frame's step-in (~13f after
+the tech, counting the +80px tech push-apart) lands after that press's
+8f tech window expires. The range-gated press refreshes the window at
+the moment each throw frame closes in, so both throws tech — the same
+press a real player makes when they see the grab coming.
+
+**v0.7.9 — finisher STRIKE frames step in like throw frames (user's
+pick).** B1 Tachiai is all strikes (atlas [8, 6, 10, 12]) and its 4th
+strike used to whiff: each strike's 45px pushback put the foe at 123,
+168, 213, but a finisher strike only reaches 140 + 34 = 174px, so B1
+dealt 28 HP, not the atlas-computed 42 (the v0.7.8 anomaly, now
+fixed). A finisher strike frame now steps the attacker toward the foe
+the way throw frames already do (same speed rules: at least dash
+430 px/s, at most 1.5× dash, never past the step-in bound) — but ONLY
+while the foe is farther than at finisher start, so the step only ever
+follows pushback earned inside this finisher and never closes past the
+finisher-start distance: a genuine whiff (foe far at finisher start)
+stays a whiff, and no existing finisher changes behaviour — their
+strikes already connect on the first tick, before any step. The frame
+is spent only when the strike attempt connects (`tryMeleeHit` returns
+true); a miss retries on the next tick while the frame is displayed.
+No bible changed, no pushback/reach constant changed. B1 now lands
+42 HP (9+7+12+14), no knockdown — verified in `verify_daichi.py` §E,
+which asserts the atlas-computed 42 and passes on it. B1's whiff case
+(out of range: 0 HP) still passes.
+
+Known interaction (not a bug): the finisher's opening frame is a real
+gap. B1 opens with a damaging strike and has no such gap; B2/B3/B4 open
+with a 0-damage frame (~9 ticks) while the defender has recovered from
+the jab's hitstun — a defender mashing throw there throws the attacker
+and cancels the finisher (the finisher move is only strike-wins after
+moveF 8). A3/A4 throw frames are unplayed single-move frames (A3's
+animation is entirely unplayed, as with Akira's A3; A4 frame 0 is the
+sweep), same as the proof runs.
+
+**Hatakikomi parry (S2) — the fifth parry in the game.** Same resolution
+as Mei-Lin's Chi Sao parry (§1.3), Renji's Ukenagashi (§1.4), Akira's
+Soto Uke (§1.5) and Yuki's Ukenagashi (§1.6): while Daichi is inside the
+parry move's 12f active window, a high/mid melee strike that WOULD have
+connected is caught — the attacker is stunned 30f (no damage, no combo,
+chain reset), Daichi cancels to neutral with advantage (gold spark +
+beep). Never vs lows, never vs throws, never vs projectiles. Whiffed
+parry: 24f recovery, fully punishable. Kind 'parry', resolved in
+`tryMeleeHit` (see §1.3).
+
+### 1.8 Stand-in fighters (the other 35)
 
 Same move structure, numbers generated from their archetype
 (`buildArchetypeMoves()` in `main.js`, archetype table in §9):
@@ -635,9 +784,9 @@ frame and is flagged here as needing a drawn frame later.
 
 ---
 
-## 11. Stand-in fighters (the other 36)
+## 11. Stand-in fighters (the other 35)
 
-Ember, Kage, Mei-Lin, Renji, Akira and Yuki use their real sprite sheets. The other 36 are TEMPORARY
+Ember, Kage, Mei-Lin, Renji, Akira, Yuki and Daichi use their real sprite sheets. The other 35 are TEMPORARY
 canvas-drawn stand-ins matched to their ROSTER.md style / weapon / colours /
 silhouette (laser sword glows, bat with wire, butterfly knives, tonfa, war
 fans, and so on). The select screen says "SPRITE COMING" on every stand-in

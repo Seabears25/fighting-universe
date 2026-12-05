@@ -10,10 +10,10 @@ inputs; menu navigation is real clicks on the VDom buttons; the game runs
 a fixed 60 Hz step, so 1 update = 1 frame.
 
 Checks:
-  A. load bar — 34 assets (30 sheets + 4 stages), 34/34 done, 0 failed, [counts updated v0.7.6 — they track the CURRENT roster, not the v0.7.2 join]
+  A. load bar — 39 assets (35 sheets + 4 stages), 39/39 done, 0 failed, [counts updated v0.7.9 — they track the CURRENT roster, not the v0.7.2 join]
      menu opens.
-  B. roster — 42 cards, 6 REAL SPRITES (Ember, Kage, Mei-Lin, Renji, Akira, Yuki),
-     36 SPRITE COMING, Mei-Lin's card says REAL SPRITES.
+  B. roster — 42 cards, 7 REAL SPRITES (Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi),
+     35 SPRITE COMING, Mei-Lin's card says REAL SPRITES.
   C. data — MEILIN_MOVES frame data (jab1 3f, sweep hard KD, uppercut
      AA invuln, cyclone kind 'parry', slam kind 'throw', blasts are
      kind 'special' rush strikes — NO projectile anywhere in her table),
@@ -169,7 +169,7 @@ def win_match_by_hp(pg):
 
 # ---------------------------------------------------------------- A: load bar
 def section_load(pg):
-    print("\n== A. load bar (34 assets) ==")
+    print("\n== A. load bar (39 assets) ==")
     pg.goto(BASE)
     t0 = time.time()
     load = None
@@ -178,8 +178,8 @@ def section_load(pg):
         if load and load["total"] and load["done"] == load["total"]:
             break
         pg.wait_for_timeout(200)
-    check("load bar counts 34 assets (30 sheets + 4 stages)", load and load["total"] == 34, load)
-    check("load bar reaches 34/34", load and load["done"] == 34, load)
+    check("load bar counts 39 assets (35 sheets + 4 stages)", load and load["total"] == 39, load)
+    check("load bar reaches 39/39", load and load["done"] == 39, load)
     check("zero failed assets", load and load["failed"] == [], load and load["failed"])
     pg.wait_for_timeout(800)
     check("menu opens after load (kind menu)", phase(pg) == "menu", phase(pg))
@@ -200,8 +200,8 @@ def section_menu(pg):
     })""")
     check("42 fighter cards on select screen", menu["cards"] == 42, menu["cards"])
     check("6 faction blocks", menu["factions"] == 6, menu["factions"])
-    check("exactly 6 REAL SPRITES (Ember, Kage, Mei-Lin, Renji, Akira, Yuki)", menu["real"] == 6, menu["real"])
-    check("36 SPRITE COMING stand-ins", menu["coming"] == 36, menu["coming"])
+    check("exactly 7 REAL SPRITES (Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi)", menu["real"] == 7, menu["real"])
+    check("35 SPRITE COMING stand-ins", menu["coming"] == 35, menu["coming"])
     check("Mei-Lin's card says REAL SPRITES", "REAL SPRITES" in menu["meilin"], menu["meilin"][:120])
     shot(pg, "b1-select-meilin-real")
 

@@ -1,4 +1,4 @@
-# FIGHTING UNIVERSE — 2D Fighting Game v0.7.4
+# FIGHTING UNIVERSE — 2D Fighting Game v0.7.9
 
 > **Play it:** https://seabears25.github.io/fighting-universe/ — browser only, keyboard / touch / Xbox controller.
 >
@@ -16,7 +16,8 @@ Special Combat Unit. Ember (red-fire brawler), Kage (masked ninja),
 Mei-Lin (Wing Chun, butterfly knives), Renji (Kendo/Iaido, laser
 sword) and Akira (Karate, bare fists and MMA gloves) use their real
 sprite sheets; Yuki (Aikido/Judo, tonfa, white kimono over dark hakama)
-uses her real sprite sheet; the other 36 are temporary canvas-drawn stand-ins
+uses her real sprite sheet; Daichi (Sumo/Judo, bare hands, massive, street
+clothes, topknot) uses his real sprite sheet; the other 35 are temporary canvas-drawn stand-ins
 (the select screen says "SPRITE COMING") — real art comes one fighter at a
 time. Flat ground, no platforms, no stocks, no launch-KO. Best of 3 rounds,
 99-second timer. Browser only from v0.7 — no APK.
@@ -160,8 +161,8 @@ Specials and the finisher are unchanged: one press = one special.
   Shihonage Grab, Koshinage (DP). No projectile — her →+L is the
   advancing irimi step into kotegaeshi, not a blast.
 
-All six real fighters use their real drawn frames from the clean-grid sheets in
-`assets/ember/`, `assets/kage/`, `assets/meilin/`, `assets/renji/`, `assets/akira/` and `assets/yuki/` — no poses were invented for the game.
+All seven real fighters use their real drawn frames from the clean-grid sheets in
+`assets/ember/`, `assets/kage/`, `assets/meilin/`, `assets/renji/`, `assets/akira/`, `assets/yuki/` and `assets/daichi/` — no poses were invented for the game.
 **Walk is a variation of the idle stance (v0.3):** walk frame 1 IS the idle
 cell, frames 2–4 are small idle-stance steps, guard up, loops back to idle.
 Dash still uses the dash frames as a quick burst. Idle is the ready stance
@@ -211,7 +212,7 @@ combo timing unchanged.
 - `file://` forces the Canvas2D renderer (WebGL textures taint on file://);
   served over http(s) it uses WebGL. Same game either way.
 - Atlases are embedded as JS (`assets/ember-atlas.js`, `assets/kage-atlas.js`,
-  `assets/meilin-atlas.js`, `assets/renji-atlas.js`, `assets/akira-atlas.js`)
+  `assets/meilin-atlas.js`, `assets/renji-atlas.js`, `assets/akira-atlas.js`, `assets/yuki-atlas.js`, `assets/daichi-atlas.js`)
   so no fetch is needed on `file://`.
 - Test hook: open `index.html?test=1` to jump straight into a fight
   (Ember vs Kage CPU, Normal, Dojo). The fight scene is exposed as
@@ -222,19 +223,19 @@ combo timing unchanged.
 - `index.html` — menu/HUD CSS + script tags
 - `main.js` — the whole game (menu, fighters, fight, CPU, HUD)
 - `pocket.js`, `vdom.js` — engine + VDom (copied from RANGER CLASH)
-- `assets/ember/`, `assets/kage/`, `assets/meilin/`, `assets/renji/`, `assets/akira/` — clean-grid sprite sheets
-- `assets/ember-atlas.js`, `assets/kage-atlas.js`, `assets/meilin-atlas.js`, `assets/renji-atlas.js`, `assets/akira-atlas.js` — frame/animation data
+- `assets/ember/`, `assets/kage/`, `assets/meilin/`, `assets/renji/`, `assets/akira/`, `assets/yuki/`, `assets/daichi/` — clean-grid sprite sheets
+- `assets/ember-atlas.js`, `assets/kage-atlas.js`, `assets/meilin-atlas.js`, `assets/renji-atlas.js`, `assets/akira-atlas.js`, `assets/yuki-atlas.js`, `assets/daichi-atlas.js` — frame/animation data
 - `assets/stages/` — 4 stage backgrounds
 
-## Known limits (v0.7.5)
+## Known limits (v0.7.9)
 
 - No super meter (so no metered invincible reversal), no 2-player local versus.
-- The other 36 fighters are temporary canvas-drawn stand-ins — real sprite
+- The other 35 fighters are temporary canvas-drawn stand-ins — real sprite
   sheets get drawn one fighter at a time (Mei-Lin was the first, v0.7.2;
-  Renji the second, v0.7.3; Akira the third, v0.7.4; Yuki the fourth, v0.7.5).
+  Renji the second, v0.7.3; Akira the third, v0.7.4; Yuki the fourth, v0.7.5; Daichi the fifth, v0.7.8).
   Stand-ins have no special-combo finisher and no drawn throw frame yet
   (see MECHAINCS.md §10).
 - The CPU is a fair sparring partner, not a combo master — it walks in,
   attacks, blocks and dashes, and whiffs decisions on Easy.
-- Sprite sheets are full-resolution 512px cells (~49 MB of PNGs) for the
-  six real fighters.
+- Sprite sheets are full-resolution 512px cells (~55 MB of PNGs) for the
+  seven real fighters.

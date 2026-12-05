@@ -119,6 +119,56 @@
 // dmg:0 move is the parry kind, which never reaches takeHit; finisher
 // 0-damage frames are skipped by the finisher path). No bible changed.
 // Verified in verify/verify_dmg0.py (19 checks) + full regression 351.
+// v0.7.8 — DAICHI JOINS AS A REAL FIGHTER. His 5 sheets (assets/daichi/)
+// load as real assets (35 sheets + 4 stages = 39). DAICHI_MOVES is his
+// bible's game mapping (characters/daichi-ito.md): grappler/tank, HP 120,
+// walk 140, dmg x1.15, 6f jab class, command grabs 5f startup, 85px
+// range, 14 dmg, hard KD, tech window 8f. NO projectile anywhere: his
+// ->+L is the advancing tachiai charge into oshidashi (12f startup, 4f
+// active, 20f recovery, -8 block, soft KD — MECHANICS.md §1.3
+// grappler/brawler rule). Slot mapping (MECHANICS.md §1.7):
+//   uppercut slot (L)      -> S4 Koshinage (DP — a STRIKE in this engine;
+//                            the bible itself calls the DP role a game
+//                            translation of a real throw; tryThrowHit
+//                            cannot hit airborne foes, so a kind-'throw'
+//                            S4 would whiff vs jumpers)
+//   cyclone slot (<-+L)    -> S2 Hatakikomi PARRY (kind 'parry')
+//   slam slot (v+L)        -> S3 Uwatenage COMMAND GRAB (kind 'throw')
+//   blast slots (->+L)     -> S1 Oshidashi rekka RUSH STRIKES, light +
+//                            heavy (NOT a projectile, NOT a blast)
+//   A2 hit 1 (yorikiri grip) is dmg 0 — the v0.7.7 non-hit rule: it
+//   connects, deals nothing, applies no stun/pushback, and the chain
+//   continues to hit 2. B-string finisher throws are REAL grabs
+//   (per-frame kinds, v0.7.6). A3/A4 are atlas-only, as with Akira's A3.
+// Pipeline notes landed with him (build_daichi.py): the fit box is
+// 460px, NOT 360px — his poses are ~420-460px wide and the 360px box
+// would cap width at 360 and shrink his robust height ~30% shorter
+// than Ember (idle robust 340px at 460px; the SIZE RULE is most
+// important for him, mass never shrinks between frames); BAND_PAD is
+// 120px (sheet 03 R2C2 parry flash streaks bridge the row boundary);
+// is_fx DOES exclude near-white (white palm flash; nothing on his body
+// is near-white). Post-F2 audit fixed 5 fragments that touched the
+// main component (03-1-1 speck, 03-2-1 fingertip sliver, 03-3-2 hand +
+// motion lines from R2C2, 04-5-1/04-5-3 foot-sole bars from the R4 dash
+// row) — see fix_daichi_fragments.py; the 1251px dust blob in 03-3-3
+// is a legitimate throw-impact dust puff and was kept.
+// v0.7.9 — ENGINE FIX: finisher STRIKE frames step in like throw
+// frames (user's pick). Daichi B1 Tachiai is all strikes (atlas
+// [8, 6, 10, 12]) and its 4th strike whiffed: each strike's 45px
+// pushback put the foe at 123, 168, 213, but a finisher strike only
+// reaches 140 + 34 = 174px, so B1 dealt 28 HP, not the atlas-computed
+// 42 (flagged in MECHANICS.md §1.7, v0.7.8). A finisher strike frame
+// now steps the attacker toward the foe the way throw frames already
+// do (same speed rules: at least dash 430 px/s, at most 1.5x dash,
+// never past the step-in bound) — but ONLY while the foe is farther
+// than at finisher start, so the step only ever follows pushback
+// earned inside this finisher and never closes past the finisher-start
+// distance: a genuine whiff (foe far at finisher start) stays a whiff,
+// and no existing finisher changes behaviour — their strikes already
+// connect on the first tick, before any step. The frame is spent only
+// when the strike attempt connects (tryMeleeHit returns true); a miss
+// retries on the next tick while the frame is displayed. No bible
+// changed, no pushback/reach constant changed.
 // Flat ground, no platforms, no stocks. Best of 3 rounds, 99s timer.
 // Built on Pocket 1.0.0 + the game-shipped VDom, same patterns as RANGER CLASH.
 (function () {
@@ -252,7 +302,7 @@
   /* ------------------------------------------------------------ roster */
   // ROSTER.md is the source of truth — this table mirrors it. Working
   // names only; the user names things himself. Ember, Kage, Mei-Lin,
-  // Renji, Akira and Yuki are 'real' (existing sprite sheets); the other 36
+  // Renji, Akira, Yuki and Daichi are 'real' (existing sprite sheets); the other 35
   // are TEMPORARY
   // canvas-drawn stand-ins matched to their style / weapon / colours /
   // silhouette — the select screen says so plainly, and real sheets are
@@ -274,7 +324,7 @@
     { key: 'renji', name: 'RENJI', nick: '"Blade" Mori', faction: 1, style: 'Kendo / Iaido', weapon: 'laser sword', archetype: 'shoto', color: '#111111', accent: '#00e5ff', build: 'normal', sprite: 'real', dir: 'assets/renji/', atlas: window.RENJI_ATLAS, desc: 'Tailored black suit, katana at the hip, slicked hair. One cut, done.' },
     { key: 'akira', name: 'AKIRA', nick: '"Fist" Sato', faction: 1, style: 'Karate', weapon: 'bare fists and MMA gloves', archetype: 'brawler', color: '#f5f5f5', accent: '#c0392b', build: 'normal', sprite: 'real', dir: 'assets/akira/', atlas: window.AKIRA_ATLAS, desc: 'Open gi top, full-back irezumi. Fists like hammers.' },
     { key: 'yuki', name: 'YUKI', nick: '"Snow" Tanaka', faction: 1, style: 'Aikido / Judo', weapon: 'tonfa', archetype: 'grappler', color: '#ffffff', accent: '#4a6cff', build: 'normal', sprite: 'real', dir: 'assets/yuki/', atlas: window.YUKI_ATLAS, desc: 'White kimono over dark hakama, calm. Throws everything.' },
-    { key: 'daichi', name: 'DAICHI', nick: '"Boar" Ito', faction: 1, style: 'Sumo / Judo', weapon: 'bare hands', archetype: 'tank', color: '#8b4513', accent: '#f9d733', build: 'huge', sprite: 'standin', desc: 'Massive, street clothes stretched tight, topknot. A wall that walks.' },
+    { key: 'daichi', name: 'DAICHI', nick: '"Boar" Ito', faction: 1, style: 'Sumo / Judo', weapon: 'bare hands', archetype: 'tank', color: '#8b4513', accent: '#f9d733', build: 'huge', sprite: 'real', dir: 'assets/daichi/', atlas: window.DAICHI_ATLAS, desc: 'Massive, street clothes stretched tight, topknot. A wall that walks.' },
     { key: 'sora', name: 'SORA', nick: '"Raven" Hayashi', faction: 1, style: 'Ninjutsu', weapon: 'kunai and smoke', archetype: 'rushdown', color: '#5a4a6a', accent: '#b06bff', build: 'slim', sprite: 'standin', desc: 'Hooded, crow-feather trim, purple-grey. Gone before you blink.' },
     { key: 'kenji', name: 'KENJI', nick: '"Wire" Watanabe', faction: 1, style: 'Chain whip / rope dart', weapon: 'chain whip', archetype: 'zoner', color: '#222222', accent: '#f9d733', build: 'normal', sprite: 'standin', desc: 'Long coat, sunglasses at night, cigarette never lit. Range is his.' },
     // 3. NIGHT DOGS
@@ -529,6 +579,51 @@
     airKick: mv({ startup: 7, active: 99, recovery: 0, hitstun: 18, blockstun: 14, dmg: 9, height: 'high', reach: 115, kind: 'air', strength: 'medium' }), // active until landing; deep = more advantage, capped +8 on block; NO cross-up
     throw: mv({ startup: 5, active: 3, recovery: 20, hitstun: 0, blockstun: 0, dmg: 12, height: 'throw', reach: 80, kind: 'throw', strength: 'medium', knockdown: 'hard', unblockable: true }),
   };
+  // Daichi Ito (characters/daichi-ito.md): grappler/tank, HP 120, walk
+  // 140, dmg x1.15, 6f jab class, command grabs 5f startup, 85px range,
+  // 14 dmg, hard KD, tech window 8f. NO projectile anywhere: his ->+L is
+  // the advancing tachiai charge into oshidashi (12f startup, 4f active,
+  // 20f recovery, -8 block, soft KD — MECHANICS.md §1.3 grappler/brawler
+  // rule). Slot mapping (MECHANICS.md §1.7):
+  //   uppercut slot (L)      -> S4 Koshinage (DP — a STRIKE in this engine;
+  //                            the bible itself calls the DP role a game
+  //                            translation of a real throw; tryThrowHit
+  //                            cannot hit airborne foes, so a kind-'throw'
+  //                            S4 would whiff vs jumpers — wired as a
+  //                            strike, AA invuln 1-10f vs AIRBORNE ONLY,
+  //                            -20 block)
+  //   cyclone slot (<-+L)    -> S2 Hatakikomi PARRY (kind 'parry')
+  //   slam slot (v+L)        -> S3 Uwatenage COMMAND GRAB (kind 'throw')
+  //   blast slots (->+L)     -> S1 Oshidashi rekka RUSH STRIKES (light +
+  //                            heavy — NOT a projectile, NOT a blast)
+  //   A2 hit 1 (yorikiri grip) is dmg 0 — the v0.7.7 non-hit rule: it
+  //   connects, deals nothing, applies no stun/pushback, and the chain
+  //   continues to hit 2. B-string finisher throws are REAL grabs
+  //   (per-frame kinds, v0.7.6). A3/A4 are atlas-only, as with Akira's A3.
+  const DAICHI_MOVES = {
+    jab1: mv({ startup: 6, active: 2, recovery: 9, hitstun: 12, blockstun: 8, dmg: 4, height: 'mid', reach: 100, kind: 'normal', strength: 'light' }), // tsuppari thrust (A1 hit 1): 6f, +2 hit / -2 block
+    jab2: mv({ startup: 6, active: 2, recovery: 10, hitstun: 13, blockstun: 9, dmg: 5, height: 'mid', reach: 100, kind: 'normal', strength: 'light' }), // tsuppari thrust (A1 hit 2)
+    jab3: mv({ startup: 7, active: 2, recovery: 10, hitstun: 13, blockstun: 9, dmg: 6, height: 'mid', reach: 100, kind: 'normal', strength: 'light' }), // tsuppari thrust (A1 hit 3)
+    jab4: mv({ startup: 7, active: 3, recovery: 11, hitstun: 16, blockstun: 11, dmg: 8, height: 'mid', reach: 105, kind: 'normal', strength: 'medium' }), // oshidashi double-palm push finisher (A1 hit 4)
+    jab5: mv({ startup: 7, active: 3, recovery: 12, hitstun: 14, blockstun: 10, dmg: 8, height: 'mid', reach: 100, kind: 'normal', strength: 'medium' }), // unreachable in the 4-hit string; defined for completeness
+    kick1: mv({ startup: 7, active: 3, recovery: 12, hitstun: 16, blockstun: 12, dmg: 0, height: 'mid', reach: 115, kind: 'normal', strength: 'light' }), // mawashi grip (A2 hit 1): dmg 0 — the v0.7.7 non-hit rule, the grip connects and the chain continues to hit 2
+    kick2: mv({ startup: 8, active: 3, recovery: 13, hitstun: 17, blockstun: 13, dmg: 6, height: 'mid', reach: 115, kind: 'normal', strength: 'medium' }), // yorikiri drive (A2 hit 2)
+    kick3: mv({ startup: 8, active: 3, recovery: 14, hitstun: 18, blockstun: 14, dmg: 7, height: 'mid', reach: 115, kind: 'normal', strength: 'medium' }), // yorikiri drive (A2 hit 3)
+    kick4: mv({ startup: 9, active: 3, recovery: 15, hitstun: 19, blockstun: 12, dmg: 10, height: 'mid', reach: 120, kind: 'normal', strength: 'medium', knockdown: 'hard' }), // yoritaoshi crush-out finisher (A2 hit 4): hard KD
+    kick5: mv({ startup: 10, active: 4, recovery: 16, hitstun: 20, blockstun: 13, dmg: 10, height: 'mid', reach: 115, kind: 'normal', strength: 'heavy' }), // unreachable in the 4-hit string; defined for completeness
+    crouchPunch: mv({ startup: 9, active: 4, recovery: 14, hitstun: 23, blockstun: 13, dmg: 9, height: 'mid', reach: 110, kind: 'normal', strength: 'medium', antiAir: true }), // S4 dip frame (03-4-1) as the cr. attack: +6/-4
+    sweep: mv({ startup: 10, active: 3, recovery: 22, hitstun: 0, blockstun: 12, dmg: 9, height: 'low', reach: 115, kind: 'normal', strength: 'medium', knockdown: 'hard' }), // kekaeshi foot sweep (01-4-1): -12 on block
+    overhead: mv({ startup: 20, active: 3, recovery: 15, hitstun: 19, blockstun: 13, dmg: 9, height: 'high', reach: 105, kind: 'normal', strength: 'medium' }), // oshidashi double-palm (01-1-4): reactable 20f
+    stepKick: mv({ startup: 9, active: 3, recovery: 12, hitstun: 16, blockstun: 10, dmg: 8, height: 'mid', reach: 125, kind: 'normal', strength: 'medium' }), // tachiai charge step-in (02-1-1): +2/-4
+    uppercut: mv({ startup: 6, active: 3, recovery: 29, hitstun: 28, blockstun: 11, dmg: 12, height: 'high', reach: 120, kind: 'special', strength: 'special', chip: true, antiAir: true, knockdown: 'soft', invuln: { vs: 'air', from: 0, to: 9 } }), // S4 Koshinage as the DP STRIKE: -20 on block, AA invuln 1-10f vs AIRBORNE ONLY, feet stay planted (the bible's DP translation — NOT a grab, tryThrowHit cannot hit airborne foes)
+    cyclone: mv({ startup: 8, active: 12, recovery: 24, hitstun: 0, blockstun: 0, dmg: 0, height: 'mid', reach: 0, kind: 'parry', strength: 'light' }), // S2 Hatakikomi parry: 12f catch window, high/mid only, never vs lows/throws/projectiles; success stuns the attacker 30f (see tryMeleeHit)
+    slam: mv({ startup: 5, active: 3, recovery: 24, hitstun: 0, blockstun: 0, dmg: 14, height: 'throw', reach: 85, kind: 'throw', strength: 'medium', knockdown: 'hard', unblockable: true }), // S3 Uwatenage command grab: resolves through tryThrowHit (tech window applies)
+    blastLight: mv({ startup: 12, active: 4, recovery: 20, hitstun: 23, blockstun: 15, dmg: 12, height: 'mid', reach: 130, kind: 'special', strength: 'special', chip: true, knockdown: 'soft', rush: true }), // S1 Oshidashi rekka, light: RUSH STRIKE, NOT a projectile (-8 on block)
+    blastHeavy: mv({ startup: 14, active: 4, recovery: 26, hitstun: 24, blockstun: 19, dmg: 14, height: 'mid', reach: 135, kind: 'special', strength: 'special', chip: true, knockdown: 'soft', rush: true }), // S1 Oshidashi rekka, heavy: RUSH STRIKE, NOT a projectile (-10 on block; blockstun 19, not the archetype 14, so adv() reports the bible's -10)
+    airJab: mv({ startup: 5, active: 6, recovery: 0, hitstun: 14, blockstun: 10, dmg: 5, height: 'high', reach: 105, kind: 'air', strength: 'light', antiAir: true }),
+    airKick: mv({ startup: 7, active: 99, recovery: 0, hitstun: 18, blockstun: 14, dmg: 9, height: 'high', reach: 115, kind: 'air', strength: 'medium' }), // active until landing; deep = more advantage, capped +8 on block; NO cross-up
+    throw: mv({ startup: 5, active: 3, recovery: 20, hitstun: 0, blockstun: 0, dmg: 14, height: 'throw', reach: 85, kind: 'throw', strength: 'medium', knockdown: 'hard', unblockable: true }),
+  };
   // structure, numbers from the archetype (jab/kick/sweep/overhead/DP
   // startups) with the standard advantage targets. A fighter's blast slot
   // is a projectile ('proj') or an advancing rush strike ('rush') per
@@ -573,6 +668,7 @@
     if (def.key === 'renji') return { hp: 100, walk: 175, jumpV: -660, dmgMul: 1.0, airDash: false, crossup: false };
     if (def.key === 'akira') return { hp: 105, walk: 170, jumpV: -660, dmgMul: 1.05, airDash: false, crossup: false };
     if (def.key === 'yuki') return { hp: 115, walk: 145, jumpV: -660, dmgMul: 1.15, airDash: false, crossup: false };
+    if (def.key === 'daichi') return { hp: 120, walk: 140, jumpV: -660, dmgMul: 1.15, airDash: false, crossup: false };
     const a = ARCHETYPES[def.archetype] || ARCHETYPES.balanced;
     return { hp: a.hp, walk: a.walk, jumpV: -660, dmgMul: a.dmgMul, airDash: !!a.airDash, crossup: !!a.crossup };
   }
@@ -583,13 +679,14 @@
     if (def.key === 'renji') return RENJI_MOVES;
     if (def.key === 'akira') return AKIRA_MOVES;
     if (def.key === 'yuki') return YUKI_MOVES;
+    if (def.key === 'daichi') return DAICHI_MOVES;
     return buildArchetypeMoves(def);
   }
   // Test hooks (headless verification reads these, never the UI).
   window.FG_ROSTER = ROSTER;
   window.FG_FACTIONS = FACTIONS;
   window.FG_ARCHETYPES = ARCHETYPES;
-  window.FG_MOVES = { ember: EMBER_MOVES, kage: KAGE_MOVES, 'mei-lin': MEILIN_MOVES, renji: RENJI_MOVES, akira: AKIRA_MOVES, yuki: YUKI_MOVES };
+  window.FG_MOVES = { ember: EMBER_MOVES, kage: KAGE_MOVES, 'mei-lin': MEILIN_MOVES, renji: RENJI_MOVES, akira: AKIRA_MOVES, yuki: YUKI_MOVES, daichi: DAICHI_MOVES };
   window.FG_MOVES_FOR = (key) => fighterMoves(FIGHTERS[key]);
   window.FG_STATS_FOR = (key) => fighterStats(FIGHTERS[key]);
   window.FG_ADV = adv;
@@ -599,8 +696,8 @@
   const TEX = {};
   let assetsLoaded = false, assetsLoading = false;
   // v0.7.1 — startup loading screen: REAL progress, not a fake timer.
-  // loadState tracks the actual files being fetched: 30 sprite sheets
-  // (Ember + Kage + Mei-Lin + Renji + Akira + Yuki × 5) + 4 stage images = 34 assets. The 36
+  // loadState tracks the actual files being fetched: 35 sprite sheets
+  // (Ember + Kage + Mei-Lin + Renji + Akira + Yuki + Daichi × 5) + 4 stage images = 39 assets. The 35
   // stand-in fighters are canvas-drawn at runtime — they are NOT loading
   // assets and never count toward the bar. Test hook: window.FG_LOAD.
   const loadState = { total: 0, done: 0, failed: [], current: '' };
@@ -624,8 +721,8 @@
     if (assetsLoading) { const t = setInterval(() => { if (assetsLoaded) { clearInterval(t); cb(); } }, 100); return; }
     assetsLoading = true;
     const jobs = [];
-    const LOAD_LABELS = { ember: 'Ember', kage: 'Kage', 'mei-lin': 'Mei-Lin', renji: 'Renji', akira: 'Akira', yuki: 'Yuki' };
-    ['ember', 'kage', 'mei-lin', 'renji', 'akira', 'yuki'].forEach((k) => ['01-simple-combos', '02-special-combos', '03-special-moves', '04-movement-defense', '05-walk']
+    const LOAD_LABELS = { ember: 'Ember', kage: 'Kage', 'mei-lin': 'Mei-Lin', renji: 'Renji', akira: 'Akira', yuki: 'Yuki', daichi: 'Daichi' };
+    ['ember', 'kage', 'mei-lin', 'renji', 'akira', 'yuki', 'daichi'].forEach((k) => ['01-simple-combos', '02-special-combos', '03-special-moves', '04-movement-defense', '05-walk']
       .forEach((s) => jobs.push({ name: k + '_' + s, url: FIGHTERS[k].dir + s + '.png', label: LOAD_LABELS[k] + ' ' + s + ' sprites' })));
     STAGES.forEach((s, i) => jobs.push({ name: 'stage_' + i, url: s.file, label: s.name + ' stage' }));
     loadState.total = jobs.length; loadState.done = 0; loadState.failed = [];
@@ -808,7 +905,7 @@
         // FIGHTER SELECT — all 42, grouped by faction
         body = h('div', { className: 'menu-card wide' },
           h('h1', {}, h('span', { className: 'ember' }, 'PICK'), ' ', h('span', { className: 'kage' }, 'YOUR FIGHTER')),
-          h('p', { className: 'tag' }, (this.mode === 'arcade' ? 'ARCADE TOURNAMENT · ' : 'VS CPU · ') + 'CPU: ' + DIFFS[this.dIdx].name + ' — tap ⚙ to change. Ember, Kage, Mei-Lin, Renji, Akira and Yuki have real sprite sheets; the other 36 are temporary stand-in drawings — real art comes one fighter at a time.'),
+          h('p', { className: 'tag' }, (this.mode === 'arcade' ? 'ARCADE TOURNAMENT · ' : 'VS CPU · ') + 'CPU: ' + DIFFS[this.dIdx].name + ' — tap ⚙ to change. Ember, Kage, Mei-Lin, Renji, Akira, Yuki and Daichi have real sprite sheets; the other 35 are temporary stand-in drawings — real art comes one fighter at a time.'),
           FACTIONS.map((fac, fi) =>
             h('div', { className: 'faction-block' },
               h('h3', { style: { color: fac.color } }, fac.name + ' — ' + fac.sub),
@@ -931,6 +1028,27 @@
       const a = this.anims;
       if (!a) return null;
       const k = this.def.key;
+      if (k === 'daichi') {
+        // Daichi (characters/daichi-ito.md): the four special slots map onto
+        // his bible's S1-S4, NOT onto the generic uppercut/cyclone/slam/
+        // blast shapes. See DAICHI_MOVES for the slot mapping — the blast
+        // pair is NOT split (light + heavy are both S1 rush strikes) and
+        // the DP slot (S4 Koshinage) is a STRIKE, not a grab.
+        switch (name) {
+          case 'uppercut': return { anim: a.special_4_daichi_koshinage, phase: true }; // S4 Koshinage as the DP STRIKE (AA, feet planted — NOT a grab)
+          case 'cyclone': return { anim: a.special_2_daichi_hatakikomi, phase: true }; // S2 Hatakikomi parry (kind 'parry')
+          case 'slam': return { anim: a.special_3_daichi_uwatenage, phase: true }; // S3 Uwatenage (command grab, kind 'throw')
+          case 'blastLight': case 'blastHeavy': return { anim: a.special_1_daichi_oshidashi, phase: true }; // S1 Oshidashi rekka (rush strikes, NOT a projectile)
+          case 'crouchPunch': return { anim: a.special_4_daichi_koshinage, idx: 0 }; // Koshinage dip frame as the cr. attack
+          case 'sweep': return { anim: a.simple_combo_4_daichi_kekaeshi, idx: 0 }; // the kekaeshi sweep IS frame 0 of Kekaeshi
+          case 'overhead': return { anim: a.simple_combo_1_daichi_tsuppari, idx: 3 }; // oshidashi double-palm finisher
+          case 'stepKick': return { anim: a.special_combo_1_daichi_tachiai, idx: 0 }; // tachiai charge step-in
+          case 'airJab': return { anim: a.jump, idx: 1 };
+          case 'airKick': return { anim: a.jump, idx: 2 };
+          case 'throw': return { anim: a.special_1_daichi_oshidashi, idx: 0 }; // S1 open-hands reach as the grab pose — flagged: needs a drawn throw frame later
+          default: return null;
+        }
+      }
       if (k === 'yuki') {
         // Yuki (characters/yuki-tanaka.md): the four special slots map onto
         // her bible's S1-S4, NOT onto the generic uppercut/cyclone/slam/
@@ -1047,6 +1165,7 @@
       if (!a && this.def.sprite === 'real') return false;
       this.state = 'attack'; this.anim = a; this.animT = 0; this.animIdx = 0; this.animHitDone = {};
       this.finisher = true; this.attackSingle = false;
+      this.finisherStartDist = null; // v0.7.9 — captured on the first finisher tick, see below
       this.move = { startup: 8, active: 999, recovery: 20, hitstun: 20, blockstun: 14, dmg: 0, height: 'mid', reach: 140, kind: 'special', strength: 'special', chip: true };
       this.moveName = 'finisher'; this.moveF = 0; this.moveHitDone = false;
       this.comboCount = 0;
@@ -1082,7 +1201,7 @@
       this.comboWindowUntil = 0; // the window opens when this hit ends
     }
     // One source of truth for which atlas animation a punch/kick chain
-    // plays: Ember, Kage, Mei-Lin, Renji, Akira and Yuki each have their own simple-combo
+    // plays: Ember, Kage, Mei-Lin, Renji, Akira, Yuki and Daichi each have their own simple-combo
     // sheets; stand-ins pass null (no sprite animation, move data only).
     chainAnim(kind) {
       const k = this.def.key;
@@ -1093,6 +1212,7 @@
         if (k === 'renji') return 'simple_combo_1_renji_shohatto';
         if (k === 'akira') return 'simple_combo_1_akira_sanbon_zuki';
         if (k === 'yuki') return 'simple_combo_1_yuki_irimi';
+        if (k === 'daichi') return 'simple_combo_1_daichi_tsuppari';
         return null;
       }
       if (k === 'ember') return 'simple_combo_2_hook_kick';
@@ -1101,6 +1221,7 @@
       if (k === 'renji') return 'simple_combo_2_renji_men_kote_do';
       if (k === 'akira') return 'simple_combo_2_akira_gedan_barai';
       if (k === 'yuki') return 'simple_combo_2_yuki_kotegaeshi';
+      if (k === 'daichi') return 'simple_combo_2_daichi_yorikiri';
       return null;
     }
     tryPunch() {
@@ -1139,6 +1260,7 @@
         else if (k === 'renji') { pre = 'special_combo_' + n + '_renji_'; names = { 1: 'nukiuchi', 2: 'sanpogiri', 3: 'morote_tsuki', 4: 'ukenagashi' }; }
         else if (k === 'akira') { pre = 'special_combo_' + n + '_akira_'; names = { 1: 'oi_zuki_rush', 2: 'empi_exchange', 3: 'ren_geri', 4: 'kokutsu_turn' }; }
         else if (k === 'yuki') { pre = 'special_combo_' + n + '_yuki_'; names = { 1: 'tenkan_flow', 2: 'shihonage', 3: 'tokushu_hook', 4: 'hanmi_turn' }; }
+        else if (k === 'daichi') { pre = 'special_combo_' + n + '_daichi_'; names = { 1: 'tachiai', 2: 'shitatenage', 3: 'sukuinage', 4: 'kubinage' }; }
         else { pre = 'special_combo_' + n + '_shadow_'; names = { 1: 'rush', 2: 'cyclone', 3: 'slam', 4: 'flurry' }; }
         if (this.startAttack(pre + names[n])) { this.spCdF = Math.round(1.2 * 60); return true; }
       }
@@ -1397,6 +1519,12 @@
           // no kind (every other fighter's finishers) are strikes,
           // exactly as before. A strike frame's hitstun comes from the
           // atlas `hitstun` array when present, else the 20f default.
+          // v0.7.9 — the distance when this finisher began (first tick,
+          // before any hit or step-in): the step-in bound for strike
+          // frames, so the attacker never closes past where the
+          // finisher started. Reset in startAttack, so every finisher
+          // re-captures it.
+          if (this.finisherStartDist == null) this.finisherStartDist = Math.abs(foe.x - this.x);
           const a = this.anim;
           const idx = this.animIdx;
           const dmg = (a && a.damage && a.damage[idx]) || 0;
@@ -1426,10 +1554,36 @@
             const tm = { startup: 0, active: 1, recovery: 0, hitstun: 0, blockstun: 0, dmg: dmg, height: 'throw', reach: 85, kind: 'throw', strength: 'medium', knockdown: 'hard', unblockable: true };
             if (scene.tryThrowHit(this, foe, tm)) this.animHitDone[idx] = true;
           } else if (dmg > 0 && !this.animHitDone[idx]) {
-            this.animHitDone[idx] = true;
             const hs = (a && a.hitstun && a.hitstun[idx] != null) ? a.hitstun[idx] : 20;
             const fm = { startup: 0, active: 1, recovery: 0, hitstun: hs, blockstun: 14, dmg: dmg, height: 'mid', reach: 140, kind: 'special', strength: 'special', chip: true };
-            scene.tryMeleeHit(this, foe, fm);
+            if (scene.tryMeleeHit(this, foe, fm)) {
+              // Connected (hit or blocked) — the frame is spent.
+              this.animHitDone[idx] = true;
+            } else {
+              // v0.7.9 — STEP-IN: the frame is NOT spent on a miss; it
+              // retries on the next tick while displayed. If the miss is
+              // range AND the foe is farther than at finisher start —
+              // i.e. pushed there by this finisher's own strikes — the
+              // attacker steps toward the foe, same speed rules as the
+              // throw frame above (at least dash 430 px/s, at most 1.5x
+              // dash, never past the finisher-start distance, never
+              // through the foe), so later strikes stay in range. A
+              // genuine whiff (foe far at finisher start: dist is never
+              // greater than finisherStartDist) never steps, and a
+              // downed/KO'd foe is never stepped toward. Every other
+              // finisher's strikes already connect on the first tick,
+              // before any step, so they behave exactly as before.
+              const dist = Math.abs(foe.x - this.x);
+              const reachEdge = fm.reach + 34; // tryMeleeHit's allowance
+              if (dist > reachEdge && dist > this.finisherStartDist && foe.state !== 'down' && foe.state !== 'ko') {
+                const durS = (a && a.durations[idx] || 100) / 1000;
+                const ticksLeft = Math.max(1, Math.ceil((durS - this.animT) / dt));
+                const need = (dist - reachEdge) / ticksLeft;
+                let step = Math.min(Math.max(430 * dt, need), 645 * dt);
+                step = Math.min(step, dist - this.finisherStartDist);
+                this.x += (foe.x > this.x ? 1 : -1) * step; this.clampX();
+              }
+            }
           }
           this.animT += dt;
           const dur = (a && a.durations[this.animIdx] || 100) / 1000;
