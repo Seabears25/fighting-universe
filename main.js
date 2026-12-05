@@ -78,8 +78,8 @@
 //                            inputs; see MECHANICS.md §1.6)
 //   A1 hit 4 (iriminage) and A2 hit 4 (shihonage) are REAL kind-'throw'
 //   chain hits (jab4/kick4) — honest grabs via tryThrowHit, not strikes.
-//   B-string throw depictions resolve as finisher strikes (the engine's
-//   finisher mechanic is strike-based for every fighter); A3/A4 throw
+//   B-string throw frames are REAL grabs too since v0.7.6 (per-frame
+//   kind on the finisher path; see the v0.7.6 header below). A3/A4 throw
 //   frames are unplayed single-move frames, as with Akira's A3.
 // Pipeline notes landed with her (build_yuki.py): the white kimono is
 // >205 in all channels, so is_fx excludes NOTHING (the faint parry
@@ -87,6 +87,25 @@
 // clip pad is 120px (sheet 03's R3C2 overhead tonfa overhangs ~74px);
 // the vertical split cuts at the FIRST dark row (her R3C2 tonfa bridges
 // the row boundary and the last-dark-row cut would sever it mid-shaft).
+// v0.7.6 — ENGINE FIX: Yuki's B-string finisher throws are REAL GRABS.
+// The finisher path was strike-based for every fighter, so her B1 hits
+// 2-4, B2 hit 4, B3 hits 3-4 and B4 hit 3 played throw animations but
+// resolved as finisher strikes (flagged in MECHANICS.md §1.6, v0.7.5).
+// The atlas now carries a per-frame `kinds` array parallel to `damage`
+// ("" = strike, "throw" = grab) and an optional per-frame `hitstun`
+// array; buildAnims passes both through. A throw frame steps in toward
+// the foe and calls tryThrowHit EVERY tick while the frame is displayed,
+// so it connects the moment the foe's hitstun expires inside the frame;
+// a success or a tech spends the frame, a whiff retries next tick and
+// deals nothing. The step delivers the attacker to the 85px grab-range
+// edge by the frame's final tick — at least dash speed (430 px/s),
+// faster when the gap needs it, never faster than 1.5x dash, never past
+// the edge — because a flat dash speed is 1.3px short on B2's throw
+// frame (two 45px finisher-strike pushes put the foe at 168px, 73px to
+// close in a 160ms frame; dash speed covers 71.7px). B2's hit-3 strike
+// hitstun is tuned 20f -> 10f in the atlas so the hitstun ends inside
+// the hit-4 throw frame. Every other fighter's finishers have no kinds
+// entry and behave exactly as before. No bible changed.
 // Flat ground, no platforms, no stocks. Best of 3 rounds, 99s timer.
 // Built on Pocket 1.0.0 + the game-shipped VDom, same patterns as RANGER CLASH.
 (function () {
@@ -645,6 +664,7 @@
           return { tex: TEX[fighter.key + '_' + f.sheet], sx: f.cell[0], sy: f.cell[1] };
         }),
         durations: a.durations_ms, damage: a.damage, loop: !!a.loop, notes: a.notes || '',
+        kinds: a.kinds || null, hitstun: a.hitstun || null,
       };
     });
     // Ember's atlas has no idle animation (17 entries); synthesize one from
@@ -1349,13 +1369,46 @@
       if (this.state === 'attack') {
         const m = this.move;
         if (this.finisher) {
-          // Legacy finisher: full animation, atlas durations, hits on the
-          // atlas frames whose damage > 0.
+          // Finisher: full animation, atlas durations, hits on the
+          // atlas frames whose damage > 0. v0.7.6 — per-frame kind:
+          // a frame whose atlas `kinds` entry is 'throw' resolves
+          // through tryThrowHit (honest grab: 85px range, 8f tech
+          // window, no damage on whiff), NOT as a strike. Frames with
+          // no kind (every other fighter's finishers) are strikes,
+          // exactly as before. A strike frame's hitstun comes from the
+          // atlas `hitstun` array when present, else the 20f default.
           const a = this.anim;
-          const dmg = (a && a.damage && a.damage[this.animIdx]) || 0;
-          if (dmg > 0 && !this.animHitDone[this.animIdx]) {
-            this.animHitDone[this.animIdx] = true;
-            const fm = { startup: 0, active: 1, recovery: 0, hitstun: 20, blockstun: 14, dmg: dmg, height: 'mid', reach: 140, kind: 'special', strength: 'special', chip: true };
+          const idx = this.animIdx;
+          const dmg = (a && a.damage && a.damage[idx]) || 0;
+          const kind = (a && a.kinds && a.kinds[idx]) || '';
+          if (kind === 'throw' && dmg > 0 && !this.animHitDone[idx]) {
+            // Throw frame: the entering step the animation depicts.
+            // The step delivers the attacker to grab range (85px) by
+            // the frame's final tick: at least dash speed (430 px/s),
+            // faster when the gap needs it, never faster than 1.5x
+            // dash — so a far foe is never magnet-dashed into range
+            // (a whiff stays a whiff) and the step never overshoots
+            // the grab-range edge or passes through the foe. Then the
+            // grab is attempted on EVERY tick while the frame is
+            // displayed, so it connects the moment the foe's hitstun
+            // expires inside the frame (same per-active-frame attempts
+            // as a chain throw). A failed attempt retries next tick; a
+            // success or a tech spends the frame.
+            const dist = Math.abs(foe.x - this.x);
+            if (dist > 85) {
+              const durS = (a && a.durations[idx] || 100) / 1000;
+              const ticksLeft = Math.max(1, Math.ceil((durS - this.animT) / dt));
+              const need = (dist - 85) / ticksLeft;
+              let step = Math.min(Math.max(430 * dt, need), 645 * dt);
+              step = Math.min(step, dist - 85);
+              this.x += (foe.x > this.x ? 1 : -1) * step; this.clampX();
+            }
+            const tm = { startup: 0, active: 1, recovery: 0, hitstun: 0, blockstun: 0, dmg: dmg, height: 'throw', reach: 85, kind: 'throw', strength: 'medium', knockdown: 'hard', unblockable: true };
+            if (scene.tryThrowHit(this, foe, tm)) this.animHitDone[idx] = true;
+          } else if (dmg > 0 && !this.animHitDone[idx]) {
+            this.animHitDone[idx] = true;
+            const hs = (a && a.hitstun && a.hitstun[idx] != null) ? a.hitstun[idx] : 20;
+            const fm = { startup: 0, active: 1, recovery: 0, hitstun: hs, blockstun: 14, dmg: dmg, height: 'mid', reach: 140, kind: 'special', strength: 'special', chip: true };
             scene.tryMeleeHit(this, foe, fm);
           }
           this.animT += dt;

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""verify_yuki.py — headless verification for FIGHTING UNIVERSE v0.7.5
+"""verify_yuki.py — headless verification for FIGHTING UNIVERSE v0.7.6
 (Yuki "Snow" Tanaka joins as a REAL fighter — the fourth real fighter
 after Mei-Lin, Renji and Akira, following their proof runs exactly,
 BROWSER ONLY — no APK).
@@ -36,6 +36,10 @@ Checks:
      NO projectile anywhere in her table), stats (HP 115, walk 145,
      dmg x1.15, no air dash, no crossup), atlas 68 frames / 20
      animations all present, frame-fit margins >= 10px on every cell.
+     v0.7.6: the B-string finishers carry per-frame kinds (B1 hits 2-4,
+     B2 hit 4, B3 hits 3-4, B4 hit 3 are 'throw'), B2's hit-3 strike
+     hitstun is tuned 20f -> 10f, and NO other fighter's atlas carries
+     kinds (their finishers stay strikes).
   D. fight start — VS CPU as Yuki, real sprite, all 20 atlas
      animations built with non-null textures.
   E. every move runs — A1 punch chain incl. the iriminage grab (4 hits,
@@ -48,6 +52,11 @@ Checks:
      attacker stunned 30f, no damage), B1-B4 finishers in order,
      crouch attack, overhead, throw. Each asserted on the real
      moveName / atlas animation name and the HP effect.
+     v0.7.6: each B-string finisher throw is proven a REAL grab —
+     in-range success (foe down on a throw frame, strikes + throw HP),
+     B2 tech (press inside the 8f window: no knockdown, strikes-only
+     HP, tech push-apart), B1 whiff (out of range: no damage, no
+     knockdown). Expected HP is computed from the atlas, not hardcoded.
   F. full fight to KO as Yuki (round 1 mashed for real, round 2
      scripted), REMATCH panel, zero console/page errors, zero failed
      requests.
@@ -240,6 +249,15 @@ def section_data(pg):
         return Math.min(x, y, 512 - (x + w), 512 - (y + h));
       });
       const adv = window.FG_ADV;
+      // v0.7.6 — per-frame kind on the B-string finishers: a frame whose
+      // kinds entry is 'throw' resolves as a real grab. Every other
+      // fighter's atlas must carry NO kinds entry (their finishers stay
+      // strikes, exactly as before).
+      const bAnims = atlas.animations.filter(a => a.name.startsWith('special_combo'));
+      const bKinds = Object.fromEntries(bAnims.map(a => [a.name, a.kinds || null]));
+      const bHitstun = Object.fromEntries(bAnims.map(a => [a.name, a.hitstun || null]));
+      const otherKinds = ['EMBER_ATLAS', 'KAGE_ATLAS', 'MEILIN_ATLAS', 'RENJI_ATLAS', 'AKIRA_ATLAS']
+        .map(k => [k, (window[k].animations || []).filter(a => a.kinds).map(a => a.name)]);
       return {
         jab1: M.jab1, jab3: M.jab3, jab4: M.jab4, kick4: M.kick4, sweep: M.sweep, uppercut: M.uppercut, cyclone: M.cyclone,
         slam: M.slam, blastLight: M.blastLight, blastHeavy: M.blastHeavy,
@@ -250,6 +268,8 @@ def section_data(pg):
         advJab3Hit: adv(M.jab3, true), advJab3Block: adv(M.jab3, false),
         advSweepBlock: adv(M.sweep, false), advUppercutBlock: adv(M.uppercut, false),
         advBlastLightBlock: adv(M.blastLight, false),
+        bKinds, bHitstun, otherKinds,
+        bDamage: Object.fromEntries(bAnims.map(a => [a.name, a.damage])),
       };
     }""")
     check("jab1 is 6f startup, +2 hit / -2 block (irimi step-in)", d["jab1"]["startup"] == 6 and d["advJab1Hit"] == 2 and d["advJab1Block"] == -2, (d["jab1"], d["advJab1Hit"], d["advJab1Block"]))
@@ -269,6 +289,20 @@ def section_data(pg):
     check("atlas: 68 frames", d["frames"] == 68, d["frames"])
     check("atlas: 20 animations", len(d["anims"]) == 20, d["anims"])
     check("frame-fit margins >= 10px on every cell", d["minMargin"] >= 10, d["minMargin"])
+    # v0.7.6 — per-frame kind data (the engine fix): only Yuki's B-strings
+    # carry kinds, and only B2 carries a hitstun override.
+    check("B-string finishers carry per-frame kinds (B1 hits 2-4, B2 hit 4, B3 hits 3-4, B4 hit 3 are throws)",
+          d["bKinds"] == {"special_combo_1_yuki_tenkan_flow": ["", "throw", "throw", "throw"],
+                          "special_combo_2_yuki_shihonage": ["", "", "", "throw"],
+                          "special_combo_3_yuki_tokushu_hook": ["", "", "throw", "throw"],
+                          "special_combo_4_yuki_hanmi_turn": ["", "", "throw", ""]}, d["bKinds"])
+    check("B2 hit-3 strike hitstun tuned 20f -> 10f so the hitstun ends inside the hit-4 throw frame",
+          d["bHitstun"] == {"special_combo_1_yuki_tenkan_flow": None,
+                            "special_combo_2_yuki_shihonage": [None, None, 10, None],
+                            "special_combo_3_yuki_tokushu_hook": None,
+                            "special_combo_4_yuki_hanmi_turn": None}, d["bHitstun"])
+    check("no other fighter's atlas carries kinds (their finishers stay strikes)",
+          all(len(names) == 0 for _, names in d["otherKinds"]), d["otherKinds"])
 
 
 # ---------------------------------------------------------------- D: fight start
@@ -499,6 +533,85 @@ def run_chain(pg, fn):
     return {**snap, "anim": anim, "hits": hits, "hpLost": hp0 - snap["p2hp"]}
 
 
+# ---------------------------------------------------------------- E2: B-finisher grabs (v0.7.6)
+# Proves each B-string finisher throw is a REAL grab through the honest
+# tryThrowHit path: in-range success deals throw damage + knockdown (the
+# foe goes 'down' on a throw frame — finisher strikes can never knock
+# down, so 'down' during a finisher proves the throw); out-of-range
+# whiffs with no damage; a throw press inside the 8f window techs it.
+# Trigger: jab from dist 30 (the 56px body separation + the jab's 22px
+# push put the finisher start at dist 78 — the real in-play distance).
+FINISHERS_JS = """async () => {
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const G = window.__FG, p1 = G.p1, p2 = G.p2;
+  G.cpuManual = true; G.cpuThink = 100000;
+  const runCase = async (n, mode) => {
+    const r = f => {
+      f.state='idle'; f.move=null; f.moveName=''; f.moveF=0; f.stunF=0;
+      f.blockstunF=0; f.invulnF=0; f.throwInvulnF=0; f.spCdF=0; f.dashCdF=0;
+      f.downF=0; f.landF=0; f.prejumpF=0; f.buf=[]; f.chainCount=0;
+      f.lastChainAt=-9999; f.canChain=false; f.anim=null; f.finisher=false;
+      f.vy=0; f.airMove=null; f.airMoveHitDone=false; f.air=false;
+      f.input={up:false,down:false,left:false,right:false,punch:false,kick:false,special:false,throw:false,block:false,dash:false};
+    };
+    r(p1); r(p2);
+    p1.x=400; p2.x=430; p1.facing=1; p2.facing=-1;
+    p1.feetY=p1.groundY; p2.feetY=p2.groundY;
+    p1.hp=p1.maxHp; p2.hp=p2.maxHp;
+    p1.finisherIdx = n - 1; p1.comboCount = 0;
+    G.hitstopF = 0; G.projectiles = [];
+    p1.tryPunch();
+    let reeling = false;
+    for (let i = 0; i < 200; i++) {
+      if (p1.state === 'idle' && (p2.state === 'hurt' || p2.state === 'blockstun')) { reeling = true; break; }
+      await sleep(3);
+    }
+    if (!reeling) return { n, mode, ok: false, why: 'no reeling window', p1state: p1.state, p2state: p2.state };
+    if (mode === 'whiff') p2.x = 900;  // teleport far AFTER the jab lands, BEFORE pressing L
+    const hpAfterJab = p2.hp;
+    p1.spCdF = 0;
+    const started = p1.trySpecial(p2);
+    const anim = p1.anim && p1.anim.name;
+    const kinds = p1.anim && p1.anim.kinds;  // the BUILT anim: proves buildAnims passes kinds through
+    // TECH: mash throw only once the attacker is closing in during the
+    // throw frame (animIdx 3, dist <= 130 — ~4 ticks from grab range).
+    // Mashing from the finisher's start lets p2 throw-attack p1 in the
+    // 0-damage f1 gap (honest gap counterplay, not a tech); mashing from
+    // f3 presses 9 ticks before the throw reaches range, outside the 8f
+    // tech window. Pressing as the throw arrives is the real tech.
+    let mash = null;
+    if (mode === 'tech') {
+      for (let i = 0; i < 800; i++) {
+        if (p1.animIdx >= 3 && Math.abs(p2.x - p1.x) <= 130) break;
+        await sleep(2);
+      }
+      mash = setInterval(() => {
+        p2.input.throw = !p2.input.throw;
+        if (p2.state === 'idle') p2.tryThrow();
+      }, 2);
+    }
+    let downIdx = null, techHappened = false, prev = null;
+    for (let i = 0; i < 1500; i++) {
+      const s = { idx: p1.animIdx, p2s: p2.state, p2hp: p2.hp, dist: Math.round(Math.abs(p2.x - p1.x)) };
+      if (downIdx === null && s.p2s === 'down') downIdx = s.idx;
+      if (prev && !techHappened && s.p2hp === prev.p2hp && s.p2s !== 'down' && s.dist - prev.dist >= 70) techHappened = true;
+      prev = s;
+      if (!p1.finisher && p1.state === 'idle') break;
+      await sleep(2);
+    }
+    if (mash) clearInterval(mash);
+    p2.input.throw = false;
+    return { n, mode, ok: true, started, anim, kinds,
+             hpLost: hpAfterJab - p2.hp, downDuring: downIdx !== null, downIdx, techHappened };
+  };
+  const out = [];
+  for (const n of [1, 2, 3, 4]) out.push(await runCase(n, 'success'));
+  out.push(await runCase(2, 'tech'));
+  out.push(await runCase(1, 'whiff'));
+  return out;
+}"""
+
+
 def section_moves(pg):
     print("\n== E. every bible move runs ==")
     freeze_reset(pg)
@@ -525,6 +638,46 @@ def section_moves(pg):
     for i, f in enumerate(r["finishers"]):
         check(f"B{i+1} finisher plays ({f['expect'].split('_')[-1]})",
               f["reeling"] and f["finisher"] and f["anim"] == f["expect"], f)
+    # v0.7.6 — B-finisher throws are REAL grabs (FINISHERS_JS). Expected
+    # HP is computed from the atlas (JS Math.round semantics: int(x+0.5)):
+    # strikes before the first damaging throw frame + that throw; later
+    # throw frames find the foe down and deal nothing. A strike can never
+    # knock down (the finisher strike move has no knockdown), so 'down'
+    # on a throw frame proves the grab.
+    fin = pg.evaluate(FINISHERS_JS)
+    bdata = pg.evaluate("() => { const a = window.YUKI_ATLAS.animations.filter(x => x.name.startsWith('special_combo')); return Object.fromEntries(a.map(x => [x.name, { damage: x.damage, kinds: x.kinds || null }])); }")
+    jround = lambda x: int(x + 0.5)
+    MUL = 1.15
+    fin_names = {1: "special_combo_1_yuki_tenkan_flow", 2: "special_combo_2_yuki_shihonage",
+                 3: "special_combo_3_yuki_tokushu_hook", 4: "special_combo_4_yuki_hanmi_turn"}
+
+    def expected_success(name):
+        dmg = bdata[name]["damage"]; kinds = bdata[name]["kinds"]
+        total = 0; first_throw = None
+        for i, (dd, k) in enumerate(zip(dmg, kinds)):
+            if k == "throw" and dd > 0:
+                total += jround(dd * MUL); first_throw = i; break
+            if dd > 0:
+                total += jround(dd * MUL)
+        return total, first_throw
+
+    def expected_strikes_only(name):
+        dmg = bdata[name]["damage"]; kinds = bdata[name]["kinds"]
+        return sum(jround(dd * MUL) for dd, k in zip(dmg, kinds) if k != "throw" and dd > 0)
+
+    for c in fin[:4]:
+        exp, first_throw = expected_success(fin_names[c["n"]])
+        check(f"B{c['n']} finisher throw is a REAL grab (foe down on throw frame {first_throw}, {exp} HP: strikes + throw x1.15)",
+              c["ok"] and c["started"] and c["anim"] == fin_names[c["n"]]
+              and c["kinds"] == bdata[fin_names[c["n"]]]["kinds"]
+              and c["downDuring"] and c["downIdx"] == first_throw and c["hpLost"] == exp, c)
+    tech = fin[4]
+    check("B2 finisher throw TECHS (press inside the 8f window: no knockdown, strikes-only 26 HP, tech push-apart seen)",
+          tech["ok"] and tech["started"] and not tech["downDuring"] and tech["techHappened"]
+          and tech["hpLost"] == expected_strikes_only(fin_names[2]), tech)
+    whiff = fin[5]
+    check("B1 finisher throw WHIFFS out of range (no damage, no knockdown)",
+          whiff["ok"] and whiff["started"] and not whiff["downDuring"] and whiff["hpLost"] == 0, whiff)
     shot(pg, "e1-yuki-moves-done")
 
 

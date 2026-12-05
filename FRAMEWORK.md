@@ -1228,10 +1228,10 @@ fighting-game-spritesheet/
   and A2 hit 4 (shihonage) are kind-'throw' chain hits resolving through
   the engine's existing `tryThrowHit` (the player must hold D between
   hits — knockback pushes the foe out of 85px grab range). **B-string
-  finisher throws are strikes (anomaly, flagged in §1.6):** the engine's
-  finisher path is strike-based for every fighter, so the throw
-  depictions in B1–B4 resolve as finisher strikes — flagged explicitly,
-  not presented as grabs. Known deviations (recorded in the atlas
+  finisher throws are strikes (anomaly, flagged in §1.6 — FIXED in
+  v0.7.6, see below):** the engine's finisher path was strike-based for
+  every fighter, so the throw depictions in B1–B4 resolved as finisher
+  strikes — flagged explicitly, not presented as grabs. Known deviations (recorded in the atlas
   `known_flaws`): sheet 01's 01-2-4 shihonage finisher shows an empty
   fist on the overhead arm (tonfa not visible); 01-4-4 furi-uchi's
   ~180° weapon flip does not read (both tonfa sit along the forearms —
@@ -1253,6 +1253,48 @@ fighting-game-spritesheet/
   Yuki, magenta + ground checks). The v0.7 regression suite was re-run
   with its stale expectations updated (6 real / 36 coming; the
   stand-in fight now uses Daichi) and passes 96/96.
+
+- **v0.7.6 (Dec 5):** ENGINE FIX — Yuki's B-string finisher throws are
+  REAL GRABS (user's pick over a bible rewrite). The finisher path
+  (`startAttack` in `main.js`) was strike-based for every fighter, so
+  her B1 hits 2–4, B2 hit 4, B3 hits 3–4 — and B4 hit 3, which the
+  v0.7.5 flag missed — played throw animations but resolved as finisher
+  strikes. The atlas now carries a per-frame `kinds` array parallel to
+  `damage` ("" = strike, "throw" = grab) and an optional per-frame
+  `hitstun` array, passed through by `buildAnims`; a throw frame calls
+  `tryThrowHit` EVERY tick while displayed (85px reach + 10, 8f tech
+  window, hard KD, no damage on whiff), and steps the attacker to the
+  85px grab-range edge by the frame's final tick — at least dash speed
+  (430 px/s), faster when the gap needs it, never faster than 1.5× dash,
+  never past the edge (a flat dash speed is 1.3px short on B2's throw
+  frame: two 45px strike pushes put the foe at 168px, 73px to close in
+  160ms, dash covers 71.7px). B2's hit-3 strike hitstun is tuned 20f →
+  10f in the atlas so the stun ends inside the hit-4 throw frame. Only
+  Yuki's B-strings carry kinds — every other fighter's finishers have
+  no kinds entry and behave exactly as before; no bible changed, and
+  the consistency rule (§2.11) is untouched. `build_yuki.py` emits the
+  kinds/hitstun data so rebuilds preserve it. Known interaction (not a
+  bug): B1/B2/B3 open with a 0-damage frame while the defender has
+  recovered from the jab's hitstun, so a defender mashing throw there
+  throws the attacker and cancels the finisher (the finisher move is
+  only strike-wins after moveF 8); B4 opens with a damaging strike and
+  has no such gap. Verified headless (see §7): `verify_yuki.py` —
+  **64 passed, 0 failed, 0 console/page errors** (the 55 v0.7.5 checks
+  plus 9 new: B kinds/hitstun data, no kinds on any other fighter's
+  atlas, B1–B4 real grabs with atlas-computed HP, B2 tech, B1 whiff).
+  Full regression green: v0.7 96/96, Mei-Lin 49/49, Renji 50/50, Akira
+  52/52, gamepad 28/28, loadbar 12/12, Yuki 64/64 — 351 checks, 0
+  console/page errors. Two detours on the way: the first v0.7 run
+  failed its 2 cross-up checks (a documented headless frame-pacing
+  flake, v0.7.2 — the same failure did not reproduce in 3 isolated
+  runs on pristine v0.7.5 code nor 3 on the fixed code, and the full
+  suite passed 96/96 on re-run); the older per-fighter scripts and
+  the loadbar script carried frozen roster counts from their join
+  versions (Mei-Lin 19 assets, Renji 24, Akira 29, loadbar 14) and
+  were updated to the current 34 assets / 6 real / 36 coming — test
+  maintenance, same as the v0.7.5 precedent, not a weakening (the
+  checks still assert exact counts). Pushed live to GitHub Pages. The
+  rendering run resumes with Daichi Ito (#12).
 
 ---
 

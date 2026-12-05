@@ -315,15 +315,49 @@ the foe out of 85px grab range, so the player must walk forward between
 hits (hold D, as with Ember's 5th-jab precedent). The verify driver holds
 D during the A1/A2 chains.
 
-**B-string finishers are strikes (anomaly, flagged).** The throw
-depictions in the B-strings (B1 hits 2–4 kaitennage/tenchinage, B2 hit 4
-koshinage, B3 hits 3–4 osoto/iriminage) resolve as finisher strikes — the
-engine's finisher path (`startAttack`) is strike-based for every fighter
-(no per-frame kind exists). A throw that deals strike damage with no grab
-is exactly the fake the task forbids for combo hits, so it is flagged
-here explicitly rather than presented as a grab. A3/A4 throw frames are
-unplayed single-move frames (A3's animation is entirely unplayed, as with
-Akira's A3; A4 frame 0 is the sweep), same as the proof runs.
+**B-string finisher throws are REAL grabs (v0.7.6 engine fix).** The
+anomaly flagged here in v0.7.5 is fixed: the finisher path
+(`startAttack`) now carries a per-frame `kinds` array parallel to
+`damage` ("" = strike, "throw" = grab), passed through by `buildAnims`
+from the atlas, plus an optional per-frame `hitstun` array. A throw
+frame resolves through the honest grab path (`tryThrowHit` semantics:
+85px reach + 10, 8f tech window, hard knockdown, no damage on whiff) —
+never as strike damage. Yuki's B-strings are the only finishers with
+kinds entries: B1 hits 2–4 (kaitennage/tenchinage), B2 hit 4 (koshinage),
+B3 hits 3–4 (osoto gari/iriminage), B4 hit 3 (seoi nage — the v0.7.5
+flag missed this one). Every other fighter's finishers have no kinds
+entry and resolve as strikes, exactly as before. No bible changed.
+
+A throw frame works like this: the grab is attempted on EVERY tick
+while the frame is displayed (same per-active-frame attempts as a chain
+throw), so it connects the moment the foe's hitstun expires inside the
+frame; a success or a tech spends the frame, a whiff retries next tick
+and deals nothing. The frame also steps the attacker toward the foe,
+delivering them to the 85px grab-range edge by the frame's final tick —
+at least dash speed (430 px/s), faster when the gap needs it, never
+faster than 1.5× dash, never past the edge or through the foe. A flat
+dash speed is 1.3px short on B2's throw frame (two 45px finisher-strike
+pushes put the foe at 168px; 73px to close in a 160ms frame; dash speed
+covers 71.7px). A far foe is never magnet-dashed into range — a whiff
+stays a whiff. B2's hit-3 strike hitstun is tuned 20f → 10f in the
+atlas so the hitstun ends inside the hit-4 throw frame (the same
+pattern as the A-string throws: the prior hit's stun must expire inside
+the throw's window). Verified in `verify_yuki.py` §E (expected HP
+computed from the atlas, not hardcoded): B1 7 HP (throw 6×1.15), B2 40
+HP (strikes 14+12, throw 14), B3 35 HP (strike 14, throw 21), B4 43 HP
+(strikes 8+14, throw 21) — the foe goes down on the first throw frame
+of each string; B2 tech (press inside the 8f window: strikes-only 26
+HP, no knockdown, tech push-apart seen); B1 whiff (out of range: 0 HP,
+no knockdown).
+
+Known interaction (not a bug): the finisher's opening frame is a real
+gap. B1/B2/B3 open with a 0-damage frame (~9 ticks) while the defender
+has recovered from the jab's hitstun — a defender mashing throw there
+throws the attacker and cancels the finisher (the finisher move is only
+strike-wins after moveF 8). B4 opens with a damaging strike, so it has
+no such gap. A3/A4 throw frames are unplayed single-move frames (A3's
+animation is entirely unplayed, as with Akira's A3; A4 frame 0 is the
+sweep), same as the proof runs.
 
 **Ukenagashi parry (S2) — the fourth parry in the game.** Same resolution
 as Mei-Lin's Chi Sao parry (§1.3), Renji's Ukenagashi (§1.4) and Akira's
