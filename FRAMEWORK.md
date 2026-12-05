@@ -1246,7 +1246,7 @@ fighting-game-spritesheet/
   B4 hit 2 reuses 01-1-1 (irimi step-in); the drawn 02-3-4 and 02-4-2
   cells exist but are unreferenced. Load bar now counts **34 assets**
   (30 sheets + 4 stages). Verified headless (see §7):
-  `verify_yuki.py` — **52 passed, 0 failed, 0 console/page errors**
+  `verify_yuki.py` — **55 passed, 0 failed, 0 console/page errors**
   (load bar 34/34, 6 real sprites, every bible move A1–A4/B1–B4/S1–S4
   run and asserted, S1/S3 grabs, S2 parry catch, S4 anti-air vs a
   jumping opponent, A1/A2 chain throws with D held, fight to KO as
