@@ -24,8 +24,8 @@ Notes on driving the game headlessly (learned while writing this):
 Checks:
   A. frame-data tables (jab advantage, sweep -10 or worse, DP -20 or
      worse, throw tech window, chip rules) — via window.FG_* hooks.
-  B. menu / roster — all 42 fighters listed by faction, 5 real sprites,
-     37 "SPRITE COMING" stand-ins, mode select, stage select.
+  B. menu / roster — all 42 fighters listed by faction, 6 real sprites,
+     36 "SPRITE COMING" stand-ins, mode select, stage select.
   C. buffer — press during blockstun fires on the first valid frame.
   D. wake-up — meaty beats mash; delayed wake-up breaks meaty timing;
      safe jump blocks the DP.
@@ -436,24 +436,25 @@ def section_menu(pg):
     })""")
     check("42 fighter cards on select screen", menu["cards"] == 42, menu["cards"])
     check("6 faction blocks", menu["factions"] == 6, menu["factions"])
-    check("exactly 5 REAL SPRITES (Ember, Kage, Mei-Lin, Renji, Akira — v0.7.4)", menu["real"] == 5, menu["real"])
-    check("37 SPRITE COMING stand-ins", menu["coming"] == 37, menu["coming"])
+    check("exactly 6 REAL SPRITES (Ember, Kage, Mei-Lin, Renji, Akira, Yuki — v0.7.5)", menu["real"] == 6, menu["real"])
+    check("36 SPRITE COMING stand-ins", menu["coming"] == 36, menu["coming"])
     check("'temporary stand-in' note is shown in-game", menu["note"])
     shot(pg, "b1-select-all-42")
-    # Pick Yuki (11th card overall — faction 1, 4th card) -> CHOOSE STAGE -> FIGHT.
-    # (v0.7.3 picked Akira here; he is a real fighter since v0.7.4.
+    # Pick Daichi (12th card overall — faction 1, 5th card) -> CHOOSE STAGE -> FIGHT.
+    # (v0.7.4 picked Yuki here; she is a real fighter since v0.7.5.
+    # v0.7.3 picked Akira; he is real since v0.7.4.
     # v0.7.2 picked Renji; he is real since v0.7.3.)
-    pg.click(".fcard >> nth=10")
+    pg.click(".fcard >> nth=11")
     pg.wait_for_timeout(200)
     pg.click("text=CHOOSE STAGE")
     pg.wait_for_timeout(400)
     st = pg.evaluate("() => ({ kind: window.__FG.kind, tag: document.querySelector('.tag') && document.querySelector('.tag').textContent })")
-    check("stage select shows Yuki as the fighter", st["kind"] == "menu" and "YUKI" in (st["tag"] or "").upper(), st["tag"])
+    check("stage select shows Daichi as the fighter", st["kind"] == "menu" and "DAICHI" in (st["tag"] or "").upper(), st["tag"])
     pg.click("text=/FIGHT ON/")
     wait_phase(pg, "fight", timeout=10000)
     pg.wait_for_timeout(300)
     st = pg.evaluate("() => ({ kind: window.__FG.kind, p1: window.__FG.p1.def.key, p2: window.__FG.p2.def.key, sprite: window.__FG.p1.def.sprite })")
-    check("stand-in fight starts (Yuki vs someone)", st["kind"] == "fight" and st["p1"] == "yuki", st)
+    check("stand-in fight starts (Daichi vs someone)", st["kind"] == "fight" and st["p1"] == "daichi", st)
     check("stand-in p1 is flagged standin", st["sprite"] == "standin", st["sprite"])
     shot(pg, "b2-standin-fight")
 
@@ -939,12 +940,12 @@ def section_endgame(pg):
             check("ladder runs to a CHAMPION screen after 5 wins", "CHAMPION OF THE CITY" in txt)
             shot(pg, "j4-champion")
 
-    # Stand-in fight runs to KO for real (Yuki vs a frozen CPU).
+    # Stand-in fight runs to KO for real (Daichi vs a frozen CPU).
     pg.goto(BASE)
     pg.wait_for_timeout(700)
     pg.click(".mode-pick >> nth=1")  # VS CPU
     pg.wait_for_timeout(300)
-    pg.click(".fcard >> nth=10")  # Yuki (v0.7.3 used Akira; he is real since v0.7.4)
+    pg.click(".fcard >> nth=11")  # Daichi (v0.7.4 used Yuki; she is real since v0.7.5)
     pg.wait_for_timeout(200)
     pg.click("text=CHOOSE STAGE")
     pg.wait_for_timeout(300)

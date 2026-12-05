@@ -15,7 +15,8 @@ Triad, Kurogane-kai, Night Dogs, Soryu Corporation, Baekdu Group, and the
 Special Combat Unit. Ember (red-fire brawler), Kage (masked ninja),
 Mei-Lin (Wing Chun, butterfly knives), Renji (Kendo/Iaido, laser
 sword) and Akira (Karate, bare fists and MMA gloves) use their real
-sprite sheets; the other 37 are temporary canvas-drawn stand-ins
+sprite sheets; Yuki (Aikido/Judo, tonfa, white kimono over dark hakama)
+uses her real sprite sheet; the other 36 are temporary canvas-drawn stand-ins
 (the select screen says "SPRITE COMING") — real art comes one fighter at a
 time. Flat ground, no platforms, no stocks, no launch-KO. Best of 3 rounds,
 99-second timer. Browser only from v0.7 — no APK.
@@ -151,9 +152,16 @@ Specials and the finisher are unchanged: one press = one special.
   hard KD, Tsukiage DP 6f AA invuln 1–12f. Specials: Tsukiage Cannon,
   Soto Uke Parry, Kumite Grab, Gyaku Zuki Cannon. No projectile — his
   →+L is the advancing rush, not a blast.
+- **Yuki** — Aikido / Judo, tonfa in each hand, white kimono over dark
+  hakama, calm. 68 frames, 20 animations. Grappler with 6f jab class,
+  tonfa strikes 6–8f +2/−2, de-ashi-barai sweep 10f −12 hard KD,
+  overhead (gyakute-mochi thrust) 20f reactable, command grabs 5f /
+  85px / 14 dmg / hard KD. Specials: Kotegaeshi Grab, Ukenagashi Parry,
+  Shihonage Grab, Koshinage (DP). No projectile — her →+L is the
+  advancing irimi step into kotegaeshi, not a blast.
 
-All five real fighters use their real drawn frames from the clean-grid sheets in
-`assets/ember/`, `assets/kage/`, `assets/meilin/`, `assets/renji/` and `assets/akira/` — no poses were invented for the game.
+All six real fighters use their real drawn frames from the clean-grid sheets in
+`assets/ember/`, `assets/kage/`, `assets/meilin/`, `assets/renji/`, `assets/akira/` and `assets/yuki/` — no poses were invented for the game.
 **Walk is a variation of the idle stance (v0.3):** walk frame 1 IS the idle
 cell, frames 2–4 are small idle-stance steps, guard up, loops back to idle.
 Dash still uses the dash frames as a quick burst. Idle is the ready stance
@@ -218,15 +226,15 @@ combo timing unchanged.
 - `assets/ember-atlas.js`, `assets/kage-atlas.js`, `assets/meilin-atlas.js`, `assets/renji-atlas.js`, `assets/akira-atlas.js` — frame/animation data
 - `assets/stages/` — 4 stage backgrounds
 
-## Known limits (v0.7.4)
+## Known limits (v0.7.5)
 
 - No super meter (so no metered invincible reversal), no 2-player local versus.
-- The other 37 fighters are temporary canvas-drawn stand-ins — real sprite
+- The other 36 fighters are temporary canvas-drawn stand-ins — real sprite
   sheets get drawn one fighter at a time (Mei-Lin was the first, v0.7.2;
-  Renji the second, v0.7.3; Akira the third, v0.7.4).
+  Renji the second, v0.7.3; Akira the third, v0.7.4; Yuki the fourth, v0.7.5).
   Stand-ins have no special-combo finisher and no drawn throw frame yet
   (see MECHAINCS.md §10).
 - The CPU is a fair sparring partner, not a combo master — it walks in,
   attacks, blocks and dashes, and whiffs decisions on Easy.
-- Sprite sheets are full-resolution 512px cells (~36 MB of PNGs) for the
-  five real fighters.
+- Sprite sheets are full-resolution 512px cells (~49 MB of PNGs) for the
+  six real fighters.

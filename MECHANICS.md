@@ -244,7 +244,97 @@ advantage (gold spark + beep). Never vs lows, never vs throws, never
 vs projectiles. Whiffed parry: 24f recovery, fully punishable. Kind
 'parry', resolved in `tryMeleeHit` (see §1.3).
 
-### 1.6 Stand-in fighters (the other 37)
+### 1.6 Yuki — grappler, Aikido / Judo (HP 115, walk 145 px/s, damage ×1.15)
+
+Fourth real fighter after Akira (v0.7.5). Bible:
+`characters/yuki-tanaka.md`. Calm, throws everything: white kimono over
+dark hakama, one tonfa in each hand, hanmi always. Jab class 6f; tonfa
+strikes 6–8f startup, +2 hit / −2 block; de-ashi-barai sweep 10f, −12,
+hard knockdown; overhead (gyakute-mochi thrust) 20f, reactable; command
+grabs 5f startup, 85px range, 14 damage, hard knockdown, tech window 8f.
+**No projectile anywhere** — her →+L is an advancing irimi step into
+kotegaeshi (12f startup, 4f active, 20f recovery, −8 block, soft KD —
+the grappler/brawler rule, §1.3). No air dash; no cross-up air kick.
+
+| Move | Input | Startup | Active | Recovery | Hitstun | Blockstun | Dmg | Height | Reach | Adv hit | Adv block | Notes |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Jab 1 | J | 6 | 2 | 9 | 12 | 8 | 4 | mid | 100 | +2 | −2 | chain hit 1 (A1 Irimi, irimi step-in) |
+| Jab 2 | J | 6 | 2 | 10 | 13 | 9 | 5 | mid | 100 | +2 | −2 | chain hit 2 (atemi palm strike) |
+| Jab 3 | J | 7 | 2 | 10 | 13 | 9 | 6 | mid | 100 | +2 | −2 | chain hit 3 (kotegaeshi wrist turn) |
+| Jab 4 | J | 5 | 3 | 20 | — | — | 14 | throw | 85 | KD | — | chain hit 4 (iriminage): **REAL kind-'throw' grab** — hold D between hits to stay in range (see below) |
+| Jab 5 | J | 7 | 3 | 12 | 14 | 10 | 8 | mid | 100 | 0 | −4 | chain hit 5 (unreachable in the 4-hit string; defined for completeness) |
+| Kick 1 | K | 7 | 3 | 12 | 16 | 12 | 5 | mid | 115 | +2 | −2 | chain hit 1 (A2 Kotegaeshi, honte-mochi block) |
+| Kick 2 | K | 8 | 3 | 13 | 17 | 13 | 6 | mid | 115 | +2 | −2 | chain hit 2 (gyakute-mochi thrust) |
+| Kick 3 | K | 8 | 3 | 14 | 18 | 14 | 7 | mid | 115 | +2 | −2 | chain hit 3 (kotegaeshi wrist turn) |
+| Kick 4 | K | 5 | 3 | 20 | — | — | 14 | throw | 85 | KD | — | chain hit 4 (shihonage): **REAL kind-'throw' grab** — hold D between hits to stay in range (see below) |
+| Kick 5 | K | 10 | 4 | 16 | 20 | 13 | 10 | mid | 115 | +1 | −6 | chain hit 5 (unreachable in the 4-hit string; defined for completeness) |
+| Crouch HP | ↓+J | 9 | 4 | 14 | 23 | 13 | 9 | mid | 110 | +6 | −4 | anti-air (Koshinage dip frame 03-4-1) |
+| Sweep | ↓+K | 10 | 3 | 22 | — | 12 | 9 | low | 115 | KD | −12 | hard knockdown (A4 frame 1, de-ashi-barai) |
+| Overhead | →+J | 20 | 3 | 15 | 19 | 13 | 9 | high | 105 | +2 | −4 | reactable (20f), gyakute-mochi thrust (A2 frame 2) |
+| Step kick | →+K | 9 | 3 | 12 | 16 | 10 | 8 | mid | 125 | +2 | −4 | advancing mid, irimi step-in (A1 frame 1) |
+| Koshinage (DP) | L | 6 | 3 | 29 | 28 | 11 | 12 | high | 120 | KD | −20 | S4 as the DP **STRIKE**, AA invuln 1–10f vs AIRBORNE ONLY, soft KD, chip. Feet stay planted |
+| Ukenagashi parry | ←+L | 8 | 12 | 24 | — | — | 0 | mid | 0 | — | — | S2, **kind 'parry'** — see below |
+| Shihonage grab | ↓+L | 5 | 3 | 24 | — | — | 14 | throw | 85 | KD | — | S3, command grab, hard KD, tech window applies |
+| Irimi Kotegaeshi (light) | →+L | 12 | 4 | 20 | 23 | 15 | 12 | mid | 130 | 0 | −8 | advancing irimi step into kotegaeshi, RUSH strike, NOT a projectile, chip, soft KD |
+| Kotegaeshi grab (heavy) | ↓→+L | 5 | 3 | 24 | — | — | 14 | throw | 85 | KD | — | S1, command grab, hard KD, tech window applies |
+| Air jab | air J | 5 | 6 | — | 14 | 10 | 5 | high | 105 | — | — | air-to-air capable |
+| Air kick (jump-in) | air K | 7 | until landing | — | 18 | 14 | 9 | high | 115 | — | — | deep = more advantage, capped +8 block / +10 hit |
+| Throw | J+K / T / THR | 5 | 3 | 20 | — | — | 12 | throw | 80 | KD | — | hard KD, tech window 8f |
+
+**Slot mapping (her bible's S1–S4 onto the four special slots):**
+uppercut slot (L) → S4 Koshinage as the DP **strike**; cyclone slot (←+L)
+→ S2 Ukenagashi parry; slam slot (↓+L) → S3 Shihonage as a COMMAND GRAB
+(kind 'throw'); blastLight (→+L) → advancing irimi step into kotegaeshi
+as a RUSH strike (kind 'special', rush: true); blastHeavy (↓→+L) → S1
+Kotegaeshi as a COMMAND GRAB (kind 'throw'). **S1/S3 decision:** the
+bible's S1 is the Kotegaeshi command grab and S3 is the Shihonage command
+grab, and the task requires →+L to be the advancing rush AND both grabs
+testable — but there are only five special inputs (L, ←+L, ↓+L, →+L,
+↓→+L). The blast pair is therefore SPLIT (light = rush, heavy = grab),
+unlike Renji/Akira where the blast slots take one two-form special. Both
+blast slots use the special_1 (S1 Kotegaeshi) animation. The atlas has
+all four S1–S4 animations either way.
+
+**S4 DP translation — a strike, not a grab.** The bible itself says "The
+DP role is a game translation of a real throw": the DP slot is a strike
+in this engine, and `tryThrowHit` rejects airborne defenders outright, so
+a kind-'throw' S4 could never hit a jumping opponent and would fail its
+own anti-air job. S4 is therefore wired as the DP-slot strike (6f startup,
+3f active, 29f recovery, 12 damage, high, 120 reach, chip, soft KD, AA
+invuln 1–10f vs AIRBORNE ONLY, −20 on block). It is reported plainly as
+the bible's DP translation, not as a grab.
+
+**A-string throws are REAL grabs.** A1 hit 4 (iriminage) and A2 hit 4
+(shihonage) are wired as kind-'throw' chain hits (jab4/kick4: 5f startup,
+3f active, 20f recovery, 14 damage, 85px reach, hard KD, unblockable) and
+resolve through the engine's existing `tryThrowHit` (tech window 8f) —
+no strike-damage fake. Two honest conditions the player must meet: (1)
+the foe's hitstun from hit 3 must expire before the throw's active frames
+(jab3 hitstun 13f ≤ 17f; kick3 hitstun 18f ≤ 22f), and (2) knockback pushes
+the foe out of 85px grab range, so the player must walk forward between
+hits (hold D, as with Ember's 5th-jab precedent). The verify driver holds
+D during the A1/A2 chains.
+
+**B-string finishers are strikes (anomaly, flagged).** The throw
+depictions in the B-strings (B1 hits 2–4 kaitennage/tenchinage, B2 hit 4
+koshinage, B3 hits 3–4 osoto/iriminage) resolve as finisher strikes — the
+engine's finisher path (`startAttack`) is strike-based for every fighter
+(no per-frame kind exists). A throw that deals strike damage with no grab
+is exactly the fake the task forbids for combo hits, so it is flagged
+here explicitly rather than presented as a grab. A3/A4 throw frames are
+unplayed single-move frames (A3's animation is entirely unplayed, as with
+Akira's A3; A4 frame 0 is the sweep), same as the proof runs.
+
+**Ukenagashi parry (S2) — the fourth parry in the game.** Same resolution
+as Mei-Lin's Chi Sao parry (§1.3), Renji's Ukenagashi (§1.4) and Akira's
+Soto Uke (§1.5): while Yuki is inside the parry move's 12f active window,
+a high/mid melee strike that WOULD have connected is caught — the
+attacker is stunned 30f (no damage, no combo, chain reset), Yuki cancels
+to neutral with advantage (gold spark + beep). Never vs lows, never vs
+throws, never vs projectiles. Whiffed parry: 24f recovery, fully
+punishable. Kind 'parry', resolved in `tryMeleeHit` (see §1.3).
+
+### 1.7 Stand-in fighters (the other 36)
 
 Same move structure, numbers generated from their archetype
 (`buildArchetypeMoves()` in `main.js`, archetype table in §9):
@@ -478,26 +568,27 @@ No new sprite poses were drawn for v0.7. New moves reuse the closest
 existing frame; where no fitting frame exists, the move uses the closest
 frame and is flagged here as needing a drawn frame later.
 
-| Move | Ember frame | Kage frame | Mei-Lin frame (v0.7.2) | Renji frame (v0.7.3) | Akira frame (v0.7.4) | Note |
-|---|---|---|---|---|---|---|
-| Crouch HP / 6P (↓+J) | 03 R1C1 (uppercut crouch) | 01 R1C1 (quick slash) | 03 R4C1 (Lau Cham dip frame) | 03 R3C1 (Kiriage dip frame) | 03 R4C1 (Tsukiage dip frame) | closest crouch-attack frames |
-| Sweep (↓+K) | 01 R3C4 (the sweep frame) | 01 R3C4 | 01 R3C3 (the low stamp kick) | 01 R3C3 (the ashi-barai sweep) | 01 R4C1 (the ashi-barai sweep) | the sweep IS this frame |
-| Overhead (→+J) | 01 R1C3 (committed punch) | 01 R1C3 | 01 R1C3 (Cham chop) | 01 R2C1 (men cut) | 01 R1C4 (mawashi zuki finisher) | punch frame |
-| Step kick/slash (→+K) | 01 R4C4 (step-kick frame) | 01 R4C4 | 01 R4C4 (Biu double press) | 01 R4C3 (morote-tsuki thrust) | 01 R2C3 (mae geri body) | the step frame |
-| Air jab (air J) | 04 R3C2 (air tuck) | 04 R3C2 | 04 R3C2 (jump apex) | 04 R3C2 (jump apex kesagiri) | 04 R3C2 (jump apex mae geri) | tucked air frame |
-| Air kick (air K) | 04 R3C3 (air frame) | 04 R3C3 | 04 R3C3 (diagonal Pik cut) | 04 R3C3 (air frame) | 04 R3C3 (air frame) | extended air frame |
-| Throw (J+K / T) | 01 R1C1 (jab frame) | 01 R1C1 | 01 R1C1 (chain-punch grab pose) | 01 R1C1 (Shohatto draw pose) | 01 R1C1 (Sanbon Zuki grab pose) | **FLAGGED — needs a drawn throw/grab frame later** |
-| Finisher (Ember/Kage) | special-combo sheets (existing) | special-combo sheets | — | — | — | full animations, unchanged |
-| Finisher (Mei-Lin) | — | — | special_combo_N_meilin_* (Flow/Exchange/Cross/Turn) | — | — | full animations, v0.7.2 |
-| Finisher (Renji) | — | — | — | special_combo_N_renji_* (Nukiuchi/Sanpogiri/Morote-tsuki/Ukenagashi) | — | full animations, v0.7.3 |
-| Finisher (Akira) | — | — | — | — | special_combo_N_akira_* (Oi Zuki Rush/Empi Exchange/Ren Geri/Kokutsu Turn) | full animations, v0.7.4 |
-| Finisher (stand-ins) | — | — | — | — | **No special-combo finisher yet** — L while the foe reels plays their cyclone special; the full finisher comes with their drawn sheets |
+| Move | Ember frame | Kage frame | Mei-Lin frame (v0.7.2) | Renji frame (v0.7.3) | Akira frame (v0.7.4) | Yuki frame (v0.7.5) | Note |
+|---|---|---|---|---|---|---|---|
+| Crouch HP / 6P (↓+J) | 03 R1C1 (uppercut crouch) | 01 R1C1 (quick slash) | 03 R4C1 (Lau Cham dip frame) | 03 R3C1 (Kiriage dip frame) | 03 R4C1 (Tsukiage dip frame) | 03 R4C1 (Koshinage dip frame) | closest crouch-attack frames |
+| Sweep (↓+K) | 01 R3C4 (the sweep frame) | 01 R3C4 | 01 R3C3 (the low stamp kick) | 01 R3C3 (the ashi-barai sweep) | 01 R4C1 (the ashi-barai sweep) | 01 R4C1 (the de-ashi-barai sweep) | the sweep IS this frame |
+| Overhead (→+J) | 01 R1C3 (committed punch) | 01 R1C3 | 01 R1C3 (Cham chop) | 01 R2C1 (men cut) | 01 R1C4 (mawashi zuki finisher) | 01 R2C2 (gyakute-mochi thrust) | punch frame |
+| Step kick/slash (→+K) | 01 R4C4 (step-kick frame) | 01 R4C4 | 01 R4C4 (Biu double press) | 01 R4C3 (morote-tsuki thrust) | 01 R2C3 (mae geri body) | 01 R1C1 (irimi step-in) | the step frame |
+| Air jab (air J) | 04 R3C2 (air tuck) | 04 R3C2 | 04 R3C2 (jump apex) | 04 R3C2 (jump apex kesagiri) | 04 R3C2 (jump apex mae geri) | 04 R3C2 (jump apex gyakute thrust) | tucked air frame |
+| Air kick (air K) | 04 R3C3 (air frame) | 04 R3C3 | 04 R3C3 (diagonal Pik cut) | 04 R3C3 (air frame) | 04 R3C3 (air frame) | 04 R3C3 (air frame) | extended air frame |
+| Throw (J+K / T) | 01 R1C1 (jab frame) | 01 R1C1 | 01 R1C1 (chain-punch grab pose) | 01 R1C1 (Shohatto draw pose) | 01 R1C1 (Sanbon Zuki grab pose) | 03 R1C1 (Kotegaeshi open-hands reach) | **FLAGGED — needs a drawn throw/grab frame later** (Yuki's is the S1 reach, the closest real grab pose) |
+| Finisher (Ember/Kage) | special-combo sheets (existing) | special-combo sheets | — | — | — | — | full animations, unchanged |
+| Finisher (Mei-Lin) | — | — | special_combo_N_meilin_* (Flow/Exchange/Cross/Turn) | — | — | — | full animations, v0.7.2 |
+| Finisher (Renji) | — | — | — | special_combo_N_renji_* (Nukiuchi/Sanpogiri/Morote-tsuki/Ukenagashi) | — | — | full animations, v0.7.3 |
+| Finisher (Akira) | — | — | — | — | special_combo_N_akira_* (Oi Zuki Rush/Empi Exchange/Ren Geri/Kokutsu Turn) | — | full animations, v0.7.4 |
+| Finisher (Yuki) | — | — | — | — | — | special_combo_N_yuki_* (Tenkan Flow/Shihonage/Tokushu Hook/Hanmi Turn) | full animations, v0.7.5 — throw depictions resolve as strikes (see §1.6) |
+| Finisher (stand-ins) | — | — | — | — | **No special-combo finisher yet** — L while the foe reels plays their cyclone special; the full finisher comes with their drawn sheets | **No special-combo finisher yet** — L while the foe reels plays their cyclone special; the full finisher comes with their drawn sheets |
 
 ---
 
-## 11. Stand-in fighters (the other 37)
+## 11. Stand-in fighters (the other 36)
 
-Ember, Kage, Mei-Lin, Renji and Akira use their real sprite sheets. The other 37 are TEMPORARY
+Ember, Kage, Mei-Lin, Renji, Akira and Yuki use their real sprite sheets. The other 36 are TEMPORARY
 canvas-drawn stand-ins matched to their ROSTER.md style / weapon / colours /
 silhouette (laser sword glows, bat with wire, butterfly knives, tonfa, war
 fans, and so on). The select screen says "SPRITE COMING" on every stand-in

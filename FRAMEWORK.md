@@ -870,6 +870,7 @@ fighting-game/
     verify_meilin.py    headless Playwright checks (v0.7.2: Mei-Lin real — load bar 19, every bible move, parry, KO)
     verify_renji.py     headless Playwright checks (v0.7.3: Renji real — load bar 24, every bible move, parry, KO)
     verify_akira.py     headless Playwright checks (v0.7.4: Akira real — load bar 29, every bible move, parry, KO)
+    verify_yuki.py      headless Playwright checks (v0.7.5: Yuki real — load bar 34, every bible move, parry, grabs, KO)
     magenta_check.py    composite frames onto magenta to check the FILL RULE
     *.png               screenshots from verification runs
 
@@ -1190,6 +1191,68 @@ fighting-game-spritesheet/
   now pulls p2 to distance 70. No game code changed for either fix;
   the DP and the grab both hit correctly once the driver gave them a
   real chance.
+
+- **v0.7.5 (Dec 5):** YUKI JOINS AS A REAL FIGHTER — the fourth real
+  fighter after Mei-Lin, Renji and Akira, following their proof runs
+  exactly. Her 5 sheets (`assets/yuki/`, 68 frames, 20 animations,
+  idle robust height 346px vs Ember 368 / Kage 358 / Mei-Lin 334 /
+  Renji 354 / Akira 351) were drawn from her bible
+  (`characters/yuki-tanaka.md`) and clean-gridded with the proven
+  pipeline (`fighting-game-spritesheet/yuki/build_yuki.py`). Two new
+  pipeline notes landed with her: **BAND_PAD 120px** (her source rows
+  are spaced ~80px apart and sheet 03's R3C2 raised tonfa pokes ~74px
+  above its row band) and **vertical split cuts at the FIRST row ≤ thr**
+  (top-down), because sheet 03's R3C2 raised tonfa genuinely touches
+  R2C2's feet and bridges the row boundary as a thin vertical bar — the
+  last-dark-row cut would sever it mid-shaft. `is_fx` returns False
+  everywhere for her: her white kimono is as bright as the parry
+  shimmer, so any brightness threshold that excludes the shimmer also
+  excludes the kimono. Two manual clean-grid fixes (re-apply after any
+  rebuild — the builder does not do them): the stray tonfa bar below
+  03-2-2's feet and the floating shoe above 02-2-1's tonfa, both
+  attached fragments F2 cannot remove. **Engine (YUKI_MOVES,
+  MECHAINCS.md §1.6):** grappler, HP 115, walk 145, dmg ×1.15, 6f jab
+  class, tonfa strikes 6–8f +2 hit / −2 block, de-ashi-barai sweep 10f
+  −12 hard KD, overhead (gyakute-mochi thrust) 20f reactable, command
+  grabs 5f / 85px / 14 dmg / hard KD, NO projectile anywhere. Her four
+  special slots map onto her bible's S1–S4 — but the blast pair is
+  SPLIT (light = advancing irimi step into kotegaeshi rush strike,
+  heavy = S1 Kotegaeshi command grab), because the task requires →+L
+  to be the rush AND both grabs testable with only five special inputs;
+  recorded in MECHAINCS.md §1.6. **S4 DP translation:** the bible
+  itself calls the DP role a game translation of a real throw — the DP
+  slot is a strike in this engine and `tryThrowHit` cannot hit airborne
+  foes, so S4 Koshinage is wired as the DP strike (AA invuln 1–10f vs
+  AIRBORNE ONLY, −20 block), reported plainly as the translation, not
+  as a grab. **A-string throws are REAL grabs:** A1 hit 4 (iriminage)
+  and A2 hit 4 (shihonage) are kind-'throw' chain hits resolving through
+  the engine's existing `tryThrowHit` (the player must hold D between
+  hits — knockback pushes the foe out of 85px grab range). **B-string
+  finisher throws are strikes (anomaly, flagged in §1.6):** the engine's
+  finisher path is strike-based for every fighter, so the throw
+  depictions in B1–B4 resolve as finisher strikes — flagged explicitly,
+  not presented as grabs. Known deviations (recorded in the atlas
+  `known_flaws`): sheet 01's 01-2-4 shihonage finisher shows an empty
+  fist on the overhead arm (tonfa not visible); 01-4-4 furi-uchi's
+  ~180° weapon flip does not read (both tonfa sit along the forearms —
+  the bible's no-body-rotation ban is respected); sheet 02's 02-3-1
+  tokushu tonfa is drawn curved like a hook, not straight; 02-3-2's
+  handle hook does not read clearly; 02-1-4/02-2-1 and 02-4-1 are
+  front-on, not side-on hanmi; sheet 03's kimono has dark navy trim
+  the other sheets lack; 03-4-2's hip load reads as a wide-stance lean;
+  sheet 04's stand block and hurt frames are front-on and the landing
+  is a standing recovery, not a crouch. Two honest reuses (same
+  technique, weapon in hand): B3 hit 4 reuses 01-1-4 (iriminage) and
+  B4 hit 2 reuses 01-1-1 (irimi step-in); the drawn 02-3-4 and 02-4-2
+  cells exist but are unreferenced. Load bar now counts **34 assets**
+  (30 sheets + 4 stages). Verified headless (see §7):
+  `verify_yuki.py` — **52 passed, 0 failed, 0 console/page errors**
+  (load bar 34/34, 6 real sprites, every bible move A1–A4/B1–B4/S1–S4
+  run and asserted, S1/S3 grabs, S2 parry catch, S4 anti-air vs a
+  jumping opponent, A1/A2 chain throws with D held, fight to KO as
+  Yuki, magenta + ground checks). The v0.7 regression suite was re-run
+  with its stale expectations updated (6 real / 36 coming; the
+  stand-in fight now uses Daichi) and passes 96/96.
 
 ---
 
