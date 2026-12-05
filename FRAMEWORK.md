@@ -1637,7 +1637,7 @@ fighting-game-spritesheet/
   stand-in-pick expectations were updated, and the v0.7 suite's
   stand-in fight pick moved Min-jun → Hana "Viper" Lee (faction 2
   2nd card, nth=15; Min-jun is real since v0.7.12). Pushed live to
-  GitHub Pages (commit PUSH_COMMIT_TBD; index.html, main.js, his
+  GitHub Pages (commit 437df4d; index.html, main.js, his
   atlas and all 5 sheets return 200).
 
 ---
