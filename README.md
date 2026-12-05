@@ -1,4 +1,4 @@
-# FIGHTING UNIVERSE — 2D Fighting Game v0.7
+# FIGHTING UNIVERSE — 2D Fighting Game v0.7.2
 
 > **Play it:** https://seabears25.github.io/fighting-universe/ — browser only, keyboard / touch / Xbox controller.
 >
@@ -12,8 +12,9 @@
 A traditional 2D fighting game in an eastern urban world (Hong Kong /
 Tokyo / Seoul neon city): **42 fighters in 6 factions** — Crimson Lotus
 Triad, Kurogane-kai, Night Dogs, Soryu Corporation, Baekdu Group, and the
-Special Combat Unit. Ember (red-fire brawler) and Kage (masked ninja) use
-their real sprite sheets; the other 40 are temporary canvas-drawn stand-ins
+Special Combat Unit. Ember (red-fire brawler), Kage (masked ninja) and
+Mei-Lin (Wing Chun, butterfly knives) use their real sprite sheets; the
+other 39 are temporary canvas-drawn stand-ins
 (the select screen says "SPRITE COMING") — real art comes one fighter at a
 time. Flat ground, no platforms, no stocks, no launch-KO. Best of 3 rounds,
 99-second timer. Browser only from v0.7 — no APK.
@@ -203,12 +204,13 @@ combo timing unchanged.
 - `assets/ember-atlas.js`, `assets/kage-atlas.js` — frame/animation data
 - `assets/stages/` — 4 stage backgrounds
 
-## Known limits (v0.7)
+## Known limits (v0.7.2)
 
 - No super meter (so no metered invincible reversal), no 2-player local versus.
-- The other 40 fighters are temporary canvas-drawn stand-ins — real sprite
-  sheets get drawn one fighter at a time. Stand-ins have no special-combo
-  finisher and no drawn throw frame yet (see MECHAINCS.md §10).
+- The other 39 fighters are temporary canvas-drawn stand-ins — real sprite
+  sheets get drawn one fighter at a time (Mei-Lin was the first, v0.7.2).
+  Stand-ins have no special-combo finisher and no drawn throw frame yet
+  (see MECHAINCS.md §10).
 - The CPU is a fair sparring partner, not a combo master — it walks in,
   attacks, blocks and dashes, and whiffs decisions on Easy.
 - Sprite sheets are full-resolution 512px cells (~20 MB of PNGs) for the

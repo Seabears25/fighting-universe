@@ -34,7 +34,7 @@ Combat Unit, and the corps hiring gangs against each other).
 16. **Hana "Viper" Lee** — Hapkido, knives, crop top and cargo pants, joint locks, snake tattoo on the arm. Mix-up.
 17. **Tae "Bull" Kim** — Ssireum / boxing, weighted gloves, bomber jacket, thick neck, buzz cut. Grappler.
 18. **Soo-ah "Mute" Choi** — Jeet Kune Do, nunchaku, hoodie up, quiet, fast hands. Rushdown.
-19. **Jae "Ghost" Shin** — Muay Thai, elbows and knees, bare chest, sak yant-style tattoos, shorts. Brawler.
+19. **Jae "Shadow" Shin** — Muay Thai, elbows and knees, bare chest, sak yant-style tattoos, shorts. Brawler.
 20. **Eun "Spider" Jung** — Silat, kerambit knives, dark streetwear, hood, low crouching stance. Assassin.
 21. **Dong-hyuk "Preacher" Bae** — Street boxing, bat wrapped in barbed wire, long coat, prayer beads, calm voice. Brawler.
 

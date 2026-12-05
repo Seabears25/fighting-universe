@@ -286,9 +286,22 @@ CROSSUP_JS = """async () => {
   // p1 is PINNED at x=420: holding away would otherwise walk him right
   // at 165 px/s, faster than p2's jump can cross, so the kick would hit
   // from the old side (and be blocked) instead of crossing up.
-  p1.x=420; p2.x=380; p1.hp=100; p2.hp=100;
+  // The pin runs on requestAnimationFrame, NOT a 10ms setInterval: in
+  // headless the interval throttles and p1 walks past p2 before the kick
+  // connects, so holding right becomes the CORRECT block and the test
+  // flakes (v0.7.2 — two false failures on the regression re-run). rAF
+  // fires once per game frame, in the same cadence as the game loop, so
+  // p1.x is reset every frame before the next update.
+  // p2 starts 30px left of p1 (not 40): the air kick first becomes
+  // connectable (feetY within 130px of the ground) when p2 is only 1-2px
+  // past p1 from a 40px start, so the block/hit flips on headless frame
+  // pacing — a 30px start puts p2 clearly past p1 (~12px) at the connect
+  // frame and the test is deterministic.
+  p1.x=420; p2.x=390; p1.hp=100; p2.hp=100;
   p1.state='idle'; p2.state='idle';
-  const pin = setInterval(() => { p1.x = 420; }, 10);
+  let pinOn = true;
+  const pin = () => { if (!pinOn) return; p1.x = 420; requestAnimationFrame(pin); };
+  requestAnimationFrame(pin);
   p2.input = { up:false, down:false, left:false, right:true }; // jump right, over p1
   p2.tryJump();
   while (!(p2.vy > 0 && p2.feetY > p2.groundY - 200)) await sleep(3);
@@ -297,11 +310,11 @@ CROSSUP_JS = """async () => {
   // 120 px start, which left only ~1 active frame before touchdown.
   const t0 = Date.now();
   while (Date.now() - t0 < 1500) {
-    if (p1.hp < 100) { clearInterval(pin); return { hit: true, p1hp: p1.hp, p1state: p1.state,
+    if (p1.hp < 100) { pinOn = false; return { hit: true, p1hp: p1.hp, p1state: p1.state,
       p2x: Math.round(p2.x), p1x: Math.round(p1.x) }; }
     await sleep(3);
   }
-  clearInterval(pin);
+  pinOn = false;
   return { hit: false, p1hp: p1.hp, p1state: p1.state,
            p2x: Math.round(p2.x), p1x: Math.round(p1.x) };
 }"""
@@ -423,22 +436,23 @@ def section_menu(pg):
     })""")
     check("42 fighter cards on select screen", menu["cards"] == 42, menu["cards"])
     check("6 faction blocks", menu["factions"] == 6, menu["factions"])
-    check("exactly 2 REAL SPRITES (Ember, Kage)", menu["real"] == 2, menu["real"])
-    check("40 SPRITE COMING stand-ins", menu["coming"] == 40, menu["coming"])
+    check("exactly 3 REAL SPRITES (Ember, Kage, Mei-Lin — v0.7.2)", menu["real"] == 3, menu["real"])
+    check("39 SPRITE COMING stand-ins", menu["coming"] == 39, menu["coming"])
     check("'temporary stand-in' note is shown in-game", menu["note"])
     shot(pg, "b1-select-all-42")
-    # Pick Mei-Lin (2nd card, faction 0) -> CHOOSE STAGE -> FIGHT.
-    pg.click(".fcard >> nth=1")
+    # Pick Renji (9th card overall — faction 1, 2nd card) -> CHOOSE STAGE -> FIGHT.
+    # (v0.7 picked Mei-Lin here; she is a real fighter since v0.7.2.)
+    pg.click(".fcard >> nth=8")
     pg.wait_for_timeout(200)
     pg.click("text=CHOOSE STAGE")
     pg.wait_for_timeout(400)
     st = pg.evaluate("() => ({ kind: window.__FG.kind, tag: document.querySelector('.tag') && document.querySelector('.tag').textContent })")
-    check("stage select shows Mei-Lin as the fighter", st["kind"] == "menu" and "MEI-LIN" in (st["tag"] or "").upper(), st["tag"])
+    check("stage select shows Renji as the fighter", st["kind"] == "menu" and "RENJI" in (st["tag"] or "").upper(), st["tag"])
     pg.click("text=/FIGHT ON/")
     wait_phase(pg, "fight", timeout=10000)
     pg.wait_for_timeout(300)
     st = pg.evaluate("() => ({ kind: window.__FG.kind, p1: window.__FG.p1.def.key, p2: window.__FG.p2.def.key, sprite: window.__FG.p1.def.sprite })")
-    check("stand-in fight starts (Mei-Lin vs someone)", st["kind"] == "fight" and st["p1"] == "mei-lin", st)
+    check("stand-in fight starts (Renji vs someone)", st["kind"] == "fight" and st["p1"] == "renji", st)
     check("stand-in p1 is flagged standin", st["sprite"] == "standin", st["sprite"])
     shot(pg, "b2-standin-fight")
 
@@ -929,7 +943,7 @@ def section_endgame(pg):
     pg.wait_for_timeout(700)
     pg.click(".mode-pick >> nth=1")  # VS CPU
     pg.wait_for_timeout(300)
-    pg.click(".fcard >> nth=1")  # Mei-Lin
+    pg.click(".fcard >> nth=8")  # Renji (v0.7 used Mei-Lin; she is real since v0.7.2)
     pg.wait_for_timeout(200)
     pg.click("text=CHOOSE STAGE")
     pg.wait_for_timeout(300)

@@ -16,6 +16,13 @@
 // TEMPORARY canvas-drawn stand-ins (say so on the select screen) — real
 // sheets get drawn one fighter at a time later, per the user's rule.
 // Browser delivery only — no APK in v0.7.
+// v0.7.2 — MEI-LIN JOINS AS A REAL FIGHTER. Her 5 sheets (assets/meilin/)
+// load as real assets (15 sheets + 4 stages = 19). MEILIN_MOVES is her
+// bible's game mapping (characters/meilin.md): rushdown, 3-5f normals,
+// chip on blocked cuts, no projectile. Her four special slots map onto
+// S1-S4 (rekka rush strikes / Chi Sao parry / Kop Cham command grab /
+// Lau Cham scoop) — the parry is a NEW kind, 'parry', resolved in
+// tryMeleeHit. She is the template for the remaining 39 stand-ins.
 // Flat ground, no platforms, no stocks. Best of 3 rounds, 99s timer.
 // Built on Pocket 1.0.0 + the game-shipped VDom, same patterns as RANGER CLASH.
 (function () {
@@ -148,17 +155,18 @@
 
   /* ------------------------------------------------------------ roster */
   // ROSTER.md is the source of truth — this table mirrors it. Working
-  // names only; the user names things himself. Ember + Kage are 'real'
-  // (existing sprite sheets); the other 40 are TEMPORARY canvas-drawn
-  // stand-ins matched to their style / weapon / colours / silhouette —
-  // the select screen says so plainly, and real sheets are drawn one
-  // fighter at a time later. Do NOT present stand-ins as finished art.
+  // names only; the user names things himself. Ember, Kage + Mei-Lin are
+  // 'real' (existing sprite sheets); the other 39 are TEMPORARY
+  // canvas-drawn stand-ins matched to their style / weapon / colours /
+  // silhouette — the select screen says so plainly, and real sheets are
+  // drawn one fighter at a time later. Do NOT present stand-ins as
+  // finished art.
   // blast: 'proj' = projectile special, 'rush' = advancing strike.
   // weapon drives the stand-in drawing (see drawStandin).
   const ROSTER = [
     // 1. CRIMSON LOTUS TRIAD
     { key: 'ember', name: 'EMBER', nick: '', faction: 0, style: 'Boxing / street brawler', weapon: 'fire fists', archetype: 'shoto', color: '#ff5a3c', accent: '#ffb03c', build: 'normal', sprite: 'real', dir: 'assets/ember/', atlas: window.EMBER_ATLAS, desc: 'Heavy, close-up. Fire fists, big damage up close.' },
-    { key: 'mei-lin', name: 'MEI-LIN', nick: '"Lotus" Chen', faction: 0, style: 'Wing Chun', weapon: 'butterfly knives', archetype: 'rushdown', color: '#ff5a3c', accent: '#f9d733', build: 'slim', sprite: 'standin', desc: 'Red qipao, gold sash, hair pinned up. Fast hands, faster knives.' },
+    { key: 'mei-lin', name: 'MEI-LIN', nick: '"Lotus" Chen', faction: 0, style: 'Wing Chun', weapon: 'butterfly knives', archetype: 'rushdown', color: '#ff5a3c', accent: '#f9d733', build: 'slim', sprite: 'real', dir: 'assets/meilin/', atlas: window.MEILIN_ATLAS, desc: 'Red qipao, gold sash, hair pinned up. Fast hands, faster knives.' },
     { key: 'bao', name: 'BAO', nick: '"Ox" Huang', faction: 0, style: 'Shaolin iron body', weapon: 'weighted gloves', archetype: 'tank', color: '#d4a017', accent: '#8b5a00', build: 'huge', sprite: 'standin', desc: 'Huge, open tank top, prayer beads, shaved head. Iron body.' },
     { key: 'jin-wei', name: 'JIN', nick: '"Ghost" Wei', faction: 0, style: 'Drunken Fist', weapon: 'wine gourd and chain', archetype: 'setplay', color: '#b5651d', accent: '#f9d733', build: 'normal', sprite: 'standin', desc: 'Loose stained robes, always swaying. You never know where he is.' },
     { key: 'xiao', name: 'XIAO', nick: '"Needle" Feng', faction: 0, style: 'Praying Mantis kung fu', weapon: 'twin daggers', archetype: 'rushdown', color: '#2b2b33', accent: '#c0c0c0', build: 'slim', sprite: 'standin', desc: 'Slim black suit, mantis stance, sharp collar. Strikes from nowhere.' },
@@ -177,7 +185,7 @@
     { key: 'hana', name: 'HANA', nick: '"Viper" Lee', faction: 2, style: 'Hapkido', weapon: 'knives', archetype: 'setplay', color: '#2ecc71', accent: '#111111', build: 'slim', sprite: 'standin', desc: 'Crop top and cargo pants, joint locks, snake tattoo. Bends you wrong.' },
     { key: 'tae', name: 'TAE', nick: '"Bull" Kim', faction: 2, style: 'Ssireum / boxing', weapon: 'weighted gloves', archetype: 'grappler', color: '#27ae60', accent: '#f9d733', build: 'wide', sprite: 'standin', desc: 'Bomber jacket, thick neck, buzz cut. Picks you up and puts you down.' },
     { key: 'soo-ah', name: 'SOO-AH', nick: '"Mute" Choi', faction: 2, style: 'Jeet Kune Do', weapon: 'nunchaku', archetype: 'rushdown', color: '#111111', accent: '#39ff6a', build: 'slim', sprite: 'standin', desc: 'Hoodie up, quiet, fast hands. You hear the nunchaku too late.' },
-    { key: 'jae', name: 'JAE', nick: '"Ghost" Shin', faction: 2, style: 'Muay Thai', weapon: 'elbows and knees', archetype: 'brawler', color: '#e67e22', accent: '#111111', build: 'normal', sprite: 'standin', desc: 'Bare chest, sak yant tattoos, shorts. Eight limbs, all of them hurt.' },
+    { key: 'jae', name: 'JAE', nick: '"Shadow" Shin', faction: 2, style: 'Muay Thai', weapon: 'elbows and knees', archetype: 'brawler', color: '#e67e22', accent: '#111111', build: 'normal', sprite: 'standin', desc: 'Bare chest, sak yant tattoos, shorts. Eight limbs, all of them hurt.' },
     { key: 'eun', name: 'EUN', nick: '"Spider" Jung', faction: 2, style: 'Silat', weapon: 'kerambit knives', archetype: 'assassin', color: '#111111', accent: '#9b59b6', build: 'slim', sprite: 'standin', desc: 'Dark streetwear, hood, low crouching stance. Strikes from the floor.' },
     { key: 'dong-hyuk', name: 'DONG-HYUK', nick: '"Preacher" Bae', faction: 2, style: 'Street boxing', weapon: 'bat wrapped in barbed wire', archetype: 'brawler', color: '#1a1a1a', accent: '#f9d733', build: 'normal', sprite: 'standin', desc: 'Long coat, prayer beads, calm voice. Forgives you after the bat.' },
     // 4. SORYU CORPORATION
@@ -285,6 +293,39 @@
     airKick: mv({ startup: 6, active: 99, recovery: 0, hitstun: 17, blockstun: 13, dmg: 8, height: 'high', reach: 120, kind: 'air', strength: 'medium', crossup: true }), // true cross-up air normal
     throw: mv({ startup: 5, active: 3, recovery: 20, hitstun: 0, blockstun: 0, dmg: 8, height: 'throw', reach: 70, kind: 'throw', strength: 'medium', knockdown: 'hard', unblockable: true }),
   };
+  // Mei-Lin — rushdown, Wing Chun / Baat Jaam Dao (characters/meilin.md).
+  // Fastest normals in the 3-5f class, chip on blocked cuts, no
+  // projectile, dash-in + parry approach. Slot mapping (MECHANICS.md §1.3):
+  //   uppercut slot (L)      -> S4 Lau Cham rising scoop (AA, feet planted)
+  //   cyclone slot (<-+L)    -> S2 Chi Sao PARRY (kind 'parry', see tryMeleeHit)
+  //   slam slot (v+L)        -> S3 Kop Cham COMMAND GRAB (kind 'throw')
+  //   blast slots (->+L)     -> S1 Baat Cham Dao rekka as RUSH strikes
+  //                            (NOT a projectile — kind 'special', rush: true)
+  const MEILIN_MOVES = {
+    jab1: mv({ startup: 3, active: 2, recovery: 8, hitstun: 12, blockstun: 8, dmg: 4, height: 'mid', reach: 100, kind: 'normal', strength: 'light' }),
+    jab2: mv({ startup: 4, active: 2, recovery: 9, hitstun: 13, blockstun: 9, dmg: 5, height: 'mid', reach: 100, kind: 'normal', strength: 'light' }),
+    jab3: mv({ startup: 4, active: 2, recovery: 10, hitstun: 14, blockstun: 9, dmg: 6, height: 'mid', reach: 100, kind: 'normal', strength: 'light' }),
+    jab4: mv({ startup: 5, active: 3, recovery: 11, hitstun: 15, blockstun: 10, dmg: 7, height: 'mid', reach: 105, kind: 'normal', strength: 'medium' }),
+    jab5: mv({ startup: 5, active: 3, recovery: 12, hitstun: 17, blockstun: 11, dmg: 8, height: 'mid', reach: 105, kind: 'normal', strength: 'medium' }),
+    kick1: mv({ startup: 6, active: 3, recovery: 11, hitstun: 15, blockstun: 10, dmg: 5, height: 'mid', reach: 120, kind: 'normal', strength: 'light' }),
+    kick2: mv({ startup: 7, active: 3, recovery: 12, hitstun: 16, blockstun: 11, dmg: 6, height: 'mid', reach: 120, kind: 'normal', strength: 'medium' }),
+    kick3: mv({ startup: 7, active: 3, recovery: 13, hitstun: 17, blockstun: 11, dmg: 7, height: 'mid', reach: 120, kind: 'normal', strength: 'medium' }),
+    kick4: mv({ startup: 9, active: 4, recovery: 15, hitstun: 19, blockstun: 12, dmg: 10, height: 'mid', reach: 125, kind: 'normal', strength: 'heavy' }),
+    kick5: mv({ startup: 10, active: 4, recovery: 16, hitstun: 20, blockstun: 13, dmg: 10, height: 'mid', reach: 120, kind: 'normal', strength: 'heavy' }),
+    crouchPunch: mv({ startup: 6, active: 3, recovery: 12, hitstun: 14, blockstun: 10, dmg: 5, height: 'mid', reach: 105, kind: 'normal', strength: 'light', antiAir: true, invuln: { vs: 'air', from: 0, to: 5 } }), // 6P-style: upper-body invuln 1-6f vs air, +0/-4, no knockdown
+    sweep: mv({ startup: 9, active: 3, recovery: 21, hitstun: 0, blockstun: 11, dmg: 8, height: 'low', reach: 120, kind: 'normal', strength: 'medium', knockdown: 'hard' }), // -13 on block
+    overhead: mv({ startup: 20, active: 3, recovery: 15, hitstun: 19, blockstun: 13, dmg: 9, height: 'high', reach: 105, kind: 'normal', strength: 'medium' }), // reactable 20f
+    stepKick: mv({ startup: 8, active: 3, recovery: 12, hitstun: 17, blockstun: 11, dmg: 8, height: 'mid', reach: 130, kind: 'normal', strength: 'medium' }), // +3/-3
+    uppercut: mv({ startup: 6, active: 3, recovery: 26, hitstun: 28, blockstun: 11, dmg: 12, height: 'high', reach: 120, kind: 'special', strength: 'special', chip: true, antiAir: true, knockdown: 'soft', invuln: { vs: 'air', from: 0, to: 9 } }), // S4 Lau Cham: -17 on block, AA invuln 1-10f, feet stay planted (NOT a Shoryuken)
+    cyclone: mv({ startup: 8, active: 12, recovery: 24, hitstun: 0, blockstun: 0, dmg: 0, height: 'mid', reach: 0, kind: 'parry', strength: 'light' }), // S2 Chi Sao parry: 12f catch window, high/mid only, never vs lows/throws/projectiles; success stuns the attacker 30f (see tryMeleeHit)
+    slam: mv({ startup: 14, active: 3, recovery: 24, hitstun: 0, blockstun: 0, dmg: 10, height: 'throw', reach: 85, kind: 'throw', strength: 'medium', knockdown: 'hard', unblockable: true }), // S3 Kop Cham command grab: resolves through tryThrowHit (tech window applies)
+    blastLight: mv({ startup: 12, active: 4, recovery: 20, hitstun: 22, blockstun: 14, dmg: 12, height: 'mid', reach: 130, kind: 'special', strength: 'special', chip: true, knockdown: 'soft', rush: true }), // S1 rekka, 1 stage: advancing strike, NOT a projectile
+    blastHeavy: mv({ startup: 14, active: 4, recovery: 26, hitstun: 24, blockstun: 14, dmg: 14, height: 'mid', reach: 135, kind: 'special', strength: 'special', chip: true, knockdown: 'soft', rush: true }), // S1 rekka, 3 stages: same animation, more damage/recovery
+    airJab: mv({ startup: 4, active: 6, recovery: 0, hitstun: 13, blockstun: 9, dmg: 4, height: 'high', reach: 105, kind: 'air', strength: 'light', antiAir: true }),
+    airKick: mv({ startup: 6, active: 99, recovery: 0, hitstun: 17, blockstun: 13, dmg: 8, height: 'high', reach: 120, kind: 'air', strength: 'medium', crossup: true }), // true cross-up air normal
+    throw: mv({ startup: 5, active: 3, recovery: 20, hitstun: 0, blockstun: 0, dmg: 8, height: 'throw', reach: 70, kind: 'throw', strength: 'medium', knockdown: 'hard', unblockable: true }),
+  };
+
   // Archetype-generated move tables for the 40 stand-in fighters. Same
   // structure, numbers from the archetype (jab/kick/sweep/overhead/DP
   // startups) with the standard advantage targets. A fighter's blast slot
@@ -326,19 +367,21 @@
   function fighterStats(def) {
     if (def.key === 'ember') return { hp: 100, walk: 165, jumpV: -640, dmgMul: 1.0, airDash: false, crossup: false };
     if (def.key === 'kage') return { hp: 88, walk: 215, jumpV: -680, dmgMul: 0.85, airDash: true, crossup: true };
+    if (def.key === 'mei-lin') return { hp: 88, walk: 215, jumpV: -680, dmgMul: 0.85, airDash: false, crossup: true };
     const a = ARCHETYPES[def.archetype] || ARCHETYPES.balanced;
     return { hp: a.hp, walk: a.walk, jumpV: -660, dmgMul: a.dmgMul, airDash: !!a.airDash, crossup: !!a.crossup };
   }
   function fighterMoves(def) {
     if (def.key === 'ember') return EMBER_MOVES;
     if (def.key === 'kage') return KAGE_MOVES;
+    if (def.key === 'mei-lin') return MEILIN_MOVES;
     return buildArchetypeMoves(def);
   }
   // Test hooks (headless verification reads these, never the UI).
   window.FG_ROSTER = ROSTER;
   window.FG_FACTIONS = FACTIONS;
   window.FG_ARCHETYPES = ARCHETYPES;
-  window.FG_MOVES = { ember: EMBER_MOVES, kage: KAGE_MOVES };
+  window.FG_MOVES = { ember: EMBER_MOVES, kage: KAGE_MOVES, 'mei-lin': MEILIN_MOVES };
   window.FG_MOVES_FOR = (key) => fighterMoves(FIGHTERS[key]);
   window.FG_STATS_FOR = (key) => fighterStats(FIGHTERS[key]);
   window.FG_ADV = adv;
@@ -348,10 +391,10 @@
   const TEX = {};
   let assetsLoaded = false, assetsLoading = false;
   // v0.7.1 — startup loading screen: REAL progress, not a fake timer.
-  // loadState tracks the actual files being fetched: 10 sprite sheets
-  // (Ember + Kage × 5) + 4 stage images = 14 assets. The 40 stand-in
-  // fighters are canvas-drawn at runtime — they are NOT loading assets
-  // and never count toward the bar. Test hook: window.FG_LOAD.
+  // loadState tracks the actual files being fetched: 15 sprite sheets
+  // (Ember + Kage + Mei-Lin × 5) + 4 stage images = 19 assets. The 39
+  // stand-in fighters are canvas-drawn at runtime — they are NOT loading
+  // assets and never count toward the bar. Test hook: window.FG_LOAD.
   const loadState = { total: 0, done: 0, failed: [], current: '' };
   window.FG_LOAD = loadState;
   function updateLoadUI() {
@@ -373,8 +416,9 @@
     if (assetsLoading) { const t = setInterval(() => { if (assetsLoaded) { clearInterval(t); cb(); } }, 100); return; }
     assetsLoading = true;
     const jobs = [];
-    ['ember', 'kage'].forEach((k) => ['01-simple-combos', '02-special-combos', '03-special-moves', '04-movement-defense', '05-walk']
-      .forEach((s) => jobs.push({ name: k + '_' + s, url: FIGHTERS[k].dir + s + '.png', label: (k === 'ember' ? 'Ember' : 'Kage') + ' ' + s + ' sprites' })));
+    const LOAD_LABELS = { ember: 'Ember', kage: 'Kage', 'mei-lin': 'Mei-Lin' };
+    ['ember', 'kage', 'mei-lin'].forEach((k) => ['01-simple-combos', '02-special-combos', '03-special-moves', '04-movement-defense', '05-walk']
+      .forEach((s) => jobs.push({ name: k + '_' + s, url: FIGHTERS[k].dir + s + '.png', label: LOAD_LABELS[k] + ' ' + s + ' sprites' })));
     STAGES.forEach((s, i) => jobs.push({ name: 'stage_' + i, url: s.file, label: s.name + ' stage' }));
     loadState.total = jobs.length; loadState.done = 0; loadState.failed = [];
     loadState.current = jobs.length ? jobs[0].label : '';
@@ -493,10 +537,13 @@
     }
     spriteStyle(k) {
       // Idle frame = 04-movement-defense R1C4. Show that cell as a CSS sprite.
+      // The sheet path comes from the roster entry's dir, NOT from the key:
+      // 'mei-lin' lives in assets/meilin/ (no hyphen), and building the
+      // path from the key 404'd her select-screen sprite (v0.7.2 fix).
       const sheet = k === 'ember' ? { w: 2560, h: 2560 } : { w: 2048, h: 2560 };
       const s = 190 / CELL;
       return {
-        backgroundImage: 'url(assets/' + k + '/04-movement-defense.png)',
+        backgroundImage: 'url(' + FIGHTERS[k].dir + '04-movement-defense.png)',
         backgroundSize: (sheet.w * s) + 'px ' + (sheet.h * s) + 'px',
         backgroundPosition: (-3 * CELL * s) + 'px 0px',
       };
@@ -547,12 +594,12 @@
             h('p', {}, h('b', {}, 'Xbox controller: '), 'D-pad or left stick move · A jump · X punch · Y kick · RB special (hold a direction for slam / blast / cyclone) · LB dash (Kage: air dash) · B throw · LT block (hold) · Start pause. Right stick, RT and Back/View do nothing.'),
             h('p', {}, h('b', {}, 'The match: '), 'Best of 3 rounds, 99-second timer. Chip damage only from specials — and chip can never KO. Throws are unblockable but techable. Wake up blocking, delay-tech, backdash, jump, or eat the meaty.')),
           this.padLine(),
-          h('p', { className: 'foot' }, 'v0.7 · Fighting Universe · traditional 2D fighting — flat ground, no platforms, no stocks'));
+          h('p', { className: 'foot' }, 'v0.7.2 · Fighting Universe · traditional 2D fighting — flat ground, no platforms, no stocks'));
       } else if (this.step === 1) {
         // FIGHTER SELECT — all 42, grouped by faction
         body = h('div', { className: 'menu-card wide' },
           h('h1', {}, h('span', { className: 'ember' }, 'PICK'), ' ', h('span', { className: 'kage' }, 'YOUR FIGHTER')),
-          h('p', { className: 'tag' }, (this.mode === 'arcade' ? 'ARCADE TOURNAMENT · ' : 'VS CPU · ') + 'CPU: ' + DIFFS[this.dIdx].name + ' — tap ⚙ to change. Ember and Kage have real sprite sheets; the other 40 are temporary stand-in drawings — real art comes one fighter at a time.'),
+          h('p', { className: 'tag' }, (this.mode === 'arcade' ? 'ARCADE TOURNAMENT · ' : 'VS CPU · ') + 'CPU: ' + DIFFS[this.dIdx].name + ' — tap ⚙ to change. Ember, Kage and Mei-Lin have real sprite sheets; the other 39 are temporary stand-in drawings — real art comes one fighter at a time.'),
           FACTIONS.map((fac, fi) =>
             h('div', { className: 'faction-block' },
               h('h3', { style: { color: fac.color } }, fac.name + ' — ' + fac.sub),
@@ -675,6 +722,25 @@
       const a = this.anims;
       if (!a) return null;
       const k = this.def.key;
+      if (k === 'mei-lin') {
+        // Mei-Lin (characters/meilin.md): the four special slots map onto
+        // her bible's S1-S4, NOT onto the generic uppercut/cyclone/slam/
+        // blast shapes. See MEILIN_MOVES for the slot mapping.
+        switch (name) {
+          case 'uppercut': return { anim: a.special_1_meilin_lau_cham, phase: true }; // S4 Lau Cham rising scoop (AA, feet planted)
+          case 'cyclone': return { anim: a.special_2_meilin_chi_sao, phase: true }; // S2 Chi Sao parry (kind 'parry')
+          case 'slam': return { anim: a.special_3_meilin_kop_cham, phase: true }; // S3 Kop Cham command grab (kind 'throw')
+          case 'blastLight': case 'blastHeavy': return { anim: a.special_4_meilin_baat_cham_dao, phase: true }; // S1 Baat Cham Dao rekka (rush strikes, NOT a projectile)
+          case 'crouchPunch': return { anim: a.special_1_meilin_lau_cham, idx: 0 }; // dip frame as the cr. attack
+          case 'sweep': return { anim: a.simple_combo_3_lap_sao_drag, idx: 2 }; // the low stamp kick IS frame 2 of Lap Sao Drag
+          case 'overhead': return { anim: a.simple_combo_1_chain_punch_cut, idx: 2 }; // Cham chop
+          case 'stepKick': return { anim: a.simple_combo_4_gan_sao_low_line, idx: 3 }; // Biu double press
+          case 'airJab': return { anim: a.jump, idx: 1 };
+          case 'airKick': return { anim: a.jump, idx: 2 };
+          case 'throw': return { anim: a.simple_combo_1_chain_punch_cut, idx: 0 }; // grab pose — flagged: needs a drawn throw frame later
+          default: return null;
+        }
+      }
       const pre = k === 'ember' ? 'ember' : 'shadow';
       switch (name) {
         case 'uppercut': return { anim: a['special_1_' + pre + '_uppercut'], phase: true };
@@ -747,12 +813,28 @@
       this.comboStep = this.comboIsLast ? 0 : step + 1;
       this.comboWindowUntil = 0; // the window opens when this hit ends
     }
+    // One source of truth for which atlas animation a punch/kick chain
+    // plays: Ember, Kage and Mei-Lin each have their own simple-combo
+    // sheets; stand-ins pass null (no sprite animation, move data only).
+    chainAnim(kind) {
+      const k = this.def.key;
+      if (kind === 'punch') {
+        if (k === 'ember') return 'simple_combo_1_jab_rush';
+        if (k === 'kage') return 'simple_combo_1_blade_rush';
+        if (k === 'mei-lin') return 'simple_combo_1_chain_punch_cut';
+        return null;
+      }
+      if (k === 'ember') return 'simple_combo_2_hook_kick';
+      if (k === 'kage') return 'simple_combo_2_kick_slash';
+      if (k === 'mei-lin') return 'simple_combo_2_pak_sao_trap';
+      return null;
+    }
     tryPunch() {
       if (this.state !== 'idle' && this.state !== 'walk' && this.state !== 'duck' && this.state !== 'block') return false;
       if (this.input.down) return this.startMove('crouchPunch');
       const toward = (this.facing > 0 && this.input.right) || (this.facing < 0 && this.input.left);
       if (toward) return this.startMove('overhead');
-      const name = this.def.key === 'ember' ? 'simple_combo_1_jab_rush' : (this.def.key === 'kage' ? 'simple_combo_1_blade_rush' : null);
+      const name = this.chainAnim('punch');
       if (name) this.tryChainHit(name, 'punch');
       else this.tryChainHit(null, 'punch');
       return true;
@@ -762,7 +844,7 @@
       if (this.input.down) return this.startMove('sweep');
       const toward = (this.facing > 0 && this.input.right) || (this.facing < 0 && this.input.left);
       if (toward) return this.startMove('stepKick');
-      const name = this.def.key === 'ember' ? 'simple_combo_2_hook_kick' : (this.def.key === 'kage' ? 'simple_combo_2_kick_slash' : null);
+      const name = this.chainAnim('kick');
       if (name) this.tryChainHit(name, 'kick');
       else this.tryChainHit(null, 'kick');
       return true;
@@ -776,8 +858,11 @@
         (this.game.time - this.lastHitAt < 0.7) && this.comboCount >= 1;
       if (foeReeling && this.def.sprite === 'real') {
         const n = (this.finisherIdx % 4) + 1; this.finisherIdx++;
-        const pre = this.def.key === 'ember' ? 'special_combo_' + n + '_ember_' : 'special_combo_' + n + '_shadow_';
-        const names = { 1: 'rush', 2: 'cyclone', 3: 'slam', 4: 'flurry' };
+        const k = this.def.key;
+        let pre, names;
+        if (k === 'ember') { pre = 'special_combo_' + n + '_ember_'; names = { 1: 'rush', 2: 'cyclone', 3: 'slam', 4: 'flurry' }; }
+        else if (k === 'mei-lin') { pre = 'special_combo_' + n + '_meilin_'; names = { 1: 'flow', 2: 'exchange', 3: 'cross', 4: 'turn' }; }
+        else { pre = 'special_combo_' + n + '_shadow_'; names = { 1: 'rush', 2: 'cyclone', 3: 'slam', 4: 'flurry' }; }
         if (this.startAttack(pre + names[n])) { this.spCdF = Math.round(1.2 * 60); return true; }
       }
       if (foeReeling) {
@@ -1047,8 +1132,10 @@
         // Hit attempt on each active frame until it connects.
         // Throws are NOT melee hits — they resolve only in tryThrowHit
         // below (a throw going through tryMeleeHit dealt counter-hit
-        // damage and skipped the tech window entirely).
-        if (m.kind !== 'projectile' && m.kind !== 'throw' && this.moveF >= m.startup && this.moveF < m.startup + m.active && !this.moveHitDone) {
+        // damage and skipped the tech window entirely). A parry has no
+        // hitbox of its own — it catches the foe's strike inside
+        // tryMeleeHit instead.
+        if (m.kind !== 'projectile' && m.kind !== 'throw' && m.kind !== 'parry' && this.moveF >= m.startup && this.moveF < m.startup + m.active && !this.moveHitDone) {
           if (scene.tryMeleeHit(this, foe, m)) this.moveHitDone = true;
         }
         // Throw resolution: active frames, tech window, strike-beats-throw.
@@ -1073,9 +1160,7 @@
             if (queued) {
               if (queued === kind) this.tryChainHit(animName, kind);
               else {
-                const other = queued === 'punch'
-                  ? (this.def.key === 'ember' ? 'simple_combo_1_jab_rush' : 'simple_combo_1_blade_rush')
-                  : (this.def.key === 'ember' ? 'simple_combo_2_hook_kick' : 'simple_combo_2_kick_slash');
+                const other = this.chainAnim(queued);
                 this.tryChainHit(other, queued);
               }
             }
@@ -1438,6 +1523,30 @@
           blockstun: Math.min(move.blockstun, fallF + LAND_F + 8),
           hitstun: Math.min(move.hitstun, fallF + LAND_F + 10),
         });
+      }
+      // v0.7.2 — Chi Sao parry (Mei-Lin S2, kind 'parry'): while the
+      // defender is inside the parry move's active window, a high/mid
+      // melee strike that WOULD have connected is caught instead. The
+      // attacker is stunned 30f (no damage, no combo), the defender
+      // cancels to neutral with advantage. Never vs lows (height check
+      // above), never vs throws or projectiles (those never reach here as
+      // a parryable hit). A jump-in IS catchable (height 'high') — the
+      // attacker is grounded first so nobody hangs frozen in the air.
+      if (def.state === 'attack' && def.move && def.move.kind === 'parry' &&
+          def.moveF >= def.move.startup && def.moveF < def.move.startup + def.move.active &&
+          (move.height === 'high' || move.height === 'mid') &&
+          move.kind !== 'projectile' && move.kind !== 'throw') {
+        att.resetChain();
+        att.move = null; att.anim = null; att.attackSingle = false; att.finisher = false;
+        att.state = 'hurt'; att.stunF = 30; att.blockstunF = 0;
+        if (att.air) { att.air = false; att.vy = 0; att.feetY = att.groundY; att.airMove = null; att.airMoveF = 0; att.airMoveHitDone = false; }
+        def.resetChain();
+        def.move = null; def.anim = null; def.attackSingle = false; def.finisher = false;
+        def.state = 'idle'; def.stunF = 0; def.blockstunF = 0; def.comboCount = 0;
+        this.addSpark((att.x + def.x) / 2, def.feetY - 110, '#f9d733', 10);
+        beep(this.game, 520, 0.08, 'square', 0, 0.1);
+        this.hitstopF = HITSTOP.special || 12;
+        return true;
       }
       return def.takeHit(m, att, this);
     }

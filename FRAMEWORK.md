@@ -414,6 +414,44 @@ at the cell edge mid-combo.**
 - If Ember ever gets a drawn idle row, delete the synthesis in
   `buildAnims()` and put the real `idle` in his atlas.
 
+### 2.11 CONSISTENCY RULE (user direction, Dec 4 2026 — "make sure you make it
+a rule to make things consistent")
+
+One rule governs every character in this game, no exceptions — including the
+Ember/Kage animation redo. Consistency is checked, not assumed.
+
+- **Design bible before sprites, always.** No character gets a sheet drawn until
+  `characters/<slug>.md` exists. The bible is the source of truth; sprites follow
+  the bible, never the reverse. Template: `characters/meilin.md` (the first bible,
+  built from the Wing Chun / butterfly-knives research).
+- **Same bible structure for everyone:** identity line → real style + weapon
+  research (with sources) → games that got this style right / wrong → sprite
+  rules → movement (duck, block, jump, dash fwd/back) → A. four simple combos
+  (4 hits each) → B. four special combos (4 hits each) → C. four special moves
+  → Flags (never list) → game mapping (archetype, buttons, frame-data intent).
+- **Same sheet set per character:** 01 simple combos, 02 special combos,
+  03 special moves, 04 movement-defense, 05 walk (4 frames; walk frame 1 IS the
+  idle cell, §2.4). Same grid rules (§2.1–2.10): 512px cells, ground y=478,
+  pivot (256,478), FILL RULE, SIZE RULE, GROUND RULE, FRAME FIT RULE.
+- **Same combo arc in every string:** 1 opener → 2 link (other hand / other
+  line) → 3 launcher / knockdown (turning elbow, palm, low sweep — never an
+  uppercut unless the style genuinely has one) → 4 finisher with a clear end pose.
+- **Every move is sourced or flagged.** Each hit names its real technique. A move
+  with no real-world source is labelled a GAME INVENTION in the bible, with the
+  reason it exists — never presented as the real style.
+- **Shared bans, unless a bible justifies an exception in its Flags section with
+  a real-world reason:** no spins, no high kicks, no projectiles, no teleports,
+  no thrown weapons, no empty-hand strikes while holding a weapon, no weapon
+  that teleports / disappears / changes hands / changes length between frames,
+  no feet leaving the ground except the one jump attack and the dash. A laser
+  sword is not a licence for a fireball; a bat is not a licence for a spin.
+- **Double-check, twice.** (1) Every bible is verified against `ROSTER.md` —
+  name, faction, style, weapon, archetype must match exactly. (2) Every sheet is
+  verified against its bible as the approved example (approved_asset_verification
+  skill) before it counts as done: same character, same weapon in every frame,
+  stance and moves matching the bible, no banned move smuggled in. A sheet that
+  fails either check is redrawn, not shipped.
+
 ---
 
 ## 3. Fighter inventory (v0.6 — as the atlases stand)
@@ -829,6 +867,7 @@ fighting-game/
     verify_v07.py       headless Playwright checks (v0.7: mechanics + roster + ladder)
     verify_gamepad.py   headless Playwright checks (v0.7.1: Xbox controller, mocked Gamepad API)
     verify_loadbar.py   headless Playwright checks (v0.7.1: startup loading screen, real progress + blocked asset)
+    verify_meilin.py    headless Playwright checks (v0.7.2: Mei-Lin real — load bar 19, every bible move, parry, KO)
     magenta_check.py    composite frames onto magenta to check the FILL RULE
     *.png               screenshots from verification runs
 
@@ -1014,6 +1053,50 @@ fighting-game-spritesheet/
   unlock). Verified headless (see §7): `verify_gamepad.py` (mocked
   Gamepad API — no real controller was available headless) and
   `verify_loadbar.py` (delayed + blocked assets).
+
+- **v0.7.2 (Dec 5):** MEI-LIN JOINS AS A REAL FIGHTER — the proof run for
+  all 39 stand-in replacements, and the template for how the rest follow.
+  Her 5 sheets (`assets/meilin/`, 68 frames, 20 animations) were drawn
+  from her bible (`characters/meilin.md`) and clean-gridded with the
+  proven pipeline (`fighting-game-spritesheet/meilin/build_meilin.py`).
+  Two pipeline fixes landed with her and are now part of the runbook
+  (§8): the fit box is **360px, not 460px** (her source cells are 352px,
+  so the shared 460px box made her ~24% taller than Ember/Kage on
+  screen), and a post-pass **Stage F2 `clean_foreign_cells`** erases
+  foreign fragments by minimum pixel distance (> 5px from the main
+  component — her packed source rows/columns bleed adjacent poses into
+  every cell, and the fragments are connected to the main component in
+  the source mask, so no grouping-time rule can remove them; 137
+  fragments erased). **Engine (MEILIN_MOVES, MECHAINCS.md §1.3):**
+  rushdown, HP 88, walk 215, dmg ×0.85, 3–5f normals, chip on blocked
+  cuts, no projectile, no air dash, cross-up air kick. Her four special
+  slots map onto her bible's S1–S4 (rekka rush strikes / Chi Sao parry /
+  Kop Cham command grab / Lau Cham scoop) — the parry is a NEW engine
+  kind, 'parry', resolved in `tryMeleeHit` (12f catch window, high/mid
+  only, attacker stunned 30f, no damage; never vs lows/throws/
+  projectiles). Load bar now counts **19 assets** (15 sheets + 4
+  stages). Fixed en route: `spriteStyle()` built the select-screen
+  sprite path from the roster key, which 404'd for 'mei-lin' (dir is
+  `assets/meilin/`, no hyphen) — it now reads `FIGHTERS[k].dir`.
+  Known deviations (recorded in the atlas `known_flaws`): B2 hit 2
+  reuses 02-1-2 (02-2-2 was drawn with an empty hand — four fix attempts
+  failed, the reuse is the honest engine-established solution); S3's
+  reverse-grip flip is subtle in the drawn frames; S4 scoop/recovery are
+  near-identical; the stand block is an overhead X, not the bible's
+  tan+bong roof; the throw uses a chain-punch grab pose (needs a drawn
+  throw frame later, MECHAINCS.md §10). Verified headless (see §7):
+  `verify_meilin.py` — **49 passed, 0 failed, 0 console/page errors**
+  (load bar 19/19, 3 real sprites, every bible move A1–A4/B1–B4/S1–S4
+  run and asserted, parry catch, fight to KO as Mei-Lin, magenta +
+  ground checks). The v0.7 regression suite was re-run with its stale
+  expectations updated (3 real / 39 coming; the stand-in fight now
+  uses Renji) and passes 96/96 — which also caught and fixed a test-only
+  flake in the v0.7 cross-up check: the 10ms setInterval pin throttled
+  in headless and let p1 walk past p2 (holding right then correctly
+  blocked), and the 40px jump start put p2 only 1-2px past p1 at the
+  connect frame — the pin now runs on requestAnimationFrame and p2
+  starts 30px left of p1, so the cross-up lands 5/5 deterministically.
+  No game code changed for that fix; the mechanic was already correct.
 
 ---
 
