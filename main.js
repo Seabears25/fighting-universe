@@ -218,6 +218,67 @@
 // 0.872, so the recovery reads ~13% smaller than the other S4 frames;
 // see fix_sora_fragments.py. The R3C3 cell keeps the severed head+arms
 // half and is unreferenced.
+// v0.7.12 — MIN-JUN JOINS AS A REAL FIGHTER. His 5 sheets (assets/min-jun/)
+// load as real assets (50 sheets + 4 stages = 54). MINJUN_MOVES is his
+// bible's game mapping (characters/min-jun-park.md): rushdown, HP 88,
+// walk 215, dmg x0.85, jab 3f class, bandal kicks fast/safe, spins slow
+// start-up (12-16f) with big damage/recovery. NO projectile anywhere:
+// his ->+L is the advancing Hunting Hawk double kick (12f light / 14f
+// heavy, rush strikes, soft KD — the grappler/brawler rule, MECHANICS.md
+// §1.3). Slot mapping (MECHANICS.md §1.10):
+//   uppercut slot (L)      -> S2 Sky Rocket (DP — a STRIKE in this
+//                            engine; a rising knee-to-kick, NOT a dragon
+//                            punch; feet STAY PLANTED, AA invuln 1-12f vs
+//                            AIRBORNE ONLY, -20 block, soft KD)
+//   cyclone slot (<-+L)    -> S1 Dwi Huryeo Chagi (a STRIKE, kind
+//                            'special' — a spinning hook kick at head
+//                            height, the bible's justified high-kick
+//                            exception; 14f startup, -13 block, big
+//                            recovery — NOT a parry, NOT an evade, NOT a
+//                            grab; no new engine kind needed)
+//   slam slot (v+L)        -> S3 Tornado Sweep (a LOW STRIKE, kind
+//                            'special' — a spinning low sweep, grounded,
+//                            HARD KD; NOT a command grab, NOT a slam;
+//                            no new engine kind needed)
+//   blast slots (->+L)     -> S4 Hunting Hawk RUSH STRIKES, light +
+//                            heavy (NOT a projectile, NOT split)
+//   A3/A4 are atlas-only, as with Sora/Akira/Kenji. The A3 chain's
+//   knockdown-on-hit-3 is atlas-only too: kick4 has no KD for Min-jun,
+//   the ↓+K sweep is the real hard KD (see MECHANICS.md §1.10). B4
+//   hit 1 (chamber feint) is dmg 0 — the v0.7.7 non-hit rule: it
+//   connects, deals nothing, no stun, and the chain continues (the
+//   finisher path already skips 0-damage frames, the Kenji B1
+//   precedent). The overhead →+J does NOT use the head kick
+//   (01-4-4) — the bible bans high kicks as normals, so it uses
+//   01-2-2 (ap chagi, body height, tagged high).
+//   Wiring (main.js): chainAnim() and the trySpecial finisher branch
+//   both key on the fighter — Min-jun needed his own cases in each
+//   (bandal_barrage / mireo_push chains; machine_gun / switch_step /
+//   back_kick / chamber_feint finishers). All four B finishers are ALL
+//   STRIKES (no kinds arrays in the atlas) — the finisher path's
+//   per-frame kinds only matter for Yuki's throws.
+// Pipeline notes landed with him (build_minjun.py): the fit box is
+// 360px (Mei-Lin/Akira/Yuki/Sora/Kenji box); BAND_PAD is 120px; is_fx
+// excludes green-tinted near-white ONLY (R>200 & G>200 & B>200 &
+// G-R>15) — the white sneakers are neutral near-white, the jacket
+// green is R<120, the hair blond is B<200, so neither is near-white.
+// Sheet 04 v2 is the keeper (1408x1760 portrait) — v1 drew kicks
+// into the block/hurt/jump rows (back-turned idle); v3 fixed the
+// dash-forward run but broke the crouch block, hurt frame and jump
+// apex. Sheet 05 v2 is the keeper (2736x912) — v1 faced left,
+// opposite the idle. Post-F2 audit found THREE severed figures
+// (01-3-2, 02-3-2, 04-4-4 — leaning-back figures taller than their
+// row band, sliced at the row boundary) rebuilt from source with
+// no-close components, the 01-4-4 kicking foot stitched back at its
+// own scale, and 11 foreign fragments erased by rect/color mask
+// (fused to the main component by the solidify/blur, so F2 kept
+// them) plus the neighbour head's blond hair / dark outline / hand
+// below the standing foot (warm exclusion + remnant mask); see
+// fix_minjun_fragments.py. Two pipeline-behavior fixes landed in
+// the fix script: solidify's blanket alpha rule (it forced alpha 255
+// on neighbour pixels inside a loose crop) and the RULE 2 centroid
+// guard (a near component is included only if its centroid y is
+// inside the piece's y-range).
 // v0.7.11 — KENJI JOINS AS A REAL FIGHTER. His 5 sheets (assets/kenji/)
 // load as real assets (45 sheets + 4 stages = 49). KENJI_MOVES is his
 // bible's game mapping (characters/kenji-watanabe.md): zoner, HP 90,
@@ -440,7 +501,7 @@
     { key: 'sora', name: 'SORA', nick: '"Raven" Hayashi', faction: 1, style: 'Ninjutsu', weapon: 'kunai and smoke', archetype: 'rushdown', color: '#5a4a6a', accent: '#b06bff', build: 'slim', sprite: 'real', dir: 'assets/sora/', atlas: window.SORA_ATLAS, desc: 'Hooded, crow-feather trim, purple-grey. Gone before you blink.' },
     { key: 'kenji', name: 'KENJI', nick: '"Wire" Watanabe', faction: 1, style: 'Chain whip / rope dart', weapon: 'chain whip', archetype: 'zoner', color: '#222222', accent: '#f9d733', build: 'normal', sprite: 'real', dir: 'assets/kenji/', atlas: window.KENJI_ATLAS, desc: 'Long coat, sunglasses at night, cigarette never lit. Range is his.' },
     // 3. NIGHT DOGS
-    { key: 'min-jun', name: 'MIN-JUN', nick: '"Wolf" Park', faction: 2, style: 'Taekwondo', weapon: 'spinning kicks', archetype: 'rushdown', color: '#39ff6a', accent: '#111111', build: 'normal', sprite: 'standin', desc: 'Tracksuit and sneakers, bleached hair. Kicks from everywhere.' },
+    { key: 'min-jun', name: 'MIN-JUN', nick: '"Wolf" Park', faction: 2, style: 'Taekwondo', weapon: 'spinning kicks', archetype: 'rushdown', color: '#39ff6a', accent: '#111111', build: 'normal', sprite: 'real', dir: 'assets/min-jun/', atlas: window.MINJUN_ATLAS, desc: 'Tracksuit and sneakers, bleached hair. Kicks from everywhere.' },
     { key: 'hana', name: 'HANA', nick: '"Viper" Lee', faction: 2, style: 'Hapkido', weapon: 'knives', archetype: 'setplay', color: '#2ecc71', accent: '#111111', build: 'slim', sprite: 'standin', desc: 'Crop top and cargo pants, joint locks, snake tattoo. Bends you wrong.' },
     { key: 'tae', name: 'TAE', nick: '"Bull" Kim', faction: 2, style: 'Ssireum / boxing', weapon: 'weighted gloves', archetype: 'grappler', color: '#27ae60', accent: '#f9d733', build: 'wide', sprite: 'standin', desc: 'Bomber jacket, thick neck, buzz cut. Picks you up and puts you down.' },
     { key: 'soo-ah', name: 'SOO-AH', nick: '"Mute" Choi', faction: 2, style: 'Jeet Kune Do', weapon: 'nunchaku', archetype: 'rushdown', color: '#111111', accent: '#39ff6a', build: 'slim', sprite: 'standin', desc: 'Hoodie up, quiet, fast hands. You hear the nunchaku too late.' },
@@ -839,6 +900,57 @@
     airKick: mv({ startup: 7, active: 99, recovery: 0, hitstun: 18, blockstun: 14, dmg: 9, height: 'high', reach: 115, kind: 'air', strength: 'medium' }), // active until landing; deep = more advantage, capped +8 on block; NO cross-up
     throw: mv({ startup: 5, active: 3, recovery: 20, hitstun: 0, blockstun: 0, dmg: 8, height: 'throw', reach: 70, kind: 'throw', strength: 'medium', knockdown: 'hard', unblockable: true }),
   };
+  // Min-jun — rushdown, Taekwondo / spinning kicks (characters/min-jun-park.md).
+  // HP 88, walk 215, dmg x0.85, jab 3f class, bandal kicks fast/safe,
+  // spins slow start-up (12-16f) with big damage/recovery. NO projectile
+  // anywhere: his ->+L is the advancing Hunting Hawk double kick (12f
+  // light / 14f heavy, rush strikes, soft KD — the grappler/brawler
+  // rule, MECHANICS.md §1.3). NO air dash, NO cross-up air kick.
+  // Slot mapping (MECHANICS.md §1.10):
+  //   uppercut slot (L)      -> S2 Sky Rocket (DP — a STRIKE in this
+  //                            engine; a rising knee-to-kick, NOT a dragon
+  //                            punch; feet STAY PLANTED, AA invuln 1-12f vs
+  //                            AIRBORNE ONLY, -20 block, soft KD)
+  //   cyclone slot (<-+L)    -> S1 Dwi Huryeo Chagi (a STRIKE, kind
+  //                            'special' — a spinning hook kick at head
+  //                            height, the bible's justified high-kick
+  //                            exception; 14f startup, -13 block)
+  //   slam slot (v+L)        -> S3 Tornado Sweep (a LOW STRIKE, kind
+  //                            'special' — a spinning low sweep, grounded,
+  //                            HARD KD; NOT a command grab)
+  //   blast slots (->+L)     -> S4 Hunting Hawk RUSH STRIKES, light +
+  //                            heavy (NOT a projectile, NOT split)
+  //   A3/A4 are atlas-only, as with Sora/Akira/Kenji. The A3 chain's
+  //   knockdown-on-hit-3 is atlas-only too: kick4 has no KD for Min-jun,
+  //   the ↓+K sweep is the real hard KD. B4 hit 1 (chamber feint) is
+  //   dmg 0 — the v0.7.7 non-hit rule: it connects, deals nothing, no
+  //   stun, and the chain continues. The overhead →+J does NOT use the
+  //   head kick (01-4-4) — the bible bans high kicks as normals, so it
+  //   uses 01-2-2 (ap chagi, body height, tagged high).
+  const MINJUN_MOVES = {
+    jab1: mv({ startup: 3, active: 2, recovery: 8, hitstun: 12, blockstun: 8, dmg: 4, height: 'mid', reach: 120, kind: 'normal', strength: 'light' }), // bandal chagi (A1 hit 1): 3f class, fast/safe — his fastest normals are kicks, and J plays kicks
+    jab2: mv({ startup: 4, active: 2, recovery: 9, hitstun: 13, blockstun: 9, dmg: 5, height: 'mid', reach: 120, kind: 'normal', strength: 'light' }), // bandal chagi (A1 hit 2)
+    jab3: mv({ startup: 4, active: 2, recovery: 10, hitstun: 14, blockstun: 10, dmg: 6, height: 'mid', reach: 120, kind: 'normal', strength: 'light' }), // bandal chagi (A1 hit 3)
+    jab4: mv({ startup: 5, active: 3, recovery: 11, hitstun: 16, blockstun: 12, dmg: 7, height: 'mid', reach: 120, kind: 'normal', strength: 'medium' }), // dollyo chagi finisher (A1 hit 4)
+    jab5: mv({ startup: 5, active: 3, recovery: 12, hitstun: 17, blockstun: 11, dmg: 8, height: 'mid', reach: 120, kind: 'normal', strength: 'medium' }), // unreachable in the 4-hit string; defined for completeness
+    kick1: mv({ startup: 6, active: 3, recovery: 11, hitstun: 15, blockstun: 10, dmg: 5, height: 'mid', reach: 125, kind: 'normal', strength: 'light' }), // mireo chagi push (A2 hit 1)
+    kick2: mv({ startup: 7, active: 3, recovery: 12, hitstun: 16, blockstun: 11, dmg: 6, height: 'mid', reach: 125, kind: 'normal', strength: 'medium' }), // mireo chagi push (A2 hit 2)
+    kick3: mv({ startup: 7, active: 3, recovery: 13, hitstun: 17, blockstun: 11, dmg: 7, height: 'mid', reach: 125, kind: 'normal', strength: 'medium' }), // mireo chagi push (A2 hit 3)
+    kick4: mv({ startup: 9, active: 4, recovery: 15, hitstun: 19, blockstun: 12, dmg: 10, height: 'mid', reach: 125, kind: 'normal', strength: 'medium' }), // dollyo finisher (A2 hit 4): NO knockdown — the A-string finishers are strikes, not KDs; the A3 chain's KD is atlas-only
+    kick5: mv({ startup: 10, active: 4, recovery: 16, hitstun: 20, blockstun: 13, dmg: 10, height: 'mid', reach: 125, kind: 'normal', strength: 'heavy' }), // unreachable in the 4-hit string; defined for completeness
+    crouchPunch: mv({ startup: 6, active: 3, recovery: 12, hitstun: 14, blockstun: 10, dmg: 5, height: 'mid', reach: 105, kind: 'normal', strength: 'light', antiAir: true }), // S2 dip frame (03-2-1) as the cr. attack: a rising-knee dip, anti-air
+    sweep: mv({ startup: 9, active: 3, recovery: 22, hitstun: 0, blockstun: 11, dmg: 8, height: 'low', reach: 120, kind: 'normal', strength: 'medium', knockdown: 'hard' }), // low dollyo to the thigh (A3 frame 0): -13 on block, hard KD — the real knockdown
+    overhead: mv({ startup: 20, active: 3, recovery: 15, hitstun: 19, blockstun: 13, dmg: 9, height: 'high', reach: 120, kind: 'normal', strength: 'medium' }), // ap chagi (A2 frame 1), body height, TAGGED high — the bible bans high kicks as normals, so the head kick (01-4-4) is never used here
+    stepKick: mv({ startup: 8, active: 3, recovery: 12, hitstun: 17, blockstun: 11, dmg: 8, height: 'mid', reach: 130, kind: 'normal', strength: 'medium' }), // ap chagi advancing (S4 frame 1): dash-in kick
+    uppercut: mv({ startup: 6, active: 3, recovery: 29, hitstun: 28, blockstun: 11, dmg: 12, height: 'high', reach: 120, kind: 'special', strength: 'special', chip: true, antiAir: true, knockdown: 'soft', invuln: { vs: 'air', from: 0, to: 11 } }), // S2 Sky Rocket as the DP STRIKE: -20 on block, AA invuln 1-12f vs AIRBORNE ONLY, feet stay planted (a rising knee-to-kick, NOT a dragon punch)
+    cyclone: mv({ startup: 14, active: 4, recovery: 24, hitstun: 24, blockstun: 14, dmg: 12, height: 'high', reach: 140, kind: 'special', strength: 'special', chip: true }), // S1 Dwi Huryeo Chagi as a STRIKE: spinning hook kick at head height (the bible's justified high-kick exception), -13 on block, big recovery — NOT a parry, NOT an evade, NOT a grab
+    slam: mv({ startup: 13, active: 4, recovery: 24, hitstun: 24, blockstun: 14, dmg: 12, height: 'low', reach: 150, kind: 'special', strength: 'special', chip: true, knockdown: 'hard' }), // S3 Tornado Sweep as a LOW STRIKE: spinning low sweep, grounded, HARD KD — NOT a command grab, NOT a slam; -13 on block, KD on hit
+    blastLight: mv({ startup: 12, active: 4, recovery: 20, hitstun: 23, blockstun: 15, dmg: 12, height: 'mid', reach: 130, kind: 'special', strength: 'special', chip: true, knockdown: 'soft', rush: true }), // S4 Hunting Hawk, light: RUSH STRIKE, NOT a projectile (-8 on block)
+    blastHeavy: mv({ startup: 14, active: 4, recovery: 26, hitstun: 24, blockstun: 19, dmg: 14, height: 'mid', reach: 135, kind: 'special', strength: 'special', chip: true, knockdown: 'soft', rush: true }), // S4 Hunting Hawk, heavy: RUSH STRIKE, NOT a projectile (-10 on block; blockstun 19, not the archetype 14, so adv() reports the bible's -10)
+    airJab: mv({ startup: 4, active: 6, recovery: 0, hitstun: 13, blockstun: 9, dmg: 4, height: 'high', reach: 105, kind: 'air', strength: 'light', antiAir: true }),
+    airKick: mv({ startup: 6, active: 99, recovery: 0, hitstun: 17, blockstun: 13, dmg: 8, height: 'high', reach: 120, kind: 'air', strength: 'medium' }), // active until landing; deep = more advantage, capped +8 on block; NO cross-up
+    throw: mv({ startup: 5, active: 3, recovery: 20, hitstun: 0, blockstun: 0, dmg: 8, height: 'throw', reach: 70, kind: 'throw', strength: 'medium', knockdown: 'hard', unblockable: true }),
+  };
   // structure, numbers from the archetype (jab/kick/sweep/overhead/DP
   // startups) with the standard advantage targets. A fighter's blast slot
   // is a projectile ('proj') or an advancing rush strike ('rush') per
@@ -886,6 +998,7 @@
     if (def.key === 'daichi') return { hp: 120, walk: 140, jumpV: -660, dmgMul: 1.15, airDash: false, crossup: false };
     if (def.key === 'sora') return { hp: 88, walk: 215, jumpV: -680, dmgMul: 0.85, airDash: true, crossup: true };
     if (def.key === 'kenji') return { hp: 90, walk: 165, jumpV: -660, dmgMul: 0.90, airDash: false, crossup: false };
+    if (def.key === 'min-jun') return { hp: 88, walk: 215, jumpV: -680, dmgMul: 0.85, airDash: false, crossup: false };
     const a = ARCHETYPES[def.archetype] || ARCHETYPES.balanced;
     return { hp: a.hp, walk: a.walk, jumpV: -660, dmgMul: a.dmgMul, airDash: !!a.airDash, crossup: !!a.crossup };
   }
@@ -899,13 +1012,14 @@
     if (def.key === 'daichi') return DAICHI_MOVES;
     if (def.key === 'sora') return SORA_MOVES;
     if (def.key === 'kenji') return KENJI_MOVES;
+    if (def.key === 'min-jun') return MINJUN_MOVES;
     return buildArchetypeMoves(def);
   }
   // Test hooks (headless verification reads these, never the UI).
   window.FG_ROSTER = ROSTER;
   window.FG_FACTIONS = FACTIONS;
   window.FG_ARCHETYPES = ARCHETYPES;
-  window.FG_MOVES = { ember: EMBER_MOVES, kage: KAGE_MOVES, 'mei-lin': MEILIN_MOVES, renji: RENJI_MOVES, akira: AKIRA_MOVES, yuki: YUKI_MOVES, daichi: DAICHI_MOVES, sora: SORA_MOVES, kenji: KENJI_MOVES };
+  window.FG_MOVES = { ember: EMBER_MOVES, kage: KAGE_MOVES, 'mei-lin': MEILIN_MOVES, renji: RENJI_MOVES, akira: AKIRA_MOVES, yuki: YUKI_MOVES, daichi: DAICHI_MOVES, sora: SORA_MOVES, kenji: KENJI_MOVES, 'min-jun': MINJUN_MOVES };
   window.FG_MOVES_FOR = (key) => fighterMoves(FIGHTERS[key]);
   window.FG_STATS_FOR = (key) => fighterStats(FIGHTERS[key]);
   window.FG_ADV = adv;
@@ -915,8 +1029,8 @@
   const TEX = {};
   let assetsLoaded = false, assetsLoading = false;
   // v0.7.1 — startup loading screen: REAL progress, not a fake timer.
-  // loadState tracks the actual files being fetched: 45 sprite sheets
-  // (Ember + Kage + Mei-Lin + Renji + Akira + Yuki + Daichi + Sora + Kenji × 5) + 4 stage images = 49 assets. The 33
+  // loadState tracks the actual files being fetched: 50 sprite sheets
+  // (Ember + Kage + Mei-Lin + Renji + Akira + Yuki + Daichi + Sora + Kenji + Min-jun × 5) + 4 stage images = 54 assets. The 32
   // stand-in fighters are canvas-drawn at runtime — they are NOT loading
   // assets and never count toward the bar. Test hook: window.FG_LOAD.
   const loadState = { total: 0, done: 0, failed: [], current: '' };
@@ -940,8 +1054,8 @@
     if (assetsLoading) { const t = setInterval(() => { if (assetsLoaded) { clearInterval(t); cb(); } }, 100); return; }
     assetsLoading = true;
     const jobs = [];
-    const LOAD_LABELS = { ember: 'Ember', kage: 'Kage', 'mei-lin': 'Mei-Lin', renji: 'Renji', akira: 'Akira', yuki: 'Yuki', daichi: 'Daichi', sora: 'Sora', kenji: 'Kenji' };
-    ['ember', 'kage', 'mei-lin', 'renji', 'akira', 'yuki', 'daichi', 'sora', 'kenji'].forEach((k) => ['01-simple-combos', '02-special-combos', '03-special-moves', '04-movement-defense', '05-walk']
+    const LOAD_LABELS = { ember: 'Ember', kage: 'Kage', 'mei-lin': 'Mei-Lin', renji: 'Renji', akira: 'Akira', yuki: 'Yuki', daichi: 'Daichi', sora: 'Sora', kenji: 'Kenji', 'min-jun': 'Min-jun' };
+    ['ember', 'kage', 'mei-lin', 'renji', 'akira', 'yuki', 'daichi', 'sora', 'kenji', 'min-jun'].forEach((k) => ['01-simple-combos', '02-special-combos', '03-special-moves', '04-movement-defense', '05-walk']
       .forEach((s) => jobs.push({ name: k + '_' + s, url: FIGHTERS[k].dir + s + '.png', label: LOAD_LABELS[k] + ' ' + s + ' sprites' })));
     STAGES.forEach((s, i) => jobs.push({ name: 'stage_' + i, url: s.file, label: s.name + ' stage' }));
     loadState.total = jobs.length; loadState.done = 0; loadState.failed = [];
@@ -1124,7 +1238,7 @@
         // FIGHTER SELECT — all 42, grouped by faction
         body = h('div', { className: 'menu-card wide' },
           h('h1', {}, h('span', { className: 'ember' }, 'PICK'), ' ', h('span', { className: 'kage' }, 'YOUR FIGHTER')),
-          h('p', { className: 'tag' }, (this.mode === 'arcade' ? 'ARCADE TOURNAMENT · ' : 'VS CPU · ') + 'CPU: ' + DIFFS[this.dIdx].name + ' — tap ⚙ to change. Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora and Kenji have real sprite sheets; the other 33 are temporary stand-in drawings — real art comes one fighter at a time.'),
+          h('p', { className: 'tag' }, (this.mode === 'arcade' ? 'ARCADE TOURNAMENT · ' : 'VS CPU · ') + 'CPU: ' + DIFFS[this.dIdx].name + ' — tap ⚙ to change. Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora, Kenji and Min-jun have real sprite sheets; the other 32 are temporary stand-in drawings — real art comes one fighter at a time.'),
           FACTIONS.map((fac, fi) =>
             h('div', { className: 'faction-block' },
               h('h3', { style: { color: fac.color } }, fac.name + ' — ' + fac.sub),
@@ -1247,6 +1361,32 @@
       const a = this.anims;
       if (!a) return null;
       const k = this.def.key;
+      if (k === 'min-jun') {
+        // Min-jun (characters/min-jun-park.md): the four special slots map onto
+        // his bible's S1-S4, NOT onto the generic uppercut/cyclone/slam/
+        // blast shapes. See MINJUN_MOVES for the slot mapping — the blast
+        // pair is NOT split (light + heavy are both S4 rush strikes) and
+        // the DP slot (S2 Sky Rocket) is a STRIKE, not a grab; the
+        // cyclone slot (S1 Dwi Huryeo Chagi) is a STRIKE, not a parry or
+        // evade; the slam slot (S3 Tornado Sweep) is a LOW STRIKE, not a
+        // command grab. The overhead →+J does NOT use the head kick
+        // (01-4-4) — the bible bans high kicks as normals, so it uses
+        // 01-2-2 (ap chagi, body height, tagged high).
+        switch (name) {
+          case 'uppercut': return { anim: a.special_2_minjun_sky_rocket, phase: true }; // S2 Sky Rocket as the DP STRIKE (AA, feet planted — a rising knee-to-kick, NOT a dragon punch)
+          case 'cyclone': return { anim: a.special_1_minjun_dwi_huryeo, phase: true }; // S1 Dwi Huryeo Chagi (spinning hook kick at head height, the bible's justified high-kick exception)
+          case 'slam': return { anim: a.special_3_minjun_tornado_sweep, phase: true }; // S3 Tornado Sweep (spinning low sweep, grounded, HARD KD — a low strike, NOT a grab)
+          case 'blastLight': case 'blastHeavy': return { anim: a.special_4_minjun_hunting_hawk, phase: true }; // S4 Hunting Hawk (advancing double kick, rush strikes, NOT a projectile)
+          case 'crouchPunch': return { anim: a.special_2_minjun_sky_rocket, idx: 0 }; // Sky Rocket dip frame as the cr. attack
+          case 'sweep': return { anim: a.simple_combo_3_minjun_huryeo_hook, idx: 0 }; // the low dollyo to the thigh IS frame 0 of Huryeo Hook
+          case 'overhead': return { anim: a.simple_combo_2_minjun_mireo_push, idx: 1 }; // ap chagi (A2 frame 1), body height, tagged high — NOT the head kick
+          case 'stepKick': return { anim: a.special_4_minjun_hunting_hawk, idx: 1 }; // ap chagi advancing (S4 frame 1)
+          case 'airJab': return { anim: a.jump, idx: 1 };
+          case 'airKick': return { anim: a.jump, idx: 2 };
+          case 'throw': return { anim: a.simple_combo_1_minjun_bandal_barrage, idx: 0 }; // A1 bandal opener as the grab pose — flagged: needs a drawn throw frame later
+          default: return null;
+        }
+      }
       if (k === 'kenji') {
         // Kenji (characters/kenji-watanabe.md): the four special slots map onto
         // his bible's S1-S4, NOT onto the generic uppercut/cyclone/slam/
@@ -1478,6 +1618,7 @@
         if (k === 'daichi') return 'simple_combo_1_daichi_tsuppari';
         if (k === 'sora') return 'simple_combo_1_sora_twin_thrust';
         if (k === 'kenji') return 'simple_combo_1_kenji_long_line';
+        if (k === 'min-jun') return 'simple_combo_1_minjun_bandal_barrage';
         return null;
       }
       if (k === 'ember') return 'simple_combo_2_hook_kick';
@@ -1489,6 +1630,7 @@
       if (k === 'daichi') return 'simple_combo_2_daichi_yorikiri';
       if (k === 'sora') return 'simple_combo_2_sora_hook_pull';
       if (k === 'kenji') return 'simple_combo_2_kenji_wrap_pull';
+      if (k === 'min-jun') return 'simple_combo_2_minjun_mireo_push';
       return null;
     }
     tryPunch() {
@@ -1530,6 +1672,7 @@
         else if (k === 'daichi') { pre = 'special_combo_' + n + '_daichi_'; names = { 1: 'tachiai', 2: 'shitatenage', 3: 'sukuinage', 4: 'kubinage' }; }
         else if (k === 'sora') { pre = 'special_combo_' + n + '_sora_'; names = { 1: 'raven_flow', 2: 'feather_exchange', 3: 'crow_cross', 4: 'hood_turn' }; }
         else if (k === 'kenji') { pre = 'special_combo_' + n + '_kenji_'; names = { 1: 'meteor_circle', 2: 'chain_exchange', 3: 'long_pull', 4: 'coat_turn' }; }
+        else if (k === 'min-jun') { pre = 'special_combo_' + n + '_minjun_'; names = { 1: 'machine_gun', 2: 'switch_step', 3: 'back_kick', 4: 'chamber_feint' }; }
         else { pre = 'special_combo_' + n + '_shadow_'; names = { 1: 'rush', 2: 'cyclone', 3: 'slam', 4: 'flurry' }; }
         if (this.startAttack(pre + names[n])) { this.spCdF = Math.round(1.2 * 60); return true; }
       }

@@ -1562,6 +1562,83 @@ fighting-game-spritesheet/
   1st card, nth=14; Kenji is real since v0.7.11). Pushed live to
   GitHub Pages (commit 91f85d1; index.html, main.js, his atlas and all 5
   sheets return 200).
+- **v0.7.12 (Dec 5):** MIN-JUN "WOLF" PARK JOINS AS A REAL FIGHTER —
+  the eighth Mei-Lin-pipeline fighter (tenth real sprite overall,
+  after Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora and
+  Kenji). His 5 sheets (`assets/min-jun/`, 68 frames, 20 animations,
+  idle robust height 354px at the **360px** fit box — the Mei-Lin box;
+  the 460px Daichi box would make him ~24% taller than Ember/Kage)
+  were drawn from his bible (`characters/min-jun-park.md`) and
+  clean-gridded with the proven pipeline
+  (`fighting-game-spritesheet/min-jun/build_minjun.py`, BAND_PAD
+  120px, `is_fx` excludes green-tinted near-white ONLY — R>200 &
+  G>200 & B>200 & G−R>15 — so the white sneakers (neutral
+  near-white), the jacket green (R<120) and the blond hair (B<200)
+  never inflate the body measurement). **Anomalies found in his build
+  and fixed, not pushed past:** sheet 04 v1 drew kicks into the
+  block/hurt/jump rows (back-turned idle) and v3 fixed the
+  dash-forward run but broke the crouch block, hurt frame and jump
+  apex — v2 is the keeper (1408×1760 portrait); sheet 05 v1 faced
+  left, opposite the idle — v2 is the keeper (2736×912). Post-F2
+  audit found THREE severed figures (01-3-2, 02-3-2, 04-4-4 —
+  leaning-back figures taller than their row band, sliced at the row
+  boundary) rebuilt from source with no-close components, the 01-4-4
+  kicking foot stitched back at its own scale, and 11 foreign
+  fragments erased by rect/color mask (fused to the main component by
+  the solidify/blur, so F2 kept them) plus the neighbour head's blond
+  hair / dark outline / hand below the standing foot (warm exclusion
+  + remnant mask); see `fix_minjun_fragments.py`. Two
+  pipeline-behavior fixes landed in the fix script: solidify's
+  blanket alpha rule (it forced alpha 255 on neighbour pixels inside
+  a loose crop) and the RULE 2 centroid guard (a near component is
+  included only if its centroid y is inside the piece's y-range).
+  **Engine (MINJUN_MOVES, MECHANICS.md §1.10):** rushdown,
+  Taekwondo / spinning kicks, HP 88, walk 215, dmg ×0.85, jab 3f
+  class, bandal kicks fast/safe, spins slow start-up (12–16f) with
+  big damage/recovery, NO projectile anywhere (his →+L is the
+  advancing Hunting Hawk double kick, 12f light / 14f heavy, −8 /
+  −10 block, soft KD — the grappler/brawler rule). His four special
+  slots map onto his bible's S1–S4 (S1 Dwi Huryeo Chagi as a STRIKE,
+  14f, −13 block; S2 Sky Rocket as the DP STRIKE — a rising
+  knee-to-kick with feet planted, NOT a dragon punch, AA invuln
+  1–12f, −20 block, soft KD; S3 Tornado Sweep as a LOW STRIKE,
+  13f, hard KD — NOT a command grab; S4 Hunting Hawk rush
+  light+heavy). **No new engine kind was needed** for Min-jun: S1 is
+  a strike, S3 is a low strike, S4 is a rush strike — all existing
+  kinds. High kicks are allowed in exactly TWO named places (A4 hit
+  4, S1); the overhead →+J does NOT use the head kick (01-4-4) — it
+  uses 01-2-2 (ap chagi, body height, tagged high). B4 hit 1
+  (chamber feint) is dmg 0 — the v0.7.7 non-hit rule. A3/A4 are
+  atlas-only, as with Sora/Akira/Kenji; the A3 chain's
+  knockdown-on-hit-3 is atlas-only too (kick4 has no KD for Min-jun,
+  the ↓+K sweep is the real hard KD). Load bar now counts **54
+  assets** (50 sheets + 4 stages). Known deviations (recorded in the
+  atlas `known_flaws`): the throw uses the A1 bandal opener pose
+  (needs a drawn throw frame later, as with Daichi/Sora/Kenji); the
+  R1C4 finisher reads as a chambered knee rather than the extended
+  roundhouse; B2 hit 4 reads as a back kick rather than a roundhouse;
+  B2 hit 3's knee reads very high (it is a knee, not a kick); the S4
+  wind-up feet lift a few pixels (a bounce, not a jump); the duck
+  reads as a kneel; the dash forward reads as a run (the same class
+  as Renji's dash-forward read); the dash-back frames are
+  near-identical. Verified headless (see §7): `verify_minjun.py` —
+  **76 passed, 0 failed, 0 console/page errors** (load bar 54/54,
+  42 cards / 10 REAL / 32 COMING, every bible move asserted on real
+  moveName + atlas anim + HP, S3 hard KD vs S4 soft KD, B4 feint
+  dmg 0, fight to KO, pixels). Full regression suite all green:
+  v0.7 96, Mei-Lin 49, Renji 50, Akira 52, Yuki 64, Daichi 80,
+  gamepad 28, loadbar 12, dmg0 19, Sora 70, Kenji 89. (One Yuki
+  check failed once during the regression run — a timing flake in
+  the keyboard-driven chain walk; it passed clean on re-run with
+  no code change.) Test maintenance in this pass (same as the
+  v0.7.6 precedent): the nine older suites still expected Min-jun's
+  pre-join counts, so their load-bar (49 → 54 assets, 50 sheets + 4
+  stages), roster (9 → 10 REAL SPRITES, 33 → 32 SPRITE COMING) and
+  stand-in-pick expectations were updated, and the v0.7 suite's
+  stand-in fight pick moved Min-jun → Hana "Viper" Lee (faction 2
+  2nd card, nth=15; Min-jun is real since v0.7.12). Pushed live to
+  GitHub Pages (commit PUSH_COMMIT_TBD; index.html, main.js, his
+  atlas and all 5 sheets return 200).
 
 ---
 

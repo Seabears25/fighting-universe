@@ -771,7 +771,160 @@ see fix_kenji_fragments.py. The R5C2 rebuild reads as a ~320deg loop
 arc and the R5C3 loop as a ~300deg arc (both cut at two strand points
 by the x=555 split), recorded in the atlas `known_flaws`.
 
-### 1.10 Stand-in fighters (the other 33)
+### 1.10 Min-jun — rushdown, Taekwondo / spinning kicks (HP 88, walk 215 px/s, damage ×0.85)
+
+Eighth real fighter after Kenji (v0.7.12). Bible:
+`characters/min-jun-park.md`. Neon-green/black tracksuit, white
+sneakers, bleached hair. His fastest normals are KICKS (bandal chagi,
+3–4f class); whiffed spins very punishable; dash-in + chamber feint
+are his approach. Beats zoners once inside (fastest legs, spin
+punishes whiffed pokes); loses to grapplers who get inside his
+kicking range and to brawlers who out-trade his thin hands up close.
+**No projectile anywhere** — his →+L is the advancing Hunting Hawk
+double kick (12f light / 14f heavy, rush strikes, soft KD — the
+grappler/brawler rule, §1.3). **High kicks are allowed in exactly TWO
+named places** (the bible's Flags exception): A4 hit 4 (dollyo head
+kick) and S1 (spinning hook kick at head height). Every other kick is
+body height or below. Spinning kicks are a real-world Flags exception
+(grounded 180°/360° turns on one support foot, knee chambers BEFORE
+the turn, never a weapon spin/tornado/flip; the jumping tornado kick
+is banned). No teleport, no thrown weapon, no uppercut launcher.
+S3 Tornado Sweep is a GAME INVENTION (spinning low sweep, grounded,
+hard KD); S4 Hunting Hawk is a real sparring combination (advancing
+double kick); B4 hit 1 (chamber feint) is a GAME INVENTION. The jump
+is the bible's one jump attack (tucked, air jab + air kick only — no
+air dash, no cross-up air kick).
+
+| Move | Input | Startup | Active | Recovery | Hitstun | Blockstun | Dmg | Height | Reach | Adv hit | Adv block | Notes |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Jab 1 | J | 3 | 2 | 8 | 12 | 8 | 4 | mid | 120 | +3 | −1 | bandal chagi (A1 hit 1): 3f class — J plays kicks, his fastest normals are kicks |
+| Jab 2 | J | 4 | 2 | 9 | 13 | 9 | 5 | mid | 120 | +3 | −1 | bandal chagi (A1 hit 2) |
+| Jab 3 | J | 4 | 2 | 10 | 14 | 10 | 6 | mid | 120 | +3 | −1 | bandal chagi (A1 hit 3) |
+| Jab 4 | J | 5 | 3 | 11 | 16 | 12 | 7 | mid | 120 | +3 | −1 | dollyo chagi finisher (A1 hit 4) |
+| Jab 5 | J | 5 | 3 | 12 | 17 | 11 | 8 | mid | 120 | +3 | −3 | chain hit 5 (unreachable in the 4-hit string; defined for completeness) |
+| Kick 1 | K | 6 | 3 | 11 | 15 | 10 | 5 | mid | 125 | +2 | −3 | mireo chagi push (A2 hit 1) |
+| Kick 2 | K | 7 | 3 | 12 | 16 | 11 | 6 | mid | 125 | +2 | −3 | mireo chagi push (A2 hit 2) |
+| Kick 3 | K | 7 | 3 | 13 | 17 | 11 | 7 | mid | 125 | +2 | −4 | mireo chagi push (A2 hit 3) |
+| Kick 4 | K | 9 | 4 | 15 | 19 | 12 | 10 | mid | 125 | +1 | −6 | dollyo finisher (A2 hit 4): **NO knockdown** — see below |
+| Kick 5 | K | 10 | 4 | 16 | 20 | 13 | 10 | mid | 125 | +1 | −6 | chain hit 5 (unreachable in the 4-hit string; defined for completeness) |
+| Crouch HP | ↓+J | 6 | 3 | 12 | 14 | 10 | 5 | mid | 105 | 0 | −4 | anti-air (Sky Rocket dip frame 03-2-1), a rising-knee dip |
+| Sweep | ↓+K | 9 | 3 | 22 | — | 11 | 8 | low | 120 | KD | −13 | hard knockdown (A3 frame 0, low dollyo to the thigh) — the real knockdown |
+| Overhead | →+J | 20 | 3 | 15 | 19 | 13 | 9 | high | 120 | +2 | −4 | reactable (20f), ap chagi (A2 frame 1), body height, TAGGED high — **NOT** the head kick (01-4-4); see below |
+| Step kick | →+K | 8 | 3 | 12 | 17 | 11 | 8 | mid | 130 | +3 | −3 | ap chagi advancing (S4 frame 1), dash-in kick |
+| Sky Rocket (DP) | L | 6 | 3 | 29 | 28 | 11 | 12 | high | 120 | KD | −20 | S2 as the DP **STRIKE**, AA invuln 1–12f vs AIRBORNE ONLY, soft KD, chip. Feet stay planted — a rising knee-to-kick, NOT a dragon punch |
+| Dwi Huryeo Chagi | ←+L | 14 | 4 | 24 | 24 | 14 | 12 | high | 140 | −3 | −13 | S1 as a **STRIKE** (kind 'special') — spinning hook kick at head height, the bible's justified high-kick exception; slow, punishable on block; NOT a parry, NOT an evade, NOT a grab |
+| Tornado Sweep | ↓+L | 13 | 4 | 24 | 24 | 14 | 12 | low | 150 | KD | −13 | S3 as a **LOW STRIKE** (kind 'special') — spinning low sweep, grounded, HARD KD; NOT a command grab, NOT a slam |
+| Hunting Hawk (light) | →+L | 12 | 4 | 20 | 23 | 15 | 12 | mid | 130 | 0 | −8 | S4, RUSH strike, NOT a projectile, chip, soft KD |
+| Hunting Hawk (heavy) | ↓→+L | 14 | 4 | 26 | 24 | 19 | 14 | mid | 135 | −5 | −10 | S4, RUSH strike, NOT a projectile, chip, soft KD (blockstun 19, not the archetype 14, so adv() reports the bible's −10) |
+| Air jab | air J | 4 | 6 | — | 13 | 9 | 4 | high | 105 | — | — | air-to-air capable |
+| Air kick (jump-in) | air K | 6 | until landing | — | 17 | 13 | 8 | high | 120 | — | — | deep = more advantage, capped +8 block / +10 hit; NO cross-up |
+| Throw | J+K / T / THR | 5 | 3 | 20 | — | — | 8 | throw | 70 | KD | — | hard KD, tech window 8f |
+
+**Slot mapping (his bible's S1–S4 onto the four special slots):**
+uppercut slot (L) → S2 Sky Rocket as the DP **strike**; cyclone slot
+(←+L) → S1 Dwi Huryeo Chagi as a **STRIKE** (kind 'special'); slam
+slot (↓+L) → S3 Tornado Sweep as a **LOW STRIKE** (kind 'special');
+blastLight (→+L) → S4 Hunting Hawk light as a RUSH strike (kind
+'special', rush: true); blastHeavy (↓→+L) → S4 Hunting Hawk heavy as
+a RUSH strike (kind 'special', rush: true). **The blast pair is NOT
+split** (unlike Yuki §1.6): both blast slots are S4 rush strikes,
+light and heavy — the bible's S4 is an advancing double kick, and
+the low strike (S3 Tornado Sweep) is testable without splitting.
+Both blast slots use the special_4 (S4 Hunting Hawk) animation. The
+atlas has all four S1–S4 animations either way. **No new engine kind
+was needed** for Min-jun: S1 is a strike, S3 is a low strike, S4 is a
+rush strike — all existing kinds.
+
+**S2 Sky Rocket — a rising knee-to-kick, not a dragon punch.** The
+bible calls S2 a rising knee-to-kick DP translation and says the feet
+stay planted (not a dragon punch); it is wired as the DP-slot strike
+(6f startup, 3f active, 29f recovery, 12 damage, high, 120 reach,
+chip, soft KD, AA invuln 1–12f vs AIRBORNE ONLY, −20 on block). It is
+reported plainly as the bible's DP translation, not as a dragon punch
+and not as a grab.
+
+**S1 Dwi Huryeo Chagi — a strike, not a parry/evade/grab.** The bible
+says S1 is a spinning hook kick at head height (one of the TWO
+justified high-kick exceptions); it is wired as the cyclone-slot
+strike (14f startup, 4f active, 24f recovery, 12 damage, high, 140
+reach, chip, −13 on block). It is a strike — the cyclone slot holds
+whatever the bible's S1 is, and Min-jun's S1 is a kick, not a
+parry/evade/grab. Verified in `verify_minjun.py` §E: the move deals
+12 (×0.85 → 10) on hit and is −13 on block.
+
+**S3 Tornado Sweep — a low strike with a hard KD, not a grab.** The
+bible says S3 is a spinning low sweep (a GAME INVENTION, grounded,
+hard KD); it is wired as the slam-slot low strike (13f startup, 4f
+active, 24f recovery, 12 damage, low, 150 reach, chip, HARD KD,
+−13 on block). It is a strike — the slam slot holds whatever the
+bible's S3 is, and Min-jun's S3 is a sweep, not a grab. Verified in
+`verify_minjun.py` §E: the move hard-knockdowns on hit (the foe is
+down in hard-KD time, not soft).
+
+**The overhead →+J does NOT use the head kick.** The bible bans high
+kicks as normals (the high-kick rule); the only justified high kicks
+are A4 hit 4 and S1. The overhead uses 01-2-2 (ap chagi, A2 frame 1),
+body height, tagged high in the move table. It is documented plainly
+here and in `main.js` (atlasForMove) — the head kick (01-4-4) is never
+used as a normal.
+
+**B4 hit 1 (chamber feint) is dmg 0 — the v0.7.7 non-hit rule.** The
+bible says B4 hit 1 is a chamber feint (a GAME INVENTION) — the feint
+connects, deals nothing, no stun, and the chain continues to hit 2.
+The atlas damage array is [0, 6, 7, 8] and the finisher path already
+skips 0-damage frames (the Kenji B1 precedent), so the feint plays
+through exactly like Daichi's A2 grip and Kenji's A2 wrap. Verified
+in `verify_minjun.py` §E: the feint leaves the foe's HP and stun
+unchanged and the chain continues to hit 2.
+
+**The A3 chain's knockdown is atlas-only.** The bible gives A3 (Huryeo
+Hook) a knockdown on hit 3, but the A-string finishers are kicks, not
+knockdowns: kick4 is wired with NO knockdown for Min-jun (unlike
+Daichi's kick4, which has the hard KD). The ↓+K sweep (9f, −13, hard
+KD) is the real knockdown; the A3 chain's KD exists only in the atlas
+damage array ([5, 6, 7, 8], no kinds entry), the same way Sora's,
+Akira's and Kenji's A3 are atlas-only.
+
+**B-string finishers are all strikes (no kinds arrays).** Every B-string
+finisher frame is a kick — no finisher throws, so no per-frame `kinds`
+entry, and the v0.7.9 finisher-strike step-in applies (a finisher
+strike steps toward the foe the way throw frames do, but only while
+the foe is farther than at finisher start). Expected HP (atlas damage
+×0.85, rounded per hit): A1 18, A2 24, B1 22, B2 22, B3 24, B4 18 —
+verified in `verify_minjun.py` §D. A3/A4 are atlas-only, as with
+Sora/Akira/Kenji. The throw uses the A1 bandal opener pose (01-1-1,
+no drawn throw frame yet, like Daichi/Sora/Kenji).
+
+Pipeline note (build_minjun.py): the fit box is 360px (the
+Mei-Lin/Akira/Yuki/Sora/Kenji box); BAND_PAD is 120px; is_fx excludes
+green-tinted near-white ONLY (R>200 & G>200 & B>200 & G−R>15) — the
+white sneakers are neutral near-white, the jacket green is R<120,
+the hair blond is B<200, so neither is near-white. Sheet 04 v2 is
+the keeper (1408×1760 portrait) — v1 drew kicks into the
+block/hurt/jump rows (back-turned idle); v3 fixed the dash-forward
+run but broke the crouch block, hurt frame and jump apex. Sheet 05
+v2 is the keeper (2736×912) — v1 faced left, opposite the idle.
+Post-F2 audit found THREE severed figures (01-3-2, 02-3-2, 04-4-4 —
+leaning-back figures taller than their row band, sliced at the row
+boundary) rebuilt from source with no-close components, the 01-4-4
+kicking foot stitched back at its own scale, and 11 foreign fragments
+erased by rect/color mask (fused to the main component by the
+solidify/blur, so F2 kept them) plus the neighbour head's blond hair
+/ dark outline / hand below the standing foot (warm exclusion +
+remnant mask); see fix_minjun_fragments.py. Two pipeline-behavior
+fixes landed in the fix script: solidify's blanket alpha rule (it
+forced alpha 255 on neighbour pixels inside a loose crop) and the
+RULE 2 centroid guard (a near component is included only if its
+centroid y is inside the piece's y-range). The R1C4 finisher reads
+as a chambered knee rather than the extended roundhouse, the B2 hit
+4 reads as a back kick rather than a roundhouse, the B2 hit 3 knee
+reads very high (it is a knee, not a kick), the S4 wind-up feet lift
+a few pixels (a bounce, not a jump), the duck reads as a kneel, the
+dash forward reads as a run (the same class as Renji's dash-forward
+read), and the dash-back frames are near-identical — all recorded in
+the atlas `known_flaws`.
+
+### 1.11 Stand-in fighters (the other 32)
 
 Same move structure, numbers generated from their archetype
 (`buildArchetypeMoves()` in `main.js`, archetype table in §9):
@@ -1038,9 +1191,9 @@ frame and is flagged here as needing a drawn frame later.
 
 ---
 
-## 11. Stand-in fighters (the other 33)
+## 11. Stand-in fighters (the other 32)
 
-Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora and Kenji use their real sprite sheets. The other 33 are TEMPORARY
+Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora, Kenji and Min-jun use their real sprite sheets. The other 32 are TEMPORARY
 canvas-drawn stand-ins matched to their ROSTER.md style / weapon / colours /
 silhouette (laser sword glows, bat with wire, butterfly knives, tonfa, war
 fans, and so on). The select screen says "SPRITE COMING" on every stand-in
