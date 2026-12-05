@@ -868,6 +868,7 @@ fighting-game/
     verify_gamepad.py   headless Playwright checks (v0.7.1: Xbox controller, mocked Gamepad API)
     verify_loadbar.py   headless Playwright checks (v0.7.1: startup loading screen, real progress + blocked asset)
     verify_meilin.py    headless Playwright checks (v0.7.2: Mei-Lin real — load bar 19, every bible move, parry, KO)
+    verify_renji.py     headless Playwright checks (v0.7.3: Renji real — load bar 24, every bible move, parry, KO)
     magenta_check.py    composite frames onto magenta to check the FILL RULE
     *.png               screenshots from verification runs
 
@@ -1097,6 +1098,49 @@ fighting-game-spritesheet/
   connect frame — the pin now runs on requestAnimationFrame and p2
   starts 30px left of p1, so the cross-up lands 5/5 deterministically.
   No game code changed for that fix; the mechanic was already correct.
+
+- **v0.7.3 (Dec 5):** RENJI JOINS AS A REAL FIGHTER — the second real
+  fighter after Mei-Lin, following her proof run exactly. His 5 sheets
+  (`assets/renji/`, 68 frames, 20 animations, idle robust height 354px
+  vs Ember 368 / Kage 358 / Mei-Lin 334) were drawn from his bible
+  (`characters/renji-mori.md`) and clean-gridded with the proven
+  pipeline (`fighting-game-spritesheet/renji/build_renji.py`). One new
+  pipeline fix landed with him and is now part of the runbook (§8): the
+  **horizontal split** for a component wider than 1.45× the nominal cell
+  width splits at the darkest vertical column in the RIGHT half of the
+  bbox — the middle-third window cut sheet 03's thrust blade in half
+  (blade tip ~1022, noto body ~1078, gap ~1045). **Engine
+  (RENJI_MOVES, MECHAINCS.md §1.4):** shoto, HP 100, walk 175, dmg
+  ×1.00, 4–6f draw cuts (+3 hit / −1 block), sweep 10f −12 hard KD,
+  overhead 20f reactable, Kiriage DP 6f AA invuln 1–12f −20 block, NO
+  projectile anywhere. His four special slots map onto his bible's
+  S1–S4 (Nukitsuke rekka rush / Ukenagashi parry / Kiriage scoop /
+  Oikakegiri thrust light+heavy) — the parry reuses the 'parry' kind
+  from v0.7.2, no new engine kind. **S1/S4 decision:** the blast slots
+  take the S4 thrust pair (the only two-form special) and the slam slot
+  takes S1 in its single ↓+L form, per the bible's explicit "→+L is the
+  advancing Oikakegiri thrust, not a blast" — S1 has one form in-game,
+  recorded in MECHAINCS.md §1.4. Load bar now counts **24 assets**
+  (20 sheets + 4 stages). Known deviations (recorded in the atlas
+  `known_flaws`): B1 finisher reads as the noto end pose and B3 as a
+  two-handed thrust (a v2 fix put the thrusts in but broke two other
+  cells, so v1 ships); S3 rises on one leg; the dash forward reads as a
+  run, not the suri-ashi glide; S2/S3-recovery/S4 blades are pale steel,
+  not glowing cyan; the throw uses a Shohatto draw pose (needs a drawn
+  throw frame later, MECHAINCS.md §10). Verified headless (see §7):
+  `verify_renji.py` — **50 passed, 0 failed, 0 console/page errors**
+  (load bar 24/24, 4 real sprites, every bible move A1–A4/B1–B4/S1–S4
+  run and asserted, parry catch, fight to KO as Renji, magenta +
+  ground checks). The v0.7 regression suite was re-run with its stale
+  expectations updated (4 real / 38 coming; the stand-in fight now
+  uses Akira) and passes 96/96. Test-only fix en route: the A1/A2 chain
+  driver first used fixed 150ms sleeps, which miss the chain window
+  once hitstop stretches a hit — it now polls `state==='idle'` and
+  `comboWindowUntil > game.time` (the timed-press path); the first
+  polling version read `G.time` (undefined — the scene has no `time`,
+  only `game.time`), so the window never looked open. No game code
+  changed for either fix; the chain mechanic was already correct, and
+  the mash/queue path is proven by the KO section's real keyboard mash.
 
 ---
 

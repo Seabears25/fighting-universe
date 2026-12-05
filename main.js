@@ -23,6 +23,18 @@
 // S1-S4 (rekka rush strikes / Chi Sao parry / Kop Cham command grab /
 // Lau Cham scoop) — the parry is a NEW kind, 'parry', resolved in
 // tryMeleeHit. She is the template for the remaining 39 stand-ins.
+// v0.7.3 — RENJI JOINS AS A REAL FIGHTER. His 5 sheets (assets/renji/)
+// load as real assets (20 sheets + 4 stages = 24). RENJI_MOVES is his
+// bible's game mapping (characters/renji-mori.md): shoto, 4-6f draw cuts
+// (+3 hit / -1 block), sweep 10f -12 hard KD, overhead 20f reactable,
+// Kiriage DP 6f AA invuln 1-12f -20 block. NO projectile anywhere: his
+// ->+L is the advancing Oikakegiri thrust, not a blast. Slot mapping:
+//   uppercut slot (L)      -> S3 Kiriage rising cut (AA, feet planted)
+//   cyclone slot (<-+L)    -> S2 Ukenagashi PARRY (kind 'parry')
+//   slam slot (v+L)        -> S1 Nukitsuke rekka (rush strike)
+//   blast slots (->+L)     -> S4 Oikakegiri thrust (rush strikes, light
+//                            + heavy — the bible's S1 is the slam slot,
+//                            NOT the blast slots; see MECHANICS.md §1.4)
 // Flat ground, no platforms, no stocks. Best of 3 rounds, 99s timer.
 // Built on Pocket 1.0.0 + the game-shipped VDom, same patterns as RANGER CLASH.
 (function () {
@@ -156,7 +168,7 @@
   /* ------------------------------------------------------------ roster */
   // ROSTER.md is the source of truth — this table mirrors it. Working
   // names only; the user names things himself. Ember, Kage + Mei-Lin are
-  // 'real' (existing sprite sheets); the other 39 are TEMPORARY
+  // 'real' (existing sprite sheets); the other 38 are TEMPORARY
   // canvas-drawn stand-ins matched to their style / weapon / colours /
   // silhouette — the select screen says so plainly, and real sheets are
   // drawn one fighter at a time later. Do NOT present stand-ins as
@@ -174,7 +186,7 @@
     { key: 'hui', name: 'HUI', nick: '"Sister" Lan', faction: 0, style: 'Sanda', weapon: 'bat wrapped in barbed wire', archetype: 'brawler', color: '#c0392b', accent: '#111111', build: 'normal', sprite: 'standin', desc: 'Leather jacket, red bandana, boots. The bat does the talking.' },
     // 2. KUROGANE-KAI
     { key: 'kage', name: 'KAGE', nick: '', faction: 1, style: 'Ninjutsu', weapon: 'katana', archetype: 'assassin', color: '#b06bff', accent: '#e0a7ff', build: 'slim', sprite: 'real', dir: 'assets/kage/', atlas: window.KAGE_ATLAS, desc: 'Fast, long-range. Katana reach, shuriken from afar.' },
-    { key: 'renji', name: 'RENJI', nick: '"Blade" Mori', faction: 1, style: 'Kendo / Iaido', weapon: 'laser sword', archetype: 'shoto', color: '#111111', accent: '#00e5ff', build: 'normal', sprite: 'standin', desc: 'Tailored black suit, katana at the hip, slicked hair. One cut, done.' },
+    { key: 'renji', name: 'RENJI', nick: '"Blade" Mori', faction: 1, style: 'Kendo / Iaido', weapon: 'laser sword', archetype: 'shoto', color: '#111111', accent: '#00e5ff', build: 'normal', sprite: 'real', dir: 'assets/renji/', atlas: window.RENJI_ATLAS, desc: 'Tailored black suit, katana at the hip, slicked hair. One cut, done.' },
     { key: 'akira', name: 'AKIRA', nick: '"Fist" Sato', faction: 1, style: 'Karate', weapon: 'bare fists and MMA gloves', archetype: 'brawler', color: '#f5f5f5', accent: '#c0392b', build: 'normal', sprite: 'standin', desc: 'Open gi top, full-back irezumi. Fists like hammers.' },
     { key: 'yuki', name: 'YUKI', nick: '"Snow" Tanaka', faction: 1, style: 'Aikido / Judo', weapon: 'tonfa', archetype: 'grappler', color: '#ffffff', accent: '#4a6cff', build: 'normal', sprite: 'standin', desc: 'White kimono over dark hakama, calm. Throws everything.' },
     { key: 'daichi', name: 'DAICHI', nick: '"Boar" Ito', faction: 1, style: 'Sumo / Judo', weapon: 'bare hands', archetype: 'tank', color: '#8b4513', accent: '#f9d733', build: 'huge', sprite: 'standin', desc: 'Massive, street clothes stretched tight, topknot. A wall that walks.' },
@@ -325,8 +337,38 @@
     airKick: mv({ startup: 6, active: 99, recovery: 0, hitstun: 17, blockstun: 13, dmg: 8, height: 'high', reach: 120, kind: 'air', strength: 'medium', crossup: true }), // true cross-up air normal
     throw: mv({ startup: 5, active: 3, recovery: 20, hitstun: 0, blockstun: 0, dmg: 8, height: 'throw', reach: 70, kind: 'throw', strength: 'medium', knockdown: 'hard', unblockable: true }),
   };
-
-  // Archetype-generated move tables for the 40 stand-in fighters. Same
+  // Renji — shoto, Kendo / Iaido (characters/renji-mori.md). Draw cuts
+  // 4-6f startup, +3 hit / -1 block; no projectile anywhere in his
+  // table. Slot mapping (MECHANICS.md §1.4):
+  //   uppercut slot (L)      -> S3 Kiriage rising cut (AA, feet planted)
+  //   cyclone slot (<-+L)    -> S2 Ukenagashi PARRY (kind 'parry', see tryMeleeHit)
+  //   slam slot (v+L)        -> S1 Nukitsuke rekka (rush strike)
+  //   blast slots (->+L)     -> S4 Oikakegiri thrust, light + heavy
+  //                            (rush strikes, longest reach — NOT a blast)
+  const RENJI_MOVES = {
+    jab1: mv({ startup: 4, active: 2, recovery: 9, hitstun: 13, blockstun: 9, dmg: 4, height: 'mid', reach: 100, kind: 'normal', strength: 'light' }),
+    jab2: mv({ startup: 4, active: 2, recovery: 10, hitstun: 14, blockstun: 10, dmg: 5, height: 'mid', reach: 100, kind: 'normal', strength: 'light' }),
+    jab3: mv({ startup: 5, active: 2, recovery: 10, hitstun: 15, blockstun: 10, dmg: 6, height: 'mid', reach: 100, kind: 'normal', strength: 'light' }),
+    jab4: mv({ startup: 5, active: 3, recovery: 11, hitstun: 16, blockstun: 11, dmg: 7, height: 'mid', reach: 105, kind: 'normal', strength: 'medium' }),
+    jab5: mv({ startup: 6, active: 3, recovery: 12, hitstun: 17, blockstun: 11, dmg: 8, height: 'mid', reach: 105, kind: 'normal', strength: 'medium' }),
+    kick1: mv({ startup: 7, active: 3, recovery: 12, hitstun: 16, blockstun: 11, dmg: 5, height: 'mid', reach: 115, kind: 'normal', strength: 'light' }),
+    kick2: mv({ startup: 8, active: 3, recovery: 13, hitstun: 17, blockstun: 12, dmg: 6, height: 'mid', reach: 115, kind: 'normal', strength: 'medium' }),
+    kick3: mv({ startup: 8, active: 3, recovery: 14, hitstun: 18, blockstun: 12, dmg: 7, height: 'mid', reach: 115, kind: 'normal', strength: 'medium' }),
+    kick4: mv({ startup: 9, active: 3, recovery: 15, hitstun: 19, blockstun: 12, dmg: 5, height: 'mid', reach: 120, kind: 'normal', strength: 'medium' }),
+    kick5: mv({ startup: 10, active: 4, recovery: 16, hitstun: 20, blockstun: 13, dmg: 10, height: 'mid', reach: 120, kind: 'normal', strength: 'heavy' }),
+    crouchPunch: mv({ startup: 9, active: 4, recovery: 14, hitstun: 23, blockstun: 13, dmg: 9, height: 'mid', reach: 110, kind: 'normal', strength: 'medium', antiAir: true }), // Kiriage dip frame (03-3-1) as the cr. attack: +6/-4
+    sweep: mv({ startup: 10, active: 3, recovery: 22, hitstun: 0, blockstun: 12, dmg: 9, height: 'low', reach: 115, kind: 'normal', strength: 'medium', knockdown: 'hard' }), // ashi-barai (01-3-3): -12 on block
+    overhead: mv({ startup: 20, active: 3, recovery: 15, hitstun: 19, blockstun: 13, dmg: 9, height: 'high', reach: 105, kind: 'normal', strength: 'medium' }), // men cut (01-2-1): reactable 20f
+    stepKick: mv({ startup: 9, active: 3, recovery: 12, hitstun: 16, blockstun: 10, dmg: 8, height: 'mid', reach: 125, kind: 'normal', strength: 'medium' }), // morote-tsuki (01-4-3): +2/-4
+    uppercut: mv({ startup: 6, active: 3, recovery: 29, hitstun: 28, blockstun: 11, dmg: 12, height: 'high', reach: 120, kind: 'special', strength: 'special', chip: true, antiAir: true, knockdown: 'soft', invuln: { vs: 'air', from: 0, to: 11 } }), // S3 Kiriage: -20 on block, AA invuln 1-12f, feet stay planted (NOT a Shoryuken)
+    cyclone: mv({ startup: 8, active: 12, recovery: 24, hitstun: 0, blockstun: 0, dmg: 0, height: 'mid', reach: 0, kind: 'parry', strength: 'light' }), // S2 Ukenagashi parry: 12f catch window, high/mid only, never vs lows/throws/projectiles; success stuns the attacker 30f (see tryMeleeHit)
+    slam: mv({ startup: 12, active: 4, recovery: 20, hitstun: 22, blockstun: 14, dmg: 12, height: 'mid', reach: 130, kind: 'special', strength: 'special', chip: true, knockdown: 'soft', rush: true }), // S1 Nukitsuke rekka, single form: advancing strike, NOT a projectile (-9 on block)
+    blastLight: mv({ startup: 14, active: 4, recovery: 24, hitstun: 22, blockstun: 14, dmg: 12, height: 'mid', reach: 160, kind: 'special', strength: 'special', chip: true, knockdown: 'soft', rush: true }), // S4 Oikakegiri, light: longest reach, advancing thrust, NOT a projectile (-13 on block)
+    blastHeavy: mv({ startup: 12, active: 4, recovery: 30, hitstun: 24, blockstun: 14, dmg: 14, height: 'mid', reach: 165, kind: 'special', strength: 'special', chip: true, knockdown: 'soft', rush: true }), // S4 Oikakegiri, heavy: same thrust, more damage/recovery
+    airJab: mv({ startup: 5, active: 6, recovery: 0, hitstun: 14, blockstun: 10, dmg: 5, height: 'high', reach: 105, kind: 'air', strength: 'light', antiAir: true }),
+    airKick: mv({ startup: 7, active: 99, recovery: 0, hitstun: 18, blockstun: 14, dmg: 9, height: 'high', reach: 115, kind: 'air', strength: 'medium' }), // active until landing; deep = more advantage, capped +8 on block
+    throw: mv({ startup: 5, active: 3, recovery: 20, hitstun: 0, blockstun: 0, dmg: 8, height: 'throw', reach: 70, kind: 'throw', strength: 'medium', knockdown: 'hard', unblockable: true }),
+  };
   // structure, numbers from the archetype (jab/kick/sweep/overhead/DP
   // startups) with the standard advantage targets. A fighter's blast slot
   // is a projectile ('proj') or an advancing rush strike ('rush') per
@@ -368,6 +410,7 @@
     if (def.key === 'ember') return { hp: 100, walk: 165, jumpV: -640, dmgMul: 1.0, airDash: false, crossup: false };
     if (def.key === 'kage') return { hp: 88, walk: 215, jumpV: -680, dmgMul: 0.85, airDash: true, crossup: true };
     if (def.key === 'mei-lin') return { hp: 88, walk: 215, jumpV: -680, dmgMul: 0.85, airDash: false, crossup: true };
+    if (def.key === 'renji') return { hp: 100, walk: 175, jumpV: -660, dmgMul: 1.0, airDash: false, crossup: false };
     const a = ARCHETYPES[def.archetype] || ARCHETYPES.balanced;
     return { hp: a.hp, walk: a.walk, jumpV: -660, dmgMul: a.dmgMul, airDash: !!a.airDash, crossup: !!a.crossup };
   }
@@ -375,13 +418,14 @@
     if (def.key === 'ember') return EMBER_MOVES;
     if (def.key === 'kage') return KAGE_MOVES;
     if (def.key === 'mei-lin') return MEILIN_MOVES;
+    if (def.key === 'renji') return RENJI_MOVES;
     return buildArchetypeMoves(def);
   }
   // Test hooks (headless verification reads these, never the UI).
   window.FG_ROSTER = ROSTER;
   window.FG_FACTIONS = FACTIONS;
   window.FG_ARCHETYPES = ARCHETYPES;
-  window.FG_MOVES = { ember: EMBER_MOVES, kage: KAGE_MOVES, 'mei-lin': MEILIN_MOVES };
+  window.FG_MOVES = { ember: EMBER_MOVES, kage: KAGE_MOVES, 'mei-lin': MEILIN_MOVES, renji: RENJI_MOVES };
   window.FG_MOVES_FOR = (key) => fighterMoves(FIGHTERS[key]);
   window.FG_STATS_FOR = (key) => fighterStats(FIGHTERS[key]);
   window.FG_ADV = adv;
@@ -391,8 +435,8 @@
   const TEX = {};
   let assetsLoaded = false, assetsLoading = false;
   // v0.7.1 — startup loading screen: REAL progress, not a fake timer.
-  // loadState tracks the actual files being fetched: 15 sprite sheets
-  // (Ember + Kage + Mei-Lin × 5) + 4 stage images = 19 assets. The 39
+  // loadState tracks the actual files being fetched: 20 sprite sheets
+  // (Ember + Kage + Mei-Lin + Renji × 5) + 4 stage images = 24 assets. The 38
   // stand-in fighters are canvas-drawn at runtime — they are NOT loading
   // assets and never count toward the bar. Test hook: window.FG_LOAD.
   const loadState = { total: 0, done: 0, failed: [], current: '' };
@@ -416,8 +460,8 @@
     if (assetsLoading) { const t = setInterval(() => { if (assetsLoaded) { clearInterval(t); cb(); } }, 100); return; }
     assetsLoading = true;
     const jobs = [];
-    const LOAD_LABELS = { ember: 'Ember', kage: 'Kage', 'mei-lin': 'Mei-Lin' };
-    ['ember', 'kage', 'mei-lin'].forEach((k) => ['01-simple-combos', '02-special-combos', '03-special-moves', '04-movement-defense', '05-walk']
+    const LOAD_LABELS = { ember: 'Ember', kage: 'Kage', 'mei-lin': 'Mei-Lin', renji: 'Renji' };
+    ['ember', 'kage', 'mei-lin', 'renji'].forEach((k) => ['01-simple-combos', '02-special-combos', '03-special-moves', '04-movement-defense', '05-walk']
       .forEach((s) => jobs.push({ name: k + '_' + s, url: FIGHTERS[k].dir + s + '.png', label: LOAD_LABELS[k] + ' ' + s + ' sprites' })));
     STAGES.forEach((s, i) => jobs.push({ name: 'stage_' + i, url: s.file, label: s.name + ' stage' }));
     loadState.total = jobs.length; loadState.done = 0; loadState.failed = [];
@@ -594,12 +638,12 @@
             h('p', {}, h('b', {}, 'Xbox controller: '), 'D-pad or left stick move · A jump · X punch · Y kick · RB special (hold a direction for slam / blast / cyclone) · LB dash (Kage: air dash) · B throw · LT block (hold) · Start pause. Right stick, RT and Back/View do nothing.'),
             h('p', {}, h('b', {}, 'The match: '), 'Best of 3 rounds, 99-second timer. Chip damage only from specials — and chip can never KO. Throws are unblockable but techable. Wake up blocking, delay-tech, backdash, jump, or eat the meaty.')),
           this.padLine(),
-          h('p', { className: 'foot' }, 'v0.7.2 · Fighting Universe · traditional 2D fighting — flat ground, no platforms, no stocks'));
+          h('p', { className: 'foot' }, 'v0.7.3 · Fighting Universe · traditional 2D fighting — flat ground, no platforms, no stocks'));
       } else if (this.step === 1) {
         // FIGHTER SELECT — all 42, grouped by faction
         body = h('div', { className: 'menu-card wide' },
           h('h1', {}, h('span', { className: 'ember' }, 'PICK'), ' ', h('span', { className: 'kage' }, 'YOUR FIGHTER')),
-          h('p', { className: 'tag' }, (this.mode === 'arcade' ? 'ARCADE TOURNAMENT · ' : 'VS CPU · ') + 'CPU: ' + DIFFS[this.dIdx].name + ' — tap ⚙ to change. Ember, Kage and Mei-Lin have real sprite sheets; the other 39 are temporary stand-in drawings — real art comes one fighter at a time.'),
+          h('p', { className: 'tag' }, (this.mode === 'arcade' ? 'ARCADE TOURNAMENT · ' : 'VS CPU · ') + 'CPU: ' + DIFFS[this.dIdx].name + ' — tap ⚙ to change. Ember, Kage, Mei-Lin and Renji have real sprite sheets; the other 38 are temporary stand-in drawings — real art comes one fighter at a time.'),
           FACTIONS.map((fac, fi) =>
             h('div', { className: 'faction-block' },
               h('h3', { style: { color: fac.color } }, fac.name + ' — ' + fac.sub),
@@ -722,6 +766,25 @@
       const a = this.anims;
       if (!a) return null;
       const k = this.def.key;
+      if (k === 'renji') {
+        // Renji (characters/renji-mori.md): the four special slots map onto
+        // his bible's S1-S4, NOT onto the generic uppercut/cyclone/slam/
+        // blast shapes. See RENJI_MOVES for the slot mapping.
+        switch (name) {
+          case 'uppercut': return { anim: a.special_3_renji_kiriage, phase: true }; // S3 Kiriage rising cut (AA, feet planted)
+          case 'cyclone': return { anim: a.special_2_renji_ukenagashi, phase: true }; // S2 Ukenagashi parry (kind 'parry')
+          case 'slam': return { anim: a.special_1_renji_nukitsuke, phase: true }; // S1 Nukitsuke rekka (rush strike, NOT a projectile)
+          case 'blastLight': case 'blastHeavy': return { anim: a.special_4_renji_oikakegiri, phase: true }; // S4 Oikakegiri thrust (rush strikes, NOT a projectile)
+          case 'crouchPunch': return { anim: a.special_3_renji_kiriage, idx: 0 }; // Kiriage dip frame as the cr. attack
+          case 'sweep': return { anim: a.simple_combo_3_renji_tsuka_ate, idx: 2 }; // the ashi-barai sweep IS frame 2 of Tsuka-ate
+          case 'overhead': return { anim: a.simple_combo_2_renji_men_kote_do, idx: 0 }; // men cut
+          case 'stepKick': return { anim: a.simple_combo_4_renji_kesagiri_line, idx: 2 }; // morote-tsuki thrust
+          case 'airJab': return { anim: a.jump, idx: 1 };
+          case 'airKick': return { anim: a.jump, idx: 2 };
+          case 'throw': return { anim: a.simple_combo_1_renji_shohatto, idx: 0 }; // grab pose — flagged: needs a drawn throw frame later
+          default: return null;
+        }
+      }
       if (k === 'mei-lin') {
         // Mei-Lin (characters/meilin.md): the four special slots map onto
         // her bible's S1-S4, NOT onto the generic uppercut/cyclone/slam/
@@ -814,7 +877,7 @@
       this.comboWindowUntil = 0; // the window opens when this hit ends
     }
     // One source of truth for which atlas animation a punch/kick chain
-    // plays: Ember, Kage and Mei-Lin each have their own simple-combo
+    // plays: Ember, Kage, Mei-Lin and Renji each have their own simple-combo
     // sheets; stand-ins pass null (no sprite animation, move data only).
     chainAnim(kind) {
       const k = this.def.key;
@@ -822,11 +885,13 @@
         if (k === 'ember') return 'simple_combo_1_jab_rush';
         if (k === 'kage') return 'simple_combo_1_blade_rush';
         if (k === 'mei-lin') return 'simple_combo_1_chain_punch_cut';
+        if (k === 'renji') return 'simple_combo_1_renji_shohatto';
         return null;
       }
       if (k === 'ember') return 'simple_combo_2_hook_kick';
       if (k === 'kage') return 'simple_combo_2_kick_slash';
       if (k === 'mei-lin') return 'simple_combo_2_pak_sao_trap';
+      if (k === 'renji') return 'simple_combo_2_renji_men_kote_do';
       return null;
     }
     tryPunch() {
@@ -862,6 +927,7 @@
         let pre, names;
         if (k === 'ember') { pre = 'special_combo_' + n + '_ember_'; names = { 1: 'rush', 2: 'cyclone', 3: 'slam', 4: 'flurry' }; }
         else if (k === 'mei-lin') { pre = 'special_combo_' + n + '_meilin_'; names = { 1: 'flow', 2: 'exchange', 3: 'cross', 4: 'turn' }; }
+        else if (k === 'renji') { pre = 'special_combo_' + n + '_renji_'; names = { 1: 'nukiuchi', 2: 'sanpogiri', 3: 'morote_tsuki', 4: 'ukenagashi' }; }
         else { pre = 'special_combo_' + n + '_shadow_'; names = { 1: 'rush', 2: 'cyclone', 3: 'slam', 4: 'flurry' }; }
         if (this.startAttack(pre + names[n])) { this.spCdF = Math.round(1.2 * 60); return true; }
       }

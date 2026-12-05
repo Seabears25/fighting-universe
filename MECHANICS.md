@@ -29,7 +29,8 @@ block. Frame advantage on the first active frame:
 per frame (meaty). **−3 or worse is punishable** (fastest attack is 3f).
 
 In code: `MOVES` per fighter in `main.js` (`EMBER_MOVES`, `KAGE_MOVES`,
-`buildArchetypeMoves()` for the 40 stand-ins). `adv(move, onHit)` is exposed
+`MEILIN_MOVES`, `RENJI_MOVES`,
+`buildArchetypeMoves()` for the 38 stand-ins). `adv(move, onHit)` is exposed
 as `window.FG_ADV` for the tests.
 
 ### 1.1 Ember — shoto (HP 100, walk 165 px/s, damage ×1.00)
@@ -87,7 +88,7 @@ as `window.FG_ADV` for the tests.
 ### 1.3 Mei-Lin — rushdown, Wing Chun / Baat Jaam Dao (HP 88, walk 215 px/s, damage ×0.85)
 
 First fully real fighter after Ember/Kage (v0.7.2) — the template for
-all 39 stand-in replacements. Bible: `characters/meilin.md`. Fastest
+all 38 stand-in replacements. Bible: `characters/meilin.md`. Fastest
 normals in the 3–5f class, chip on blocked cuts, **no projectile**,
 dash-in + parry approach. No air dash; true cross-up air kick.
 
@@ -129,7 +130,61 @@ fully punishable. The parry has no hitbox of its own — the attack update
 excludes kind 'parry' from `tryMeleeHit`, and the catch is resolved in
 `tryMeleeHit` after the range/facing/air checks, before `takeHit`.
 
-### 1.4 Stand-in fighters (the other 39)
+### 1.4 Renji — shoto, Kendo / Iaido (HP 100, walk 175 px/s, damage ×1.00)
+
+Second real fighter after Mei-Lin (v0.7.3). Bible:
+`characters/renji-mori.md`. Draw cuts 4–6f startup, +3 hit / −1 block;
+**no projectile anywhere** — his →+L is the advancing Oikakegiri thrust,
+not a blast. No air dash; no cross-up air kick.
+
+| Move | Input | Startup | Active | Recovery | Hitstun | Blockstun | Dmg | Height | Reach | Adv hit | Adv block | Notes |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Jab 1 | J | 4 | 2 | 9 | 13 | 9 | 4 | mid | 100 | +3 | −1 | chain hit 1 (A1 Shohatto) |
+| Jab 2 | J | 4 | 2 | 10 | 14 | 10 | 5 | mid | 100 | +3 | −1 | chain hit 2 |
+| Jab 3 | J | 5 | 2 | 10 | 15 | 10 | 6 | mid | 100 | +4 | −1 | chain hit 3 |
+| Jab 4 | J | 5 | 3 | 11 | 16 | 11 | 7 | mid | 105 | +3 | −2 | chain hit 4 |
+| Jab 5 | J | 6 | 3 | 12 | 17 | 11 | 8 | mid | 105 | +3 | −3 | chain hit 5 (last) |
+| Kick 1 | K | 7 | 3 | 12 | 16 | 11 | 5 | mid | 115 | +2 | −3 | chain hit 1 (A2 Men Kote Do) |
+| Kick 2 | K | 8 | 3 | 13 | 17 | 12 | 6 | mid | 115 | +2 | −3 | chain hit 2 |
+| Kick 3 | K | 8 | 3 | 14 | 18 | 12 | 7 | mid | 115 | +2 | −4 | chain hit 3 |
+| Kick 4 | K | 9 | 3 | 15 | 19 | 12 | 5 | mid | 120 | +2 | −5 | chain hit 4 |
+| Kick 5 | K | 10 | 4 | 16 | 20 | 13 | 10 | mid | 120 | +1 | −6 | chain hit 5 (last) |
+| Crouch HP | ↓+J | 9 | 4 | 14 | 23 | 13 | 9 | mid | 110 | +6 | −4 | anti-air (Kiriage dip frame 03-3-1) |
+| Sweep | ↓+K | 10 | 3 | 22 | — | 12 | 9 | low | 115 | KD | −12 | hard knockdown (A3 frame 3, ashi-barai) |
+| Overhead | →+J | 20 | 3 | 15 | 19 | 13 | 9 | high | 105 | +2 | −4 | reactable (20f), men cut (A2 frame 1) |
+| Step kick | →+K | 9 | 3 | 12 | 16 | 10 | 8 | mid | 125 | +2 | −4 | advancing mid, morote-tsuki (A4 frame 3) |
+| Kiriage (DP) | L | 6 | 3 | 29 | 28 | 11 | 12 | high | 120 | KD | −20 | S3, AA invuln 1–12f, soft KD, chip. Feet stay planted — NOT a Shoryuken |
+| Ukenagashi parry | ←+L | 8 | 12 | 24 | — | — | 0 | mid | 0 | — | — | S2, **kind 'parry'** — see below |
+| Nukitsuke rekka | ↓+L | 12 | 4 | 20 | 22 | 14 | 12 | mid | 130 | −1 | −9 | S1, RUSH strike, NOT a projectile, chip, soft KD |
+| Oikakegiri (light) | →+L | 14 | 4 | 24 | 22 | 14 | 12 | mid | 160 | −5 | −13 | S4, RUSH thrust, longest reach, chip, soft KD |
+| Oikakegiri (heavy) | ↓→+L | 12 | 4 | 30 | 24 | 14 | 14 | mid | 165 | −9 | −19 | S4, same thrust, more damage/recovery |
+| Air jab | air J | 5 | 6 | — | 14 | 10 | 5 | high | 105 | — | — | air-to-air capable |
+| Air kick (jump-in) | air K | 7 | until landing | — | 18 | 14 | 9 | high | 115 | — | — | deep = more advantage, capped +8 block / +10 hit |
+| Throw | J+K / T / THR | 5 | 3 | 20 | — | — | 8 | throw | 70 | KD | — | hard KD, tech window 8f |
+
+**Slot mapping (his bible's S1–S4 onto the four special slots):**
+uppercut slot (L) → S3 Kiriage rising cut; cyclone slot (←+L) → S2
+Ukenagashi parry; slam slot (↓+L) → S1 Nukitsuke rekka as a RUSH strike;
+blast slots (→+L / ↓→+L) → S4 Oikakegiri thrust as RUSH strikes (light +
+heavy). **S1/S4 decision:** the bible gives S1 as "(QCF, rekka ×3)" and
+S4 as "(→+L — pursuing cut)", and states twice that →+L is the advancing
+Oikakegiri thrust, not a blast. The engine's four special slots are
+uppercut / cyclone / slam / blast-light / blast-heavy; the blast slots
+take the S4 thrust pair (the only two-form special), and the slam slot
+takes S1 in its single ↓+L form. S1 therefore has ONE form in-game, not
+a light+heavy pair — the light+heavy pair belongs to S4. If the parent
+redirects, S1 could move to the blast slots and S4 to the slam slot
+instead; the atlas has all four S1–S4 animations either way.
+
+**Ukenagashi parry (S2) — the second parry in the game.** Same resolution
+as Mei-Lin's Chi Sao parry (§1.3): while Renji is inside the parry move's
+12f active window, a high/mid melee strike that WOULD have connected is
+caught — the attacker is stunned 30f (no damage, no combo, chain reset),
+Renji cancels to neutral with advantage (gold spark + beep). Never vs
+lows, never vs throws, never vs projectiles. Whiffed parry: 24f recovery,
+fully punishable. Kind 'parry', resolved in `tryMeleeHit` (see §1.3).
+
+### 1.5 Stand-in fighters (the other 38)
 
 Same move structure, numbers generated from their archetype
 (`buildArchetypeMoves()` in `main.js`, archetype table in §9):
@@ -363,24 +418,25 @@ No new sprite poses were drawn for v0.7. New moves reuse the closest
 existing frame; where no fitting frame exists, the move uses the closest
 frame and is flagged here as needing a drawn frame later.
 
-| Move | Ember frame | Kage frame | Mei-Lin frame (v0.7.2) | Note |
-|---|---|---|---|---|
-| Crouch HP / 6P (↓+J) | 03 R1C1 (uppercut crouch) | 01 R1C1 (quick slash) | 03 R4C1 (Lau Cham dip frame) | closest crouch-attack frames |
-| Sweep (↓+K) | 01 R3C4 (the sweep frame) | 01 R3C4 | 01 R3C3 (the low stamp kick) | the sweep IS this frame |
-| Overhead (→+J) | 01 R1C3 (committed punch) | 01 R1C3 | 01 R1C3 (Cham chop) | punch frame |
-| Step kick/slash (→+K) | 01 R4C4 (step-kick frame) | 01 R4C4 | 01 R4C4 (Biu double press) | the step frame |
-| Air jab (air J) | 04 R3C2 (air tuck) | 04 R3C2 | 04 R3C2 (jump apex) | tucked air frame |
-| Air kick (air K) | 04 R3C3 (air frame) | 04 R3C3 | 04 R3C3 (diagonal Pik cut) | extended air frame |
-| Throw (J+K / T) | 01 R1C1 (jab frame) | 01 R1C1 | 01 R1C1 (chain-punch grab pose) | **FLAGGED — needs a drawn throw/grab frame later** |
-| Finisher (Ember/Kage) | special-combo sheets (existing) | special-combo sheets | — | full animations, unchanged |
-| Finisher (Mei-Lin) | — | — | special_combo_N_meilin_* (Flow/Exchange/Cross/Turn) | full animations, v0.7.2 |
-| Finisher (stand-ins) | — | — | — | **No special-combo finisher yet** — L while the foe reels plays their cyclone special; the full finisher comes with their drawn sheets |
+| Move | Ember frame | Kage frame | Mei-Lin frame (v0.7.2) | Renji frame (v0.7.3) | Note |
+|---|---|---|---|---|---|
+| Crouch HP / 6P (↓+J) | 03 R1C1 (uppercut crouch) | 01 R1C1 (quick slash) | 03 R4C1 (Lau Cham dip frame) | 03 R3C1 (Kiriage dip frame) | closest crouch-attack frames |
+| Sweep (↓+K) | 01 R3C4 (the sweep frame) | 01 R3C4 | 01 R3C3 (the low stamp kick) | 01 R3C3 (the ashi-barai sweep) | the sweep IS this frame |
+| Overhead (→+J) | 01 R1C3 (committed punch) | 01 R1C3 | 01 R1C3 (Cham chop) | 01 R2C1 (men cut) | punch frame |
+| Step kick/slash (→+K) | 01 R4C4 (step-kick frame) | 01 R4C4 | 01 R4C4 (Biu double press) | 01 R4C3 (morote-tsuki thrust) | the step frame |
+| Air jab (air J) | 04 R3C2 (air tuck) | 04 R3C2 | 04 R3C2 (jump apex) | 04 R3C2 (jump apex kesagiri) | tucked air frame |
+| Air kick (air K) | 04 R3C3 (air frame) | 04 R3C3 | 04 R3C3 (diagonal Pik cut) | 04 R3C3 (air frame) | extended air frame |
+| Throw (J+K / T) | 01 R1C1 (jab frame) | 01 R1C1 | 01 R1C1 (chain-punch grab pose) | 01 R1C1 (Shohatto draw pose) | **FLAGGED — needs a drawn throw/grab frame later** |
+| Finisher (Ember/Kage) | special-combo sheets (existing) | special-combo sheets | — | — | full animations, unchanged |
+| Finisher (Mei-Lin) | — | — | special_combo_N_meilin_* (Flow/Exchange/Cross/Turn) | — | full animations, v0.7.2 |
+| Finisher (Renji) | — | — | — | special_combo_N_renji_* (Nukiuchi/Sanpogiri/Morote-tsuki/Ukenagashi) | full animations, v0.7.3 |
+| Finisher (stand-ins) | — | — | — | — | **No special-combo finisher yet** — L while the foe reels plays their cyclone special; the full finisher comes with their drawn sheets |
 
 ---
 
-## 11. Stand-in fighters (the other 39)
+## 11. Stand-in fighters (the other 38)
 
-Ember, Kage and Mei-Lin use their real sprite sheets. The other 39 are TEMPORARY
+Ember, Kage, Mei-Lin and Renji use their real sprite sheets. The other 38 are TEMPORARY
 canvas-drawn stand-ins matched to their ROSTER.md style / weapon / colours /
 silhouette (laser sword glows, bat with wire, butterfly knives, tonfa, war
 fans, and so on). The select screen says "SPRITE COMING" on every stand-in

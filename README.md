@@ -1,4 +1,4 @@
-# FIGHTING UNIVERSE — 2D Fighting Game v0.7.2
+# FIGHTING UNIVERSE — 2D Fighting Game v0.7.3
 
 > **Play it:** https://seabears25.github.io/fighting-universe/ — browser only, keyboard / touch / Xbox controller.
 >
@@ -12,9 +12,10 @@
 A traditional 2D fighting game in an eastern urban world (Hong Kong /
 Tokyo / Seoul neon city): **42 fighters in 6 factions** — Crimson Lotus
 Triad, Kurogane-kai, Night Dogs, Soryu Corporation, Baekdu Group, and the
-Special Combat Unit. Ember (red-fire brawler), Kage (masked ninja) and
-Mei-Lin (Wing Chun, butterfly knives) use their real sprite sheets; the
-other 39 are temporary canvas-drawn stand-ins
+Special Combat Unit. Ember (red-fire brawler), Kage (masked ninja),
+Mei-Lin (Wing Chun, butterfly knives) and Renji (Kendo/Iaido, laser
+sword) use their real sprite sheets; the
+other 38 are temporary canvas-drawn stand-ins
 (the select screen says "SPRITE COMING") — real art comes one fighter at a
 time. Flat ground, no platforms, no stocks, no launch-KO. Best of 3 rounds,
 99-second timer. Browser only from v0.7 — no APK.
@@ -138,9 +139,15 @@ Specials and the finisher are unchanged: one press = one special.
   Shadow Shuriken Blast. Note: the shuriken charge pose in the source sheet
   was cropped at the waist, so the recovery-guard pose stands in as the
   charge (see the Kage atlas notes).
+- **Renji** — Kendo / Iaido, laser sword, tailored black suit. 68 frames,
+  20 animations. Shoto with 4–6f draw cuts, sweep, overhead, Kiriage
+  rising cut, Ukenagashi parry, Nukitsuke rekka and the long-reach
+  Oikakegiri thrust. Specials: Kiriage, Ukenagashi Parry, Nukitsuke
+  Rekka, Oikakegiri Thrust. No projectile — his →+L is the advancing
+  thrust, not a blast.
 
-Both fighters use their real drawn frames from the clean-grid sheets in
-`assets/ember/` and `assets/kage/` — no poses were invented for the game.
+All four real fighters use their real drawn frames from the clean-grid sheets in
+`assets/ember/`, `assets/kage/`, `assets/meilin/` and `assets/renji/` — no poses were invented for the game.
 **Walk is a variation of the idle stance (v0.3):** walk frame 1 IS the idle
 cell, frames 2–4 are small idle-stance steps, guard up, loops back to idle.
 Dash still uses the dash frames as a quick burst. Idle is the ready stance
@@ -189,7 +196,8 @@ combo timing unchanged.
   `onClick` never fires inside a Pocket game, so menus use `onPointerDown`).
 - `file://` forces the Canvas2D renderer (WebGL textures taint on file://);
   served over http(s) it uses WebGL. Same game either way.
-- Atlases are embedded as JS (`assets/ember-atlas.js`, `assets/kage-atlas.js`)
+- Atlases are embedded as JS (`assets/ember-atlas.js`, `assets/kage-atlas.js`,
+  `assets/meilin-atlas.js`, `assets/renji-atlas.js`)
   so no fetch is needed on `file://`.
 - Test hook: open `index.html?test=1` to jump straight into a fight
   (Ember vs Kage CPU, Normal, Dojo). The fight scene is exposed as
@@ -200,18 +208,19 @@ combo timing unchanged.
 - `index.html` — menu/HUD CSS + script tags
 - `main.js` — the whole game (menu, fighters, fight, CPU, HUD)
 - `pocket.js`, `vdom.js` — engine + VDom (copied from RANGER CLASH)
-- `assets/ember/`, `assets/kage/` — clean-grid sprite sheets
-- `assets/ember-atlas.js`, `assets/kage-atlas.js` — frame/animation data
+- `assets/ember/`, `assets/kage/`, `assets/meilin/`, `assets/renji/` — clean-grid sprite sheets
+- `assets/ember-atlas.js`, `assets/kage-atlas.js`, `assets/meilin-atlas.js`, `assets/renji-atlas.js` — frame/animation data
 - `assets/stages/` — 4 stage backgrounds
 
-## Known limits (v0.7.2)
+## Known limits (v0.7.3)
 
 - No super meter (so no metered invincible reversal), no 2-player local versus.
-- The other 39 fighters are temporary canvas-drawn stand-ins — real sprite
-  sheets get drawn one fighter at a time (Mei-Lin was the first, v0.7.2).
+- The other 38 fighters are temporary canvas-drawn stand-ins — real sprite
+  sheets get drawn one fighter at a time (Mei-Lin was the first, v0.7.2;
+  Renji the second, v0.7.3).
   Stand-ins have no special-combo finisher and no drawn throw frame yet
   (see MECHAINCS.md §10).
 - The CPU is a fair sparring partner, not a combo master — it walks in,
   attacks, blocks and dashes, and whiffs decisions on Easy.
-- Sprite sheets are full-resolution 512px cells (~20 MB of PNGs) for the
-  two real fighters.
+- Sprite sheets are full-resolution 512px cells (~36 MB of PNGs) for the
+  four real fighters.
