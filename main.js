@@ -35,6 +35,23 @@
 //   blast slots (->+L)     -> S4 Oikakegiri thrust (rush strikes, light
 //                            + heavy — the bible's S1 is the slam slot,
 //                            NOT the blast slots; see MECHANICS.md §1.4)
+// v0.7.4 — AKIRA JOINS AS A REAL FIGHTER. His 5 sheets (assets/akira/)
+// load as real assets (25 sheets + 4 stages = 29). AKIRA_MOVES is his
+// bible's game mapping (characters/akira-sato.md): brawler, HP 105,
+// walk 170, dmg x1.05, 5f jab class, gyaku zuki 5-7f +2 hit / -2 block,
+// mawashi geri body 9f -4 block, sweep (ashi barai) 10f -12 hard KD,
+// overhead (mawashi zuki) 20f reactable, Tsukiage DP 6f AA invuln 1-12f
+// -20 block. NO projectile anywhere: his ->+L is the Gyaku Zuki Cannon
+// advancing rush (12f startup, 4f active, 19f recovery, -8 block, soft
+// KD — the grappler/brawler rule, MECHANICS.md §1.3). Slot mapping:
+//   uppercut slot (L)      -> S4 Tsukiage Cannon (AA, feet planted)
+//   cyclone slot (<-+L)    -> S2 Soto Uke PARRY (kind 'parry')
+//   slam slot (v+L)        -> S3 Kumite Grab (command grab, kind 'throw')
+//   blast slots (->+L)     -> S1 Gyaku Zuki Cannon rekka (rush strikes,
+//                            light + heavy — NOT a blast)
+// Pipeline fix landed with him: the SIZE RULE never GROWs a wide
+// horizontal pose (build_akira.py) — the first run grew five lunge
+// poses 1.46-1.71x and they towered over the rest of the sheet.
 // Flat ground, no platforms, no stocks. Best of 3 rounds, 99s timer.
 // Built on Pocket 1.0.0 + the game-shipped VDom, same patterns as RANGER CLASH.
 (function () {
@@ -167,8 +184,9 @@
 
   /* ------------------------------------------------------------ roster */
   // ROSTER.md is the source of truth — this table mirrors it. Working
-  // names only; the user names things himself. Ember, Kage + Mei-Lin are
-  // 'real' (existing sprite sheets); the other 38 are TEMPORARY
+  // names only; the user names things himself. Ember, Kage, Mei-Lin,
+  // Renji and Akira are 'real' (existing sprite sheets); the other 37
+  // are TEMPORARY
   // canvas-drawn stand-ins matched to their style / weapon / colours /
   // silhouette — the select screen says so plainly, and real sheets are
   // drawn one fighter at a time later. Do NOT present stand-ins as
@@ -187,7 +205,7 @@
     // 2. KUROGANE-KAI
     { key: 'kage', name: 'KAGE', nick: '', faction: 1, style: 'Ninjutsu', weapon: 'katana', archetype: 'assassin', color: '#b06bff', accent: '#e0a7ff', build: 'slim', sprite: 'real', dir: 'assets/kage/', atlas: window.KAGE_ATLAS, desc: 'Fast, long-range. Katana reach, shuriken from afar.' },
     { key: 'renji', name: 'RENJI', nick: '"Blade" Mori', faction: 1, style: 'Kendo / Iaido', weapon: 'laser sword', archetype: 'shoto', color: '#111111', accent: '#00e5ff', build: 'normal', sprite: 'real', dir: 'assets/renji/', atlas: window.RENJI_ATLAS, desc: 'Tailored black suit, katana at the hip, slicked hair. One cut, done.' },
-    { key: 'akira', name: 'AKIRA', nick: '"Fist" Sato', faction: 1, style: 'Karate', weapon: 'bare fists and MMA gloves', archetype: 'brawler', color: '#f5f5f5', accent: '#c0392b', build: 'normal', sprite: 'standin', desc: 'Open gi top, full-back irezumi. Fists like hammers.' },
+    { key: 'akira', name: 'AKIRA', nick: '"Fist" Sato', faction: 1, style: 'Karate', weapon: 'bare fists and MMA gloves', archetype: 'brawler', color: '#f5f5f5', accent: '#c0392b', build: 'normal', sprite: 'real', dir: 'assets/akira/', atlas: window.AKIRA_ATLAS, desc: 'Open gi top, full-back irezumi. Fists like hammers.' },
     { key: 'yuki', name: 'YUKI', nick: '"Snow" Tanaka', faction: 1, style: 'Aikido / Judo', weapon: 'tonfa', archetype: 'grappler', color: '#ffffff', accent: '#4a6cff', build: 'normal', sprite: 'standin', desc: 'White kimono over dark hakama, calm. Throws everything.' },
     { key: 'daichi', name: 'DAICHI', nick: '"Boar" Ito', faction: 1, style: 'Sumo / Judo', weapon: 'bare hands', archetype: 'tank', color: '#8b4513', accent: '#f9d733', build: 'huge', sprite: 'standin', desc: 'Massive, street clothes stretched tight, topknot. A wall that walks.' },
     { key: 'sora', name: 'SORA', nick: '"Raven" Hayashi', faction: 1, style: 'Ninjutsu', weapon: 'kunai and smoke', archetype: 'rushdown', color: '#5a4a6a', accent: '#b06bff', build: 'slim', sprite: 'standin', desc: 'Hooded, crow-feather trim, purple-grey. Gone before you blink.' },
@@ -369,6 +387,39 @@
     airKick: mv({ startup: 7, active: 99, recovery: 0, hitstun: 18, blockstun: 14, dmg: 9, height: 'high', reach: 115, kind: 'air', strength: 'medium' }), // active until landing; deep = more advantage, capped +8 on block
     throw: mv({ startup: 5, active: 3, recovery: 20, hitstun: 0, blockstun: 0, dmg: 8, height: 'throw', reach: 70, kind: 'throw', strength: 'medium', knockdown: 'hard', unblockable: true }),
   };
+  // Akira — brawler, Karate (characters/akira-sato.md). Honest
+  // fundamentals: hardest-hitting normals (dmg x1.05) to pay for the
+  // shortest reach in the game, no projectile, no cross-up, no air dash.
+  // Slot mapping (MECHANICS.md §1.5):
+  //   uppercut slot (L)      -> S4 Tsukiage Cannon (AA, feet planted)
+  //   cyclone slot (<-+L)    -> S2 Soto Uke PARRY (kind 'parry', see tryMeleeHit)
+  //   slam slot (v+L)        -> S3 Kumite Grab COMMAND GRAB (kind 'throw')
+  //   blast slots (->+L)     -> S1 Gyaku Zuki Cannon rekka as RUSH strikes
+  //                            (NOT a projectile — kind 'special', rush: true)
+  const AKIRA_MOVES = {
+    jab1: mv({ startup: 5, active: 2, recovery: 9, hitstun: 13, blockstun: 9, dmg: 4, height: 'mid', reach: 100, kind: 'normal', strength: 'light' }),
+    jab2: mv({ startup: 5, active: 2, recovery: 10, hitstun: 14, blockstun: 10, dmg: 5, height: 'mid', reach: 100, kind: 'normal', strength: 'light' }),
+    jab3: mv({ startup: 6, active: 2, recovery: 10, hitstun: 13, blockstun: 9, dmg: 6, height: 'mid', reach: 100, kind: 'normal', strength: 'light' }), // gyaku zuki (A1 hit 3): 5-7f startup, +2 hit / -2 block per the bible
+    jab4: mv({ startup: 6, active: 3, recovery: 11, hitstun: 16, blockstun: 11, dmg: 7, height: 'mid', reach: 105, kind: 'normal', strength: 'medium' }),
+    jab5: mv({ startup: 7, active: 3, recovery: 12, hitstun: 17, blockstun: 11, dmg: 8, height: 'mid', reach: 105, kind: 'normal', strength: 'medium' }),
+    kick1: mv({ startup: 7, active: 3, recovery: 12, hitstun: 16, blockstun: 11, dmg: 5, height: 'mid', reach: 115, kind: 'normal', strength: 'light' }),
+    kick2: mv({ startup: 8, active: 3, recovery: 13, hitstun: 17, blockstun: 12, dmg: 6, height: 'mid', reach: 115, kind: 'normal', strength: 'medium' }),
+    kick3: mv({ startup: 8, active: 3, recovery: 14, hitstun: 18, blockstun: 12, dmg: 7, height: 'mid', reach: 115, kind: 'normal', strength: 'medium' }),
+    kick4: mv({ startup: 9, active: 3, recovery: 14, hitstun: 19, blockstun: 12, dmg: 5, height: 'mid', reach: 120, kind: 'normal', strength: 'medium' }),
+    kick5: mv({ startup: 10, active: 4, recovery: 16, hitstun: 20, blockstun: 13, dmg: 10, height: 'mid', reach: 120, kind: 'normal', strength: 'heavy' }),
+    crouchPunch: mv({ startup: 9, active: 4, recovery: 14, hitstun: 23, blockstun: 13, dmg: 9, height: 'mid', reach: 110, kind: 'normal', strength: 'medium', antiAir: true }), // Tsukiage dip frame (03-4-1) as the cr. attack: +6/-4
+    sweep: mv({ startup: 10, active: 3, recovery: 22, hitstun: 0, blockstun: 12, dmg: 9, height: 'low', reach: 115, kind: 'normal', strength: 'medium', knockdown: 'hard' }), // ashi-barai (01-4-1): -12 on block
+    overhead: mv({ startup: 20, active: 3, recovery: 15, hitstun: 19, blockstun: 13, dmg: 9, height: 'high', reach: 105, kind: 'normal', strength: 'medium' }), // mawashi zuki (01-1-4): reactable 20f
+    stepKick: mv({ startup: 9, active: 3, recovery: 12, hitstun: 16, blockstun: 10, dmg: 8, height: 'mid', reach: 125, kind: 'normal', strength: 'medium' }), // mae geri (01-2-3): +2/-4
+    uppercut: mv({ startup: 6, active: 3, recovery: 29, hitstun: 28, blockstun: 11, dmg: 12, height: 'high', reach: 120, kind: 'special', strength: 'special', chip: true, antiAir: true, knockdown: 'soft', invuln: { vs: 'air', from: 0, to: 11 } }), // S4 Tsukiage Cannon: -20 on block, AA invuln 1-12f, feet stay planted (NOT a Shoryuken)
+    cyclone: mv({ startup: 8, active: 12, recovery: 24, hitstun: 0, blockstun: 0, dmg: 0, height: 'mid', reach: 0, kind: 'parry', strength: 'light' }), // S2 Soto Uke parry: 12f catch window, high/mid only, never vs lows/throws/projectiles; success stuns the attacker 30f (see tryMeleeHit)
+    slam: mv({ startup: 14, active: 3, recovery: 24, hitstun: 0, blockstun: 0, dmg: 10, height: 'throw', reach: 85, kind: 'throw', strength: 'medium', knockdown: 'hard', unblockable: true }), // S3 Kumite Grab command grab: resolves through tryThrowHit (tech window applies)
+    blastLight: mv({ startup: 12, active: 4, recovery: 19, hitstun: 22, blockstun: 14, dmg: 12, height: 'mid', reach: 130, kind: 'special', strength: 'special', chip: true, knockdown: 'soft', rush: true }), // S1 Gyaku Zuki Cannon, light: advancing rush, NOT a projectile (-8 on block)
+    blastHeavy: mv({ startup: 14, active: 4, recovery: 26, hitstun: 24, blockstun: 14, dmg: 14, height: 'mid', reach: 135, kind: 'special', strength: 'special', chip: true, knockdown: 'soft', rush: true }), // S1 Gyaku Zuki Cannon, heavy: same rekka, more damage/recovery
+    airJab: mv({ startup: 5, active: 6, recovery: 0, hitstun: 14, blockstun: 10, dmg: 5, height: 'high', reach: 105, kind: 'air', strength: 'light', antiAir: true }),
+    airKick: mv({ startup: 7, active: 99, recovery: 0, hitstun: 18, blockstun: 14, dmg: 9, height: 'high', reach: 115, kind: 'air', strength: 'medium' }), // active until landing; deep = more advantage, capped +8 on block; NO cross-up
+    throw: mv({ startup: 5, active: 3, recovery: 20, hitstun: 0, blockstun: 0, dmg: 10, height: 'throw', reach: 75, kind: 'throw', strength: 'medium', knockdown: 'hard', unblockable: true }),
+  };
   // structure, numbers from the archetype (jab/kick/sweep/overhead/DP
   // startups) with the standard advantage targets. A fighter's blast slot
   // is a projectile ('proj') or an advancing rush strike ('rush') per
@@ -411,6 +462,7 @@
     if (def.key === 'kage') return { hp: 88, walk: 215, jumpV: -680, dmgMul: 0.85, airDash: true, crossup: true };
     if (def.key === 'mei-lin') return { hp: 88, walk: 215, jumpV: -680, dmgMul: 0.85, airDash: false, crossup: true };
     if (def.key === 'renji') return { hp: 100, walk: 175, jumpV: -660, dmgMul: 1.0, airDash: false, crossup: false };
+    if (def.key === 'akira') return { hp: 105, walk: 170, jumpV: -660, dmgMul: 1.05, airDash: false, crossup: false };
     const a = ARCHETYPES[def.archetype] || ARCHETYPES.balanced;
     return { hp: a.hp, walk: a.walk, jumpV: -660, dmgMul: a.dmgMul, airDash: !!a.airDash, crossup: !!a.crossup };
   }
@@ -419,13 +471,14 @@
     if (def.key === 'kage') return KAGE_MOVES;
     if (def.key === 'mei-lin') return MEILIN_MOVES;
     if (def.key === 'renji') return RENJI_MOVES;
+    if (def.key === 'akira') return AKIRA_MOVES;
     return buildArchetypeMoves(def);
   }
   // Test hooks (headless verification reads these, never the UI).
   window.FG_ROSTER = ROSTER;
   window.FG_FACTIONS = FACTIONS;
   window.FG_ARCHETYPES = ARCHETYPES;
-  window.FG_MOVES = { ember: EMBER_MOVES, kage: KAGE_MOVES, 'mei-lin': MEILIN_MOVES, renji: RENJI_MOVES };
+  window.FG_MOVES = { ember: EMBER_MOVES, kage: KAGE_MOVES, 'mei-lin': MEILIN_MOVES, renji: RENJI_MOVES, akira: AKIRA_MOVES };
   window.FG_MOVES_FOR = (key) => fighterMoves(FIGHTERS[key]);
   window.FG_STATS_FOR = (key) => fighterStats(FIGHTERS[key]);
   window.FG_ADV = adv;
@@ -435,8 +488,8 @@
   const TEX = {};
   let assetsLoaded = false, assetsLoading = false;
   // v0.7.1 — startup loading screen: REAL progress, not a fake timer.
-  // loadState tracks the actual files being fetched: 20 sprite sheets
-  // (Ember + Kage + Mei-Lin + Renji × 5) + 4 stage images = 24 assets. The 38
+  // loadState tracks the actual files being fetched: 25 sprite sheets
+  // (Ember + Kage + Mei-Lin + Renji + Akira × 5) + 4 stage images = 29 assets. The 37
   // stand-in fighters are canvas-drawn at runtime — they are NOT loading
   // assets and never count toward the bar. Test hook: window.FG_LOAD.
   const loadState = { total: 0, done: 0, failed: [], current: '' };
@@ -460,8 +513,8 @@
     if (assetsLoading) { const t = setInterval(() => { if (assetsLoaded) { clearInterval(t); cb(); } }, 100); return; }
     assetsLoading = true;
     const jobs = [];
-    const LOAD_LABELS = { ember: 'Ember', kage: 'Kage', 'mei-lin': 'Mei-Lin', renji: 'Renji' };
-    ['ember', 'kage', 'mei-lin', 'renji'].forEach((k) => ['01-simple-combos', '02-special-combos', '03-special-moves', '04-movement-defense', '05-walk']
+    const LOAD_LABELS = { ember: 'Ember', kage: 'Kage', 'mei-lin': 'Mei-Lin', renji: 'Renji', akira: 'Akira' };
+    ['ember', 'kage', 'mei-lin', 'renji', 'akira'].forEach((k) => ['01-simple-combos', '02-special-combos', '03-special-moves', '04-movement-defense', '05-walk']
       .forEach((s) => jobs.push({ name: k + '_' + s, url: FIGHTERS[k].dir + s + '.png', label: LOAD_LABELS[k] + ' ' + s + ' sprites' })));
     STAGES.forEach((s, i) => jobs.push({ name: 'stage_' + i, url: s.file, label: s.name + ' stage' }));
     loadState.total = jobs.length; loadState.done = 0; loadState.failed = [];
@@ -638,12 +691,12 @@
             h('p', {}, h('b', {}, 'Xbox controller: '), 'D-pad or left stick move · A jump · X punch · Y kick · RB special (hold a direction for slam / blast / cyclone) · LB dash (Kage: air dash) · B throw · LT block (hold) · Start pause. Right stick, RT and Back/View do nothing.'),
             h('p', {}, h('b', {}, 'The match: '), 'Best of 3 rounds, 99-second timer. Chip damage only from specials — and chip can never KO. Throws are unblockable but techable. Wake up blocking, delay-tech, backdash, jump, or eat the meaty.')),
           this.padLine(),
-          h('p', { className: 'foot' }, 'v0.7.3 · Fighting Universe · traditional 2D fighting — flat ground, no platforms, no stocks'));
+          h('p', { className: 'foot' }, 'v0.7.4 · Fighting Universe · traditional 2D fighting — flat ground, no platforms, no stocks'));
       } else if (this.step === 1) {
         // FIGHTER SELECT — all 42, grouped by faction
         body = h('div', { className: 'menu-card wide' },
           h('h1', {}, h('span', { className: 'ember' }, 'PICK'), ' ', h('span', { className: 'kage' }, 'YOUR FIGHTER')),
-          h('p', { className: 'tag' }, (this.mode === 'arcade' ? 'ARCADE TOURNAMENT · ' : 'VS CPU · ') + 'CPU: ' + DIFFS[this.dIdx].name + ' — tap ⚙ to change. Ember, Kage, Mei-Lin and Renji have real sprite sheets; the other 38 are temporary stand-in drawings — real art comes one fighter at a time.'),
+          h('p', { className: 'tag' }, (this.mode === 'arcade' ? 'ARCADE TOURNAMENT · ' : 'VS CPU · ') + 'CPU: ' + DIFFS[this.dIdx].name + ' — tap ⚙ to change. Ember, Kage, Mei-Lin, Renji and Akira have real sprite sheets; the other 37 are temporary stand-in drawings — real art comes one fighter at a time.'),
           FACTIONS.map((fac, fi) =>
             h('div', { className: 'faction-block' },
               h('h3', { style: { color: fac.color } }, fac.name + ' — ' + fac.sub),
@@ -766,6 +819,25 @@
       const a = this.anims;
       if (!a) return null;
       const k = this.def.key;
+      if (k === 'akira') {
+        // Akira (characters/akira-sato.md): the four special slots map onto
+        // his bible's S1-S4, NOT onto the generic uppercut/cyclone/slam/
+        // blast shapes. See AKIRA_MOVES for the slot mapping.
+        switch (name) {
+          case 'uppercut': return { anim: a.special_4_akira_tsukiage_cannon, phase: true }; // S4 Tsukiage Cannon (AA, feet planted)
+          case 'cyclone': return { anim: a.special_2_akira_soto_uke, phase: true }; // S2 Soto Uke parry (kind 'parry')
+          case 'slam': return { anim: a.special_3_akira_kumite_grab, phase: true }; // S3 Kumite Grab (command grab, kind 'throw')
+          case 'blastLight': case 'blastHeavy': return { anim: a.special_1_akira_gyaku_zuki_cannon, phase: true }; // S1 Gyaku Zuki Cannon rekka (rush strikes, NOT a projectile)
+          case 'crouchPunch': return { anim: a.special_4_akira_tsukiage_cannon, idx: 0 }; // Tsukiage dip frame as the cr. attack
+          case 'sweep': return { anim: a.simple_combo_4_akira_ashi_barai, idx: 0 }; // the ashi-barai sweep IS frame 0 of Ashi Barai
+          case 'overhead': return { anim: a.simple_combo_1_akira_sanbon_zuki, idx: 3 }; // mawashi zuki finisher
+          case 'stepKick': return { anim: a.simple_combo_2_akira_gedan_barai, idx: 2 }; // mae geri body
+          case 'airJab': return { anim: a.jump, idx: 1 };
+          case 'airKick': return { anim: a.jump, idx: 2 };
+          case 'throw': return { anim: a.simple_combo_1_akira_sanbon_zuki, idx: 0 }; // grab pose — flagged: needs a drawn throw frame later
+          default: return null;
+        }
+      }
       if (k === 'renji') {
         // Renji (characters/renji-mori.md): the four special slots map onto
         // his bible's S1-S4, NOT onto the generic uppercut/cyclone/slam/
@@ -877,7 +949,7 @@
       this.comboWindowUntil = 0; // the window opens when this hit ends
     }
     // One source of truth for which atlas animation a punch/kick chain
-    // plays: Ember, Kage, Mei-Lin and Renji each have their own simple-combo
+    // plays: Ember, Kage, Mei-Lin, Renji and Akira each have their own simple-combo
     // sheets; stand-ins pass null (no sprite animation, move data only).
     chainAnim(kind) {
       const k = this.def.key;
@@ -886,12 +958,14 @@
         if (k === 'kage') return 'simple_combo_1_blade_rush';
         if (k === 'mei-lin') return 'simple_combo_1_chain_punch_cut';
         if (k === 'renji') return 'simple_combo_1_renji_shohatto';
+        if (k === 'akira') return 'simple_combo_1_akira_sanbon_zuki';
         return null;
       }
       if (k === 'ember') return 'simple_combo_2_hook_kick';
       if (k === 'kage') return 'simple_combo_2_kick_slash';
       if (k === 'mei-lin') return 'simple_combo_2_pak_sao_trap';
       if (k === 'renji') return 'simple_combo_2_renji_men_kote_do';
+      if (k === 'akira') return 'simple_combo_2_akira_gedan_barai';
       return null;
     }
     tryPunch() {
@@ -928,6 +1002,7 @@
         if (k === 'ember') { pre = 'special_combo_' + n + '_ember_'; names = { 1: 'rush', 2: 'cyclone', 3: 'slam', 4: 'flurry' }; }
         else if (k === 'mei-lin') { pre = 'special_combo_' + n + '_meilin_'; names = { 1: 'flow', 2: 'exchange', 3: 'cross', 4: 'turn' }; }
         else if (k === 'renji') { pre = 'special_combo_' + n + '_renji_'; names = { 1: 'nukiuchi', 2: 'sanpogiri', 3: 'morote_tsuki', 4: 'ukenagashi' }; }
+        else if (k === 'akira') { pre = 'special_combo_' + n + '_akira_'; names = { 1: 'oi_zuki_rush', 2: 'empi_exchange', 3: 'ren_geri', 4: 'kokutsu_turn' }; }
         else { pre = 'special_combo_' + n + '_shadow_'; names = { 1: 'rush', 2: 'cyclone', 3: 'slam', 4: 'flurry' }; }
         if (this.startAttack(pre + names[n])) { this.spCdF = Math.round(1.2 * 60); return true; }
       }

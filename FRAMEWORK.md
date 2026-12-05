@@ -869,6 +869,7 @@ fighting-game/
     verify_loadbar.py   headless Playwright checks (v0.7.1: startup loading screen, real progress + blocked asset)
     verify_meilin.py    headless Playwright checks (v0.7.2: Mei-Lin real — load bar 19, every bible move, parry, KO)
     verify_renji.py     headless Playwright checks (v0.7.3: Renji real — load bar 24, every bible move, parry, KO)
+    verify_akira.py     headless Playwright checks (v0.7.4: Akira real — load bar 29, every bible move, parry, KO)
     magenta_check.py    composite frames onto magenta to check the FILL RULE
     *.png               screenshots from verification runs
 
@@ -1141,6 +1142,54 @@ fighting-game-spritesheet/
   only `game.time`), so the window never looked open. No game code
   changed for either fix; the chain mechanic was already correct, and
   the mash/queue path is proven by the KO section's real keyboard mash.
+
+- **v0.7.4 (Dec 5):** AKIRA JOINS AS A REAL FIGHTER — the third real
+  fighter after Mei-Lin and Renji, following their proof runs exactly.
+  His 5 sheets (`assets/akira/`, 68 frames, 20 animations, idle robust
+  height 351px vs Ember 368 / Kage 358 / Mei-Lin 334 / Renji 354) were
+  drawn from his bible (`characters/akira-sato.md`) and clean-gridded
+  with the proven pipeline
+  (`fighting-game-spritesheet/akira/build_akira.py`). One new pipeline
+  fix landed with him: **normalize_size never GROWs a wide horizontal
+  pose** — if the trimmed width is > 1.15× the height, the pose is left
+  alone (FRAMEWORK §2.7: wide poses are left alone by design); the
+  first run grew five lunge poses 1.46–1.71× and they towered over the
+  rest of the sheet. **Engine (AKIRA_MOVES, MECHAINCS.md §1.5):**
+  brawler, HP 105, walk 170, dmg ×1.05, 5f jab class, gyaku zuki 6f
+  +2 hit / −2 block, mawashi geri body 9f −4 block, ashi barai sweep
+  10f −12 hard KD, overhead (mawashi zuki) 20f reactable, Tsukiage DP
+  6f AA invuln 1–12f −20 block, NO projectile anywhere. His four
+  special slots map onto his bible's S1–S4 (Gyaku Zuki Cannon rekka
+  rush light+heavy / Soto Uke parry / Kumite Grab command grab /
+  Tsukiage Cannon) — the parry reuses the 'parry' kind from v0.7.2,
+  no new engine kind. **S1/S4 decision:** unlike Renji, where the
+  blast slots took S4 and the slam took S1, here the blast slots take
+  the S1 rekka pair (the only two-form special — light 12f/−8, heavy
+  14f/−15) and the slam slot takes S3, the command grab; the uppercut
+  slot takes S4, the DP — recorded in MECHAINCS.md §1.5. Load bar now
+  counts **29 assets** (25 sheets + 4 stages). Known deviations
+  (recorded in the atlas `known_flaws`): A4 sweep reads as a low lunge
+  with a ground sweep effect, not a hooked sweep; A3 tsukiage is shot
+  from behind with the arm raised vertically; S2 parry reads as
+  open-hand blocks rather than a forearm soto uke; B2 shuto finisher
+  reads as a straight gloved punch; B3 stomp reads as a rear-leg kick;
+  one cell (02-3-2) shows the tattoo on the upper arm, not the back;
+  S1 rekka frame 3 is shot from behind with the gi closed and the
+  tattoo not visible; stand block frames are front-on, not side-on
+  hanmi; the throw uses a Sanbon Zuki grab pose (needs a drawn throw
+  frame later, MECHAINCS.md §10). Verified headless (see §7):
+  `verify_akira.py` — **52 passed, 0 failed, 0 console/page errors**
+  (load bar 29/29, 5 real sprites, every bible move A1–A4/B1–B4/S1–S4
+  run and asserted, parry catch, fight to KO as Akira, magenta +
+  ground checks). The v0.7 regression suite was re-run with its stale
+  expectations updated (5 real / 37 coming; the stand-in fight now
+  uses Yuki) and passes 96/96. Test-only fixes en route: the S4 DP
+  check first snapshotted HP at 60ms, before the first active frame
+  (frame 7, ~117ms) — it now snapshots at 250ms; the S3 grab check
+  first placed p2 at distance 100, outside the grab's 85 reach — it
+  now pulls p2 to distance 70. No game code changed for either fix;
+  the DP and the grab both hit correctly once the driver gave them a
+  real chance.
 
 ---
 

@@ -1,4 +1,4 @@
-# FIGHTING UNIVERSE — 2D Fighting Game v0.7.3
+# FIGHTING UNIVERSE — 2D Fighting Game v0.7.4
 
 > **Play it:** https://seabears25.github.io/fighting-universe/ — browser only, keyboard / touch / Xbox controller.
 >
@@ -13,9 +13,9 @@ A traditional 2D fighting game in an eastern urban world (Hong Kong /
 Tokyo / Seoul neon city): **42 fighters in 6 factions** — Crimson Lotus
 Triad, Kurogane-kai, Night Dogs, Soryu Corporation, Baekdu Group, and the
 Special Combat Unit. Ember (red-fire brawler), Kage (masked ninja),
-Mei-Lin (Wing Chun, butterfly knives) and Renji (Kendo/Iaido, laser
-sword) use their real sprite sheets; the
-other 38 are temporary canvas-drawn stand-ins
+Mei-Lin (Wing Chun, butterfly knives), Renji (Kendo/Iaido, laser
+sword) and Akira (Karate, bare fists and MMA gloves) use their real
+sprite sheets; the other 37 are temporary canvas-drawn stand-ins
 (the select screen says "SPRITE COMING") — real art comes one fighter at a
 time. Flat ground, no platforms, no stocks, no launch-KO. Best of 3 rounds,
 99-second timer. Browser only from v0.7 — no APK.
@@ -67,8 +67,8 @@ input buffer, the press-per-hit combo window and the wake-up rules apply
 to the pad exactly as they do to the keyboard.
 
 **Startup:** before the menu appears, a loading screen shows the real
-asset load — a bar, a percentage and the asset currently loading (10
-sprite sheets + 4 stage images = 14 files). If a file fails to load it
+asset load — a bar, a percentage and the asset currently loading (25
+sprite sheets + 4 stage images = 29 files). If a file fails to load it
 is retried once, then the game continues without it and says which file
 is missing in plain words on the loading screen. The bar never hangs.
 
@@ -145,9 +145,15 @@ Specials and the finisher are unchanged: one press = one special.
   Oikakegiri thrust. Specials: Kiriage, Ukenagashi Parry, Nukitsuke
   Rekka, Oikakegiri Thrust. No projectile — his →+L is the advancing
   thrust, not a blast.
+- **Akira** — Karate, bare fists and MMA gloves, open gi top, full-back
+  irezumi. 68 frames, 20 animations. Brawler with 5f jab class, gyaku
+  zuki 5–7f +2/−2, mawashi geri body 9f −4, ashi barai sweep 10f −12
+  hard KD, Tsukiage DP 6f AA invuln 1–12f. Specials: Tsukiage Cannon,
+  Soto Uke Parry, Kumite Grab, Gyaku Zuki Cannon. No projectile — his
+  →+L is the advancing rush, not a blast.
 
-All four real fighters use their real drawn frames from the clean-grid sheets in
-`assets/ember/`, `assets/kage/`, `assets/meilin/` and `assets/renji/` — no poses were invented for the game.
+All five real fighters use their real drawn frames from the clean-grid sheets in
+`assets/ember/`, `assets/kage/`, `assets/meilin/`, `assets/renji/` and `assets/akira/` — no poses were invented for the game.
 **Walk is a variation of the idle stance (v0.3):** walk frame 1 IS the idle
 cell, frames 2–4 are small idle-stance steps, guard up, loops back to idle.
 Dash still uses the dash frames as a quick burst. Idle is the ready stance
@@ -197,7 +203,7 @@ combo timing unchanged.
 - `file://` forces the Canvas2D renderer (WebGL textures taint on file://);
   served over http(s) it uses WebGL. Same game either way.
 - Atlases are embedded as JS (`assets/ember-atlas.js`, `assets/kage-atlas.js`,
-  `assets/meilin-atlas.js`, `assets/renji-atlas.js`)
+  `assets/meilin-atlas.js`, `assets/renji-atlas.js`, `assets/akira-atlas.js`)
   so no fetch is needed on `file://`.
 - Test hook: open `index.html?test=1` to jump straight into a fight
   (Ember vs Kage CPU, Normal, Dojo). The fight scene is exposed as
@@ -208,19 +214,19 @@ combo timing unchanged.
 - `index.html` — menu/HUD CSS + script tags
 - `main.js` — the whole game (menu, fighters, fight, CPU, HUD)
 - `pocket.js`, `vdom.js` — engine + VDom (copied from RANGER CLASH)
-- `assets/ember/`, `assets/kage/`, `assets/meilin/`, `assets/renji/` — clean-grid sprite sheets
-- `assets/ember-atlas.js`, `assets/kage-atlas.js`, `assets/meilin-atlas.js`, `assets/renji-atlas.js` — frame/animation data
+- `assets/ember/`, `assets/kage/`, `assets/meilin/`, `assets/renji/`, `assets/akira/` — clean-grid sprite sheets
+- `assets/ember-atlas.js`, `assets/kage-atlas.js`, `assets/meilin-atlas.js`, `assets/renji-atlas.js`, `assets/akira-atlas.js` — frame/animation data
 - `assets/stages/` — 4 stage backgrounds
 
-## Known limits (v0.7.3)
+## Known limits (v0.7.4)
 
 - No super meter (so no metered invincible reversal), no 2-player local versus.
-- The other 38 fighters are temporary canvas-drawn stand-ins — real sprite
+- The other 37 fighters are temporary canvas-drawn stand-ins — real sprite
   sheets get drawn one fighter at a time (Mei-Lin was the first, v0.7.2;
-  Renji the second, v0.7.3).
+  Renji the second, v0.7.3; Akira the third, v0.7.4).
   Stand-ins have no special-combo finisher and no drawn throw frame yet
   (see MECHAINCS.md §10).
 - The CPU is a fair sparring partner, not a combo master — it walks in,
   attacks, blocks and dashes, and whiffs decisions on Easy.
 - Sprite sheets are full-resolution 512px cells (~36 MB of PNGs) for the
-  four real fighters.
+  five real fighters.
