@@ -1474,7 +1474,9 @@ fighting-game-spritesheet/
   stages), roster (7 → 8 REAL SPRITES, 35 → 34 SPRITE COMING) and
   stand-in-pick expectations were updated, and the v0.7 suite's
   stand-in fight pick moved Sora → Kenji Watanabe (faction 1 7th
-  card, nth=13; Sora is real since v0.7.10).
+  card, nth=13; Sora is real since v0.7.10). Pushed live to GitHub
+  Pages (commit 0083eee; index.html, main.js, her atlas and all 5
+  sheets return 200).
 
 ---
 
