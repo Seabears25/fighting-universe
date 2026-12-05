@@ -119,8 +119,8 @@ def main():
         ok = wait_for(pg, lambda p: p.locator("#load-screen").count() > 0, 5000)
         check("A1 loading screen appears first", ok)
         info = load_info(pg)
-        check("A2 total is the 39 real assets (35 sheets + 4 stages)",  # counts updated v0.7.6 — 14 was v0.7.1
-              info["total"] == 39, f"total={info['total']}")
+        check("A2 total is the 44 real assets (40 sheets + 4 stages)",  # counts updated v0.7.10 — 14 was v0.7.1
+              info["total"] == 44, f"total={info['total']}")
         # Catch a mid-load state: 0 < done < total, bar part-filled.
         ok = wait_for(pg, lambda p: 0 < (load_info(p)["done"] or 0) < (load_info(p)["total"] or 99), 15000)
         info = load_info(pg)
@@ -143,7 +143,7 @@ def main():
         ok_gone = wait_for(pg, lambda p: not load_info(p)["screenVisible"], 3000)
         info = load_info(pg)
         check("A7 load screen is gone at 100%", ok_gone, info)
-        check("A8 all 39 assets loaded, none failed", info["done"] == 39 and info["failed"] == [],
+        check("A8 all 44 assets loaded, none failed", info["done"] == 44 and info["failed"] == [],
               f"done={info['done']} failed={info['failed']}")
         shot(pg, "a2-menu-after-load")
         pg.close()
@@ -161,8 +161,8 @@ def main():
         check("B1 blocked asset does not hang the bar (menu appears)", ok, info)
         check("B2 failure is named on the screen in plain words",
               "Kage 04-movement-defense" in (info["failText"] or ""), info["failText"])
-        check("B3 failed asset still counts: done == total (39)",
-              info["done"] == 39 and info["total"] == 39, f"done={info['done']}/{info['total']}")
+        check("B3 failed asset still counts: done == total (44)",
+              info["done"] == 44 and info["total"] == 44, f"done={info['done']}/{info['total']}")
         check("B4 exactly one asset recorded failed", len(info["failed"]) == 1, info["failed"])
         shot(pg2, "b1-blocked-asset-menu")
         pg2.close()

@@ -1404,6 +1404,78 @@ fighting-game-spritesheet/
   live to GitHub Pages. The rendering run resumes with Sora Hayashi
   (#13).
 
+- **v0.7.10 (Dec 5):** SORA HAYASHI JOINS AS A REAL FIGHTER — the
+  sixth Mei-Lin-pipeline fighter (eighth real sprite overall, after
+  Ember, Kage, Mei-Lin, Renji, Akira, Yuki and Daichi). Her 5 sheets
+  (`assets/sora/`, 68 frames, 20 animations, idle robust height
+  352px at the **360px** fit box — she is narrow enough that the
+  Mei-Lin box fits; the 460px Daichi box would make her ~24% taller
+  than Ember/Kage) were drawn from her bible
+  (`characters/sora-hayashi.md`) and clean-gridded with the proven
+  pipeline (`fighting-game-spritesheet/sora/build_sora.py`, BAND_PAD
+  120px). **Anomaly found in her build and fixed, not pushed past:**
+  sheet 03's R4C3 (S4 Rising Fang recovery) was a HEADLESS TORSO —
+  the two tall front-on poses in column 3 overlapped and merged into
+  one connected component, so the vertical split cut head+arms into
+  the R3C3 cell and torso+legs into R4C3. `fix_sora_fragments.py`
+  stitches the halves back together at the true join and fit-scales
+  about the pivot (fit scale 0.872); the R3C3 cell is left as-is,
+  unreferenced by every animation. **Engine (SORA_MOVES,
+  MECHANICS.md §1.8):** rushdown, Ninjutsu / twin kunai, HP 88,
+  walk 215, dmg ×0.85, 3f jab class, one air dash per jump, TRUE
+  cross-up air kick (shared with Kage only), NO projectile anywhere
+  (her →+L is the advancing Twin Fang double thrust, 12f startup,
+  −8 block, soft KD — the grappler/brawler rule). Her four special
+  slots map onto her bible's S1–S4 (Twin Fang rekka rush light+heavy
+  / Smoke Veil evade / Ring Drag command grab / Rising Fang DP
+  strike — the DP is a rising thrust with feet planted, NOT a dragon
+  punch, AA invuln 1–10f, −17 or worse on block). **New engine kind
+  'evade' (Mei-Lin v0.7.2 'parry' precedent):** S2 Smoke Veil is
+  NOT a parry — the bible says so explicitly — so the cyclone slot
+  carries kind `'evade'` with `retreat: true`: she steps back during
+  the 12f active window and melee hits whiff inside it (return
+  false in `tryMeleeHit`, before `takeHit`); the evasion comes from
+  the step-back distance, matching the bible's "harder to hit, but
+  she is still there" (no invuln granted, dmg 0 → the v0.7.7
+  non-hit rule also applies). A3/A4 are atlas-only, as with Akira's
+  A3/A4; the A3 chain's knockdown-on-hit-3 is atlas-only too (kick4
+  has no KD for Sora, the ↓+K sweep is the real hard KD). **Wiring
+  caught by the first verify run:** `chainAnim()` and the
+  `trySpecial` finisher branch both key on the fighter and had no
+  Sora case — her chains played move data with no sprite animation
+  and L while the foe reeled fell through to the stand-in cyclone
+  path (Smoke Veil). Fixed in the game, not the test (twin_thrust /
+  hook_pull chains; raven_flow / feather_exchange / crow_cross /
+  hood_turn finishers); her air dash goes through `startAirDash()`,
+  not `tryDash()` (ground dash only) — the test called the wrong
+  one. The mode-select help now says "Kage and Sora only" for the
+  air dash. Load bar now counts **44 assets** (40 sheets + 4
+  stages). Known deviations (recorded in the atlas `known_flaws`):
+  the throw uses the S3 ring-drag reach pose (needs a drawn throw
+  frame later, as with Daichi); 03-4-3 reads ~13% smaller than its
+  neighbours for one 140ms frame (the stitch). Verified headless
+  (see §7): `verify_sora.py` — **70 passed, 0 failed, 0 console/page
+  errors** (load bar 44/44, 8 real sprites, every bible move A1–A4 /
+  B1–B4 / S1–S4 run and asserted, B finishers land the full atlas HP
+  16/22/26/26 via the v0.7.9 step-in, evade whiff + step-back 64→112px
+  + no damage + post-window jab connects, air dash once per jump,
+  fight to KO as Sora, magenta + ground checks) — the first run was
+  59/70 with the 11 wiring failures above, all fixed honestly in the
+  game. Full regression green: v0.7 96/96, Mei-Lin 49/49, Renji
+  50/50, Akira 52/52, Yuki 64/64, Daichi 80/80, gamepad 28/28,
+  loadbar 12/12, dmg0 19/19, Sora 70/70 — **520 checks, 0
+  console/page errors**. One flake to note honestly: in the
+  regression pass `verify_loadbar.py` failed a single mid-load
+  sampling check (11/12) and passed 12/12 on an immediate re-run
+  with identical code — a timing race in the test's mid-load sample,
+  not a game defect. Test maintenance in this pass (same as the
+  v0.7.6 precedent): the five older suites still expected Sora's
+  pre-join counts, so their load-bar (39 → 44 assets, 40 sheets + 4
+  stages), roster (7 → 8 REAL SPRITES, 35 → 34 SPRITE COMING) and
+  stand-in-pick expectations were updated, and the v0.7 suite's
+  stand-in fight pick moved Sora → Kenji Watanabe (faction 1 7th
+  card, nth=13; Sora is real since v0.7.10).
+
 ---
 
 ## 6. Not yet wired / open items — be honest

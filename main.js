@@ -169,6 +169,55 @@
 // when the strike attempt connects (tryMeleeHit returns true); a miss
 // retries on the next tick while the frame is displayed. No bible
 // changed, no pushback/reach constant changed.
+// v0.7.10 — SORA JOINS AS A REAL FIGHTER. Her 5 sheets (assets/sora/)
+// load as real assets (40 sheets + 4 stages = 44). SORA_MOVES is her
+// bible's game mapping (characters/sora-hayashi.md): rushdown, HP 88,
+// walk 215, dmg x0.85, 3f jab class, thrusts 3-5f +3 hit / -1 block,
+// sweep 9f -13 hard KD, overhead 20f high tsuki, one air dash per jump,
+// TRUE cross-up air kick (shared with Kage only). NO projectile
+// anywhere: her ->+L is the advancing Twin Fang double thrust (12f
+// startup, 4f active, 20f recovery, -8 block, soft KD — the
+// grappler/brawler rule, MECHANICS.md §1.3). Slot mapping
+// (MECHANICS.md §1.8):
+//   uppercut slot (L)      -> S4 Rising Fang (DP — a STRIKE in this
+//                            engine; a rising thrust, NOT a dragon punch;
+//                            feet STAY PLANTED, AA invuln 1-10f vs
+//                            AIRBORNE ONLY, -17 block)
+//   cyclone slot (<-+L)    -> S2 Smoke Veil EVADE (kind 'evade', NEW —
+//                            NOT a parry, the bible says so explicitly.
+//                            Steps back 260px/s through the 12f active
+//                            window (mirror of rush) and melee hits
+//                            whiff inside it; she is still there, just
+//                            harder to hit — NO invuln granted, see
+//                            tryMeleeHit)
+//   slam slot (v+L)        -> S3 Ring Drag COMMAND GRAB (kind 'throw';
+//                            the rope at full length — the ONLY move
+//                            where it is)
+//   blast slots (->+L)     -> S1 Twin Fang rekka RUSH STRIKES, light +
+//                            heavy (NOT a projectile, NOT split)
+//   A3/A4 are atlas-only, as with Akira's A3/A4. The A3 chain's
+//   knockdown-on-hit-3 is atlas-only too: kick4 has no KD for Sora,
+//   the ↓+K sweep is the real hard KD (see MECHANICS.md §1.8).
+//   Wiring (main.js): chainAnim() and the trySpecial finisher branch
+//   both key on the fighter — Sora needed her own cases in each
+//   (twin_thrust / hook_pull chains; raven_flow / feather_exchange /
+//   crow_cross / hood_turn finishers). Without them her chains played
+//   move data with no sprite animation and L while the foe reeled fell
+//   through to the stand-in cyclone path (Smoke Veil) — caught by
+//   verify_sora.py §E on the first run (11 failures), fixed in the
+//   game, not the test. Her air dash goes through startAirDash(), not
+//   tryDash() (ground dash only) — the test called the wrong one.
+//   The mode-select help now says "Kage and Sora only" for the air dash.
+// Pipeline notes landed with her (build_sora.py): the fit box is 360px
+// (Mei-Lin box — 460px would make her ~24% taller than Ember/Kage);
+// BAND_PAD is 120px; is_fx excludes near-white (pale slash arcs /
+// kunai glints). Post-F2 audit found ONE severed figure: the two tall
+// front-on poses in sheet 03 column 3 merged into one component and
+// the row-split cut the S4 recovery in half (head+arms in R3C3, torso
+// in R4C3) — stitched back together at the true join and fit-scaled
+// 0.872, so the recovery reads ~13% smaller than the other S4 frames;
+// see fix_sora_fragments.py. The R3C3 cell keeps the severed head+arms
+// half and is unreferenced.
 // Flat ground, no platforms, no stocks. Best of 3 rounds, 99s timer.
 // Built on Pocket 1.0.0 + the game-shipped VDom, same patterns as RANGER CLASH.
 (function () {
@@ -325,7 +374,7 @@
     { key: 'akira', name: 'AKIRA', nick: '"Fist" Sato', faction: 1, style: 'Karate', weapon: 'bare fists and MMA gloves', archetype: 'brawler', color: '#f5f5f5', accent: '#c0392b', build: 'normal', sprite: 'real', dir: 'assets/akira/', atlas: window.AKIRA_ATLAS, desc: 'Open gi top, full-back irezumi. Fists like hammers.' },
     { key: 'yuki', name: 'YUKI', nick: '"Snow" Tanaka', faction: 1, style: 'Aikido / Judo', weapon: 'tonfa', archetype: 'grappler', color: '#ffffff', accent: '#4a6cff', build: 'normal', sprite: 'real', dir: 'assets/yuki/', atlas: window.YUKI_ATLAS, desc: 'White kimono over dark hakama, calm. Throws everything.' },
     { key: 'daichi', name: 'DAICHI', nick: '"Boar" Ito', faction: 1, style: 'Sumo / Judo', weapon: 'bare hands', archetype: 'tank', color: '#8b4513', accent: '#f9d733', build: 'huge', sprite: 'real', dir: 'assets/daichi/', atlas: window.DAICHI_ATLAS, desc: 'Massive, street clothes stretched tight, topknot. A wall that walks.' },
-    { key: 'sora', name: 'SORA', nick: '"Raven" Hayashi', faction: 1, style: 'Ninjutsu', weapon: 'kunai and smoke', archetype: 'rushdown', color: '#5a4a6a', accent: '#b06bff', build: 'slim', sprite: 'standin', desc: 'Hooded, crow-feather trim, purple-grey. Gone before you blink.' },
+    { key: 'sora', name: 'SORA', nick: '"Raven" Hayashi', faction: 1, style: 'Ninjutsu', weapon: 'kunai and smoke', archetype: 'rushdown', color: '#5a4a6a', accent: '#b06bff', build: 'slim', sprite: 'real', dir: 'assets/sora/', atlas: window.SORA_ATLAS, desc: 'Hooded, crow-feather trim, purple-grey. Gone before you blink.' },
     { key: 'kenji', name: 'KENJI', nick: '"Wire" Watanabe', faction: 1, style: 'Chain whip / rope dart', weapon: 'chain whip', archetype: 'zoner', color: '#222222', accent: '#f9d733', build: 'normal', sprite: 'standin', desc: 'Long coat, sunglasses at night, cigarette never lit. Range is his.' },
     // 3. NIGHT DOGS
     { key: 'min-jun', name: 'MIN-JUN', nick: '"Wolf" Park', faction: 2, style: 'Taekwondo', weapon: 'spinning kicks', archetype: 'rushdown', color: '#39ff6a', accent: '#111111', build: 'normal', sprite: 'standin', desc: 'Tracksuit and sneakers, bleached hair. Kicks from everywhere.' },
@@ -624,6 +673,55 @@
     airKick: mv({ startup: 7, active: 99, recovery: 0, hitstun: 18, blockstun: 14, dmg: 9, height: 'high', reach: 115, kind: 'air', strength: 'medium' }), // active until landing; deep = more advantage, capped +8 on block; NO cross-up
     throw: mv({ startup: 5, active: 3, recovery: 20, hitstun: 0, blockstun: 0, dmg: 14, height: 'throw', reach: 85, kind: 'throw', strength: 'medium', knockdown: 'hard', unblockable: true }),
   };
+  // Sora — rushdown, Ninjutsu / twin kunai (characters/sora-hayashi.md).
+  // HP 88, walk 215, dmg x0.85, 3f jab class, thrusts 3-5f +3 hit / -1
+  // block, sweep 9f -13 hard KD, overhead 20f high tsuki, one air dash
+  // per jump, TRUE cross-up air kick (shared with Kage only). NO
+  // projectile anywhere: her ->+L is the advancing Twin Fang double
+  // thrust (12f startup, 4f active, 20f recovery, -8 block, soft KD —
+  // the grappler/brawler rule, MECHANICS.md §1.3). Slot mapping
+  // (MECHANICS.md §1.8):
+  //   uppercut slot (L)      -> S4 Rising Fang (DP — a STRIKE in this
+  //                            engine; a rising thrust, NOT a dragon
+  //                            punch; feet STAY PLANTED, AA invuln
+  //                            1-10f vs AIRBORNE ONLY, -17 block)
+  //   cyclone slot (<-+L)    -> S2 Smoke Veil EVADE (kind 'evade', NEW
+  //                            — NOT a parry, the bible says so
+  //                            explicitly; steps back during the 12f
+  //                            active window and melee hits whiff
+  //                            inside it, see tryMeleeHit)
+  //   slam slot (v+L)        -> S3 Ring Drag COMMAND GRAB (kind
+  //                            'throw'; the rope at full length — the
+  //                            ONLY move where it is)
+  //   blast slots (->+L)     -> S1 Twin Fang rekka RUSH STRIKES, light
+  //                            + heavy (NOT a projectile, NOT split)
+  //   A3/A4 are atlas-only, as with Akira's A3/A4. The A3 chain's
+  //   knockdown-on-hit-3 is atlas-only too: kick4 has no KD for Sora,
+  //   the ↓+K sweep is the real hard KD.
+  const SORA_MOVES = {
+    jab1: mv({ startup: 3, active: 2, recovery: 8, hitstun: 12, blockstun: 8, dmg: 4, height: 'mid', reach: 100, kind: 'normal', strength: 'light' }), // twin thrust (A1 hit 1): 3f, +3 hit / -1 block
+    jab2: mv({ startup: 4, active: 2, recovery: 9, hitstun: 13, blockstun: 9, dmg: 5, height: 'mid', reach: 100, kind: 'normal', strength: 'light' }), // twin thrust (A1 hit 2)
+    jab3: mv({ startup: 4, active: 2, recovery: 10, hitstun: 14, blockstun: 10, dmg: 6, height: 'mid', reach: 100, kind: 'normal', strength: 'light' }), // twin thrust (A1 hit 3)
+    jab4: mv({ startup: 5, active: 3, recovery: 11, hitstun: 16, blockstun: 12, dmg: 7, height: 'mid', reach: 100, kind: 'normal', strength: 'medium' }), // twin thrust finisher (A1 hit 4)
+    jab5: mv({ startup: 5, active: 3, recovery: 12, hitstun: 17, blockstun: 11, dmg: 8, height: 'mid', reach: 100, kind: 'normal', strength: 'medium' }), // unreachable in the 4-hit string; defined for completeness
+    kick1: mv({ startup: 6, active: 3, recovery: 11, hitstun: 15, blockstun: 10, dmg: 5, height: 'mid', reach: 120, kind: 'normal', strength: 'light' }), // hook and pull (A2 hit 1)
+    kick2: mv({ startup: 7, active: 3, recovery: 12, hitstun: 16, blockstun: 11, dmg: 6, height: 'mid', reach: 120, kind: 'normal', strength: 'medium' }), // hook and pull (A2 hit 2)
+    kick3: mv({ startup: 7, active: 3, recovery: 13, hitstun: 17, blockstun: 11, dmg: 7, height: 'mid', reach: 120, kind: 'normal', strength: 'medium' }), // hook and pull (A2 hit 3)
+    kick4: mv({ startup: 9, active: 4, recovery: 15, hitstun: 19, blockstun: 12, dmg: 10, height: 'mid', reach: 120, kind: 'normal', strength: 'medium' }), // crow line double slash (A2 hit 4 / A4 finisher): NO knockdown — the A-string finishers are slashes, not KDs; the A3 chain's KD is atlas-only
+    kick5: mv({ startup: 10, active: 4, recovery: 16, hitstun: 20, blockstun: 13, dmg: 10, height: 'mid', reach: 120, kind: 'normal', strength: 'heavy' }), // unreachable in the 4-hit string; defined for completeness
+    crouchPunch: mv({ startup: 6, active: 3, recovery: 12, hitstun: 14, blockstun: 10, dmg: 5, height: 'mid', reach: 105, kind: 'normal', strength: 'light', antiAir: true, invuln: { vs: 'air', from: 0, to: 5 } }), // 6P-style (Mei-Lin pattern): S4 dip frame (03-4-1) as the cr. attack, upper-body invuln 1-6f vs air, +0/-4
+    sweep: mv({ startup: 9, active: 3, recovery: 22, hitstun: 0, blockstun: 11, dmg: 8, height: 'low', reach: 120, kind: 'normal', strength: 'medium', knockdown: 'hard' }), // low sweep (A3 frame 0): -13 on block, hard KD — the real knockdown
+    overhead: mv({ startup: 20, active: 3, recovery: 15, hitstun: 19, blockstun: 13, dmg: 9, height: 'high', reach: 105, kind: 'normal', strength: 'medium' }), // high tsuki (A1 frame 4): reactable 20f
+    stepKick: mv({ startup: 8, active: 3, recovery: 12, hitstun: 17, blockstun: 11, dmg: 8, height: 'mid', reach: 130, kind: 'normal', strength: 'medium' }), // raven flow dash-in (B1 frame 0): +3/-3
+    uppercut: mv({ startup: 6, active: 3, recovery: 26, hitstun: 28, blockstun: 11, dmg: 12, height: 'high', reach: 120, kind: 'special', strength: 'special', chip: true, antiAir: true, knockdown: 'soft', invuln: { vs: 'air', from: 0, to: 9 } }), // S4 Rising Fang as the DP STRIKE: -17 on block, AA invuln 1-10f vs AIRBORNE ONLY, feet stay planted (a rising thrust, NOT a dragon punch)
+    cyclone: mv({ startup: 8, active: 12, recovery: 24, hitstun: 0, blockstun: 0, dmg: 0, height: 'mid', reach: 0, kind: 'evade', strength: 'light', retreat: true }), // S2 Smoke Veil EVADE: 12f window, steps back 260px/s, melee hits whiff inside it — NOT a parry, no invuln (see tryMeleeHit); dmg 0, so the v0.7.7 non-hit rule also applies
+    slam: mv({ startup: 5, active: 3, recovery: 24, hitstun: 0, blockstun: 0, dmg: 14, height: 'throw', reach: 85, kind: 'throw', strength: 'medium', knockdown: 'hard', unblockable: true }), // S3 Ring Drag command grab: resolves through tryThrowHit (tech window applies); close range only
+    blastLight: mv({ startup: 12, active: 4, recovery: 20, hitstun: 23, blockstun: 15, dmg: 12, height: 'mid', reach: 130, kind: 'special', strength: 'special', chip: true, knockdown: 'soft', rush: true }), // S1 Twin Fang rekka, light: RUSH STRIKE, NOT a projectile (-8 on block)
+    blastHeavy: mv({ startup: 14, active: 4, recovery: 26, hitstun: 24, blockstun: 19, dmg: 14, height: 'mid', reach: 135, kind: 'special', strength: 'special', chip: true, knockdown: 'soft', rush: true }), // S1 Twin Fang rekka, heavy: RUSH STRIKE, NOT a projectile (-10 on block; blockstun 19, not the archetype 14, so adv() reports the bible's -10)
+    airJab: mv({ startup: 4, active: 6, recovery: 0, hitstun: 13, blockstun: 9, dmg: 4, height: 'high', reach: 105, kind: 'air', strength: 'light', antiAir: true }),
+    airKick: mv({ startup: 6, active: 99, recovery: 0, hitstun: 17, blockstun: 13, dmg: 8, height: 'high', reach: 120, kind: 'air', strength: 'medium', crossup: true }), // active until landing; deep = more advantage, capped +8 on block; TRUE cross-up (shared with Kage only)
+    throw: mv({ startup: 5, active: 3, recovery: 20, hitstun: 0, blockstun: 0, dmg: 8, height: 'throw', reach: 70, kind: 'throw', strength: 'medium', knockdown: 'hard', unblockable: true }),
+  };
   // structure, numbers from the archetype (jab/kick/sweep/overhead/DP
   // startups) with the standard advantage targets. A fighter's blast slot
   // is a projectile ('proj') or an advancing rush strike ('rush') per
@@ -669,6 +767,7 @@
     if (def.key === 'akira') return { hp: 105, walk: 170, jumpV: -660, dmgMul: 1.05, airDash: false, crossup: false };
     if (def.key === 'yuki') return { hp: 115, walk: 145, jumpV: -660, dmgMul: 1.15, airDash: false, crossup: false };
     if (def.key === 'daichi') return { hp: 120, walk: 140, jumpV: -660, dmgMul: 1.15, airDash: false, crossup: false };
+    if (def.key === 'sora') return { hp: 88, walk: 215, jumpV: -680, dmgMul: 0.85, airDash: true, crossup: true };
     const a = ARCHETYPES[def.archetype] || ARCHETYPES.balanced;
     return { hp: a.hp, walk: a.walk, jumpV: -660, dmgMul: a.dmgMul, airDash: !!a.airDash, crossup: !!a.crossup };
   }
@@ -680,13 +779,14 @@
     if (def.key === 'akira') return AKIRA_MOVES;
     if (def.key === 'yuki') return YUKI_MOVES;
     if (def.key === 'daichi') return DAICHI_MOVES;
+    if (def.key === 'sora') return SORA_MOVES;
     return buildArchetypeMoves(def);
   }
   // Test hooks (headless verification reads these, never the UI).
   window.FG_ROSTER = ROSTER;
   window.FG_FACTIONS = FACTIONS;
   window.FG_ARCHETYPES = ARCHETYPES;
-  window.FG_MOVES = { ember: EMBER_MOVES, kage: KAGE_MOVES, 'mei-lin': MEILIN_MOVES, renji: RENJI_MOVES, akira: AKIRA_MOVES, yuki: YUKI_MOVES, daichi: DAICHI_MOVES };
+  window.FG_MOVES = { ember: EMBER_MOVES, kage: KAGE_MOVES, 'mei-lin': MEILIN_MOVES, renji: RENJI_MOVES, akira: AKIRA_MOVES, yuki: YUKI_MOVES, daichi: DAICHI_MOVES, sora: SORA_MOVES };
   window.FG_MOVES_FOR = (key) => fighterMoves(FIGHTERS[key]);
   window.FG_STATS_FOR = (key) => fighterStats(FIGHTERS[key]);
   window.FG_ADV = adv;
@@ -696,8 +796,8 @@
   const TEX = {};
   let assetsLoaded = false, assetsLoading = false;
   // v0.7.1 — startup loading screen: REAL progress, not a fake timer.
-  // loadState tracks the actual files being fetched: 35 sprite sheets
-  // (Ember + Kage + Mei-Lin + Renji + Akira + Yuki + Daichi × 5) + 4 stage images = 39 assets. The 35
+  // loadState tracks the actual files being fetched: 40 sprite sheets
+  // (Ember + Kage + Mei-Lin + Renji + Akira + Yuki + Daichi + Sora × 5) + 4 stage images = 44 assets. The 34
   // stand-in fighters are canvas-drawn at runtime — they are NOT loading
   // assets and never count toward the bar. Test hook: window.FG_LOAD.
   const loadState = { total: 0, done: 0, failed: [], current: '' };
@@ -721,8 +821,8 @@
     if (assetsLoading) { const t = setInterval(() => { if (assetsLoaded) { clearInterval(t); cb(); } }, 100); return; }
     assetsLoading = true;
     const jobs = [];
-    const LOAD_LABELS = { ember: 'Ember', kage: 'Kage', 'mei-lin': 'Mei-Lin', renji: 'Renji', akira: 'Akira', yuki: 'Yuki', daichi: 'Daichi' };
-    ['ember', 'kage', 'mei-lin', 'renji', 'akira', 'yuki', 'daichi'].forEach((k) => ['01-simple-combos', '02-special-combos', '03-special-moves', '04-movement-defense', '05-walk']
+    const LOAD_LABELS = { ember: 'Ember', kage: 'Kage', 'mei-lin': 'Mei-Lin', renji: 'Renji', akira: 'Akira', yuki: 'Yuki', daichi: 'Daichi', sora: 'Sora' };
+    ['ember', 'kage', 'mei-lin', 'renji', 'akira', 'yuki', 'daichi', 'sora'].forEach((k) => ['01-simple-combos', '02-special-combos', '03-special-moves', '04-movement-defense', '05-walk']
       .forEach((s) => jobs.push({ name: k + '_' + s, url: FIGHTERS[k].dir + s + '.png', label: LOAD_LABELS[k] + ' ' + s + ' sprites' })));
     STAGES.forEach((s, i) => jobs.push({ name: 'stage_' + i, url: s.file, label: s.name + ' stage' }));
     loadState.total = jobs.length; loadState.done = 0; loadState.failed = [];
@@ -896,8 +996,8 @@
               h('b', {}, 'VS CPU — SINGLE FIGHT'),
               h('span', {}, 'One fight, your pick of fighter and stage. CPU plays the other one. Practice your wake-ups, mix-ups and anti-airs.'))),
           h('div', { className: 'help' },
-            h('p', {}, h('b', {}, 'How to fight: '), 'A/D or ←/→ walk · W/Space jump (4f pre-jump) · S or ▼ duck — crouch while blocking for a LOW block (beats sweeps) · hold Back to block · Shift dash · J punch · K kick — one press = ONE hit: press J/K again quickly (within 0.3s) to continue the combo · ↓+J crouch attack (Ember\'s anti-air heavy) · ↓+K sweep (low, hard knockdown) · →+J overhead (beats crouch block) · →+K step kick · J+K together or T = throw (tech with your own throw) · L special (alone = uppercut, ↓+L ground slam, →+L blast, ↓→+L heavy blast, ←+L cyclone). Kage only: Shift in the air = air dash. Land a punch/kick chain, then press L while they reel for a special-combo finisher.'),
-            h('p', {}, h('b', {}, 'Xbox controller: '), 'D-pad or left stick move · A jump · X punch · Y kick · RB special (hold a direction for slam / blast / cyclone) · LB dash (Kage: air dash) · B throw · LT block (hold) · Start pause. Right stick, RT and Back/View do nothing.'),
+            h('p', {}, h('b', {}, 'How to fight: '), 'A/D or ←/→ walk · W/Space jump (4f pre-jump) · S or ▼ duck — crouch while blocking for a LOW block (beats sweeps) · hold Back to block · Shift dash · J punch · K kick — one press = ONE hit: press J/K again quickly (within 0.3s) to continue the combo · ↓+J crouch attack (Ember\'s anti-air heavy) · ↓+K sweep (low, hard knockdown) · →+J overhead (beats crouch block) · →+K step kick · J+K together or T = throw (tech with your own throw) · L special (alone = uppercut, ↓+L ground slam, →+L blast, ↓→+L heavy blast, ←+L cyclone). Kage and Sora only: Shift in the air = air dash. Land a punch/kick chain, then press L while they reel for a special-combo finisher.'),
+            h('p', {}, h('b', {}, 'Xbox controller: '), 'D-pad or left stick move · A jump · X punch · Y kick · RB special (hold a direction for slam / blast / cyclone) · LB dash (Kage and Sora: air dash) · B throw · LT block (hold) · Start pause. Right stick, RT and Back/View do nothing.'),
             h('p', {}, h('b', {}, 'The match: '), 'Best of 3 rounds, 99-second timer. Chip damage only from specials — and chip can never KO. Throws are unblockable but techable. Wake up blocking, delay-tech, backdash, jump, or eat the meaty.')),
           this.padLine(),
           h('p', { className: 'foot' }, 'v0.7.4 · Fighting Universe · traditional 2D fighting — flat ground, no platforms, no stocks'));
@@ -905,7 +1005,7 @@
         // FIGHTER SELECT — all 42, grouped by faction
         body = h('div', { className: 'menu-card wide' },
           h('h1', {}, h('span', { className: 'ember' }, 'PICK'), ' ', h('span', { className: 'kage' }, 'YOUR FIGHTER')),
-          h('p', { className: 'tag' }, (this.mode === 'arcade' ? 'ARCADE TOURNAMENT · ' : 'VS CPU · ') + 'CPU: ' + DIFFS[this.dIdx].name + ' — tap ⚙ to change. Ember, Kage, Mei-Lin, Renji, Akira, Yuki and Daichi have real sprite sheets; the other 35 are temporary stand-in drawings — real art comes one fighter at a time.'),
+          h('p', { className: 'tag' }, (this.mode === 'arcade' ? 'ARCADE TOURNAMENT · ' : 'VS CPU · ') + 'CPU: ' + DIFFS[this.dIdx].name + ' — tap ⚙ to change. Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi and Sora have real sprite sheets; the other 34 are temporary stand-in drawings — real art comes one fighter at a time.'),
           FACTIONS.map((fac, fi) =>
             h('div', { className: 'faction-block' },
               h('h3', { style: { color: fac.color } }, fac.name + ' — ' + fac.sub),
@@ -1028,6 +1128,28 @@
       const a = this.anims;
       if (!a) return null;
       const k = this.def.key;
+      if (k === 'sora') {
+        // Sora (characters/sora-hayashi.md): the four special slots map onto
+        // her bible's S1-S4, NOT onto the generic uppercut/cyclone/slam/
+        // blast shapes. See SORA_MOVES for the slot mapping — the blast
+        // pair is NOT split (light + heavy are both S1 rush strikes) and
+        // the DP slot (S4 Rising Fang) is a STRIKE, not a grab; the
+        // cyclone slot (S2 Smoke Veil) is an EVADE, not a parry.
+        switch (name) {
+          case 'uppercut': return { anim: a.special_4_sora_rising_fang, phase: true }; // S4 Rising Fang as the DP STRIKE (AA, feet planted — a rising thrust, NOT a dragon punch)
+          case 'cyclone': return { anim: a.special_2_sora_smoke_veil, phase: true }; // S2 Smoke Veil evade (kind 'evade', retreat: true)
+          case 'slam': return { anim: a.special_3_sora_ring_drag, phase: true }; // S3 Ring Drag (command grab, kind 'throw')
+          case 'blastLight': case 'blastHeavy': return { anim: a.special_1_sora_twin_fang, phase: true }; // S1 Twin Fang rekka (rush strikes, NOT a projectile)
+          case 'crouchPunch': return { anim: a.special_4_sora_rising_fang, idx: 0 }; // Rising Fang dip frame as the cr. attack
+          case 'sweep': return { anim: a.simple_combo_3_sora_low_sweep, idx: 0 }; // the low sweep IS frame 0 of Low Sweep
+          case 'overhead': return { anim: a.simple_combo_1_sora_twin_thrust, idx: 3 }; // high tsuki finisher
+          case 'stepKick': return { anim: a.special_combo_1_sora_raven_flow, idx: 0 }; // raven flow dash-in
+          case 'airJab': return { anim: a.jump, idx: 1 };
+          case 'airKick': return { anim: a.jump, idx: 2 };
+          case 'throw': return { anim: a.special_3_sora_ring_drag, idx: 0 }; // S3 ring-drag reach as the grab pose — flagged: needs a drawn throw frame later
+          default: return null;
+        }
+      }
       if (k === 'daichi') {
         // Daichi (characters/daichi-ito.md): the four special slots map onto
         // his bible's S1-S4, NOT onto the generic uppercut/cyclone/slam/
@@ -1201,7 +1323,7 @@
       this.comboWindowUntil = 0; // the window opens when this hit ends
     }
     // One source of truth for which atlas animation a punch/kick chain
-    // plays: Ember, Kage, Mei-Lin, Renji, Akira, Yuki and Daichi each have their own simple-combo
+    // plays: Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi and Sora each have their own simple-combo
     // sheets; stand-ins pass null (no sprite animation, move data only).
     chainAnim(kind) {
       const k = this.def.key;
@@ -1213,6 +1335,7 @@
         if (k === 'akira') return 'simple_combo_1_akira_sanbon_zuki';
         if (k === 'yuki') return 'simple_combo_1_yuki_irimi';
         if (k === 'daichi') return 'simple_combo_1_daichi_tsuppari';
+        if (k === 'sora') return 'simple_combo_1_sora_twin_thrust';
         return null;
       }
       if (k === 'ember') return 'simple_combo_2_hook_kick';
@@ -1222,6 +1345,7 @@
       if (k === 'akira') return 'simple_combo_2_akira_gedan_barai';
       if (k === 'yuki') return 'simple_combo_2_yuki_kotegaeshi';
       if (k === 'daichi') return 'simple_combo_2_daichi_yorikiri';
+      if (k === 'sora') return 'simple_combo_2_sora_hook_pull';
       return null;
     }
     tryPunch() {
@@ -1261,6 +1385,7 @@
         else if (k === 'akira') { pre = 'special_combo_' + n + '_akira_'; names = { 1: 'oi_zuki_rush', 2: 'empi_exchange', 3: 'ren_geri', 4: 'kokutsu_turn' }; }
         else if (k === 'yuki') { pre = 'special_combo_' + n + '_yuki_'; names = { 1: 'tenkan_flow', 2: 'shihonage', 3: 'tokushu_hook', 4: 'hanmi_turn' }; }
         else if (k === 'daichi') { pre = 'special_combo_' + n + '_daichi_'; names = { 1: 'tachiai', 2: 'shitatenage', 3: 'sukuinage', 4: 'kubinage' }; }
+        else if (k === 'sora') { pre = 'special_combo_' + n + '_sora_'; names = { 1: 'raven_flow', 2: 'feather_exchange', 3: 'crow_cross', 4: 'hood_turn' }; }
         else { pre = 'special_combo_' + n + '_shadow_'; names = { 1: 'rush', 2: 'cyclone', 3: 'slam', 4: 'flurry' }; }
         if (this.startAttack(pre + names[n])) { this.spCdF = Math.round(1.2 * 60); return true; }
       }
@@ -1600,13 +1725,19 @@
         if (m.rush && this.moveF >= m.startup && this.moveF < m.startup + m.active) {
           this.x += this.facing * 260 * dt; this.clampX();
         }
+        // Evade retreats during its active frames (mirror of rush:
+        // Smoke Veil steps back 260px/s — the step-back IS the evade,
+        // see the kind-'evade' whiff in tryMeleeHit).
+        if (m.retreat && this.moveF >= m.startup && this.moveF < m.startup + m.active) {
+          this.x -= this.facing * 260 * dt; this.clampX();
+        }
         // Hit attempt on each active frame until it connects.
         // Throws are NOT melee hits — they resolve only in tryThrowHit
         // below (a throw going through tryMeleeHit dealt counter-hit
         // damage and skipped the tech window entirely). A parry has no
         // hitbox of its own — it catches the foe's strike inside
-        // tryMeleeHit instead.
-        if (m.kind !== 'projectile' && m.kind !== 'throw' && m.kind !== 'parry' && this.moveF >= m.startup && this.moveF < m.startup + m.active && !this.moveHitDone) {
+        // tryMeleeHit instead. An evade has no hitbox either.
+        if (m.kind !== 'projectile' && m.kind !== 'throw' && m.kind !== 'parry' && m.kind !== 'evade' && this.moveF >= m.startup && this.moveF < m.startup + m.active && !this.moveHitDone) {
           if (scene.tryMeleeHit(this, foe, m)) this.moveHitDone = true;
         }
         // Throw resolution: active frames, tech window, strike-beats-throw.
@@ -2018,6 +2149,22 @@
         beep(this.game, 520, 0.08, 'square', 0, 0.1);
         this.hitstopF = HITSTOP.special || 12;
         return true;
+      }
+      // v0.7.10 — Smoke Veil evade (Sora S2, kind 'evade'): while the
+      // defender is inside the evade move's active window, a melee
+      // strike that WOULD have connected whiffs instead — the step-back
+      // (retreat, in the attack update) puts her just out of the way.
+      // NOT a parry: no catch, no stun on the attacker, no cancel to
+      // neutral — the attacker just misses and their move keeps going,
+      // so a strike whose active frames outlast the window can still
+      // connect after it ends. NOT invulnerability either: the defender
+      // is still there and still hittable outside the window, and the
+      // whiff applies to melee only — throws and projectiles resolve on
+      // their own paths and are unaffected.
+      if (def.state === 'attack' && def.move && def.move.kind === 'evade' &&
+          def.moveF >= def.move.startup && def.moveF < def.move.startup + def.move.active &&
+          move.kind !== 'projectile' && move.kind !== 'throw') {
+        return false;
       }
       return def.takeHit(m, att, this);
     }

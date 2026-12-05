@@ -517,7 +517,114 @@ beep). Never vs lows, never vs throws, never vs projectiles. Whiffed
 parry: 24f recovery, fully punishable. Kind 'parry', resolved in
 `tryMeleeHit` (see §1.3).
 
-### 1.8 Stand-in fighters (the other 35)
+### 1.8 Sora — rushdown, Ninjutsu / twin kunai (HP 88, walk 215 px/s, damage ×0.85)
+
+Sixth real fighter after Daichi (v0.7.10). Bible:
+`characters/sora-hayashi.md`. Hooded, crow-feather trim, purple-grey,
+twin short kunai with ring pommels and short ropes — held, NEVER thrown.
+Jab class 3f; twin thrusts 3–5f startup, +3 hit / −1 block; low sweep 9f,
+−13, hard knockdown; overhead (high tsuki) 20f, reactable; one air dash
+per jump; TRUE cross-up air kick (shared with Kage only). **No projectile
+anywhere** — her →+L is the advancing Twin Fang double thrust (12f
+startup, 4f active, 20f recovery, −8 block, soft KD — the
+grappler/brawler rule, §1.3). The smoke is a GAME INVENTION (brief
+visual puff at her feet only, never teleport / invisibility /
+reposition); the rope is short and fixed, and is only ever used at full
+length in S3 Ring Drag.
+
+| Move | Input | Startup | Active | Recovery | Hitstun | Blockstun | Dmg | Height | Reach | Adv hit | Adv block | Notes |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Jab 1 | J | 3 | 2 | 8 | 12 | 8 | 4 | mid | 100 | +3 | −1 | chain hit 1 (A1 Twin Thrust) |
+| Jab 2 | J | 4 | 2 | 9 | 13 | 9 | 5 | mid | 100 | +3 | −1 | chain hit 2 (twin thrust) |
+| Jab 3 | J | 4 | 2 | 10 | 14 | 10 | 6 | mid | 100 | +3 | −1 | chain hit 3 (twin thrust) |
+| Jab 4 | J | 5 | 3 | 11 | 16 | 12 | 7 | mid | 100 | +3 | −1 | chain hit 4 (twin thrust finisher) |
+| Jab 5 | J | 5 | 3 | 12 | 17 | 11 | 8 | mid | 100 | +3 | −3 | chain hit 5 (unreachable in the 4-hit string; defined for completeness) |
+| Kick 1 | K | 6 | 3 | 11 | 15 | 10 | 5 | mid | 120 | +2 | −3 | chain hit 1 (A2 Hook and Pull) |
+| Kick 2 | K | 7 | 3 | 12 | 16 | 11 | 6 | mid | 120 | +2 | −3 | chain hit 2 (hook and pull) |
+| Kick 3 | K | 7 | 3 | 13 | 17 | 11 | 7 | mid | 120 | +2 | −4 | chain hit 3 (hook and pull) |
+| Kick 4 | K | 9 | 4 | 15 | 19 | 12 | 10 | mid | 120 | +1 | −6 | chain hit 4 (A2 / A4 Crow Line double slash finisher): **NO knockdown** — see below |
+| Kick 5 | K | 10 | 4 | 16 | 20 | 13 | 10 | mid | 120 | +1 | −6 | chain hit 5 (unreachable in the 4-hit string; defined for completeness) |
+| Crouch HP | ↓+J | 6 | 3 | 12 | 14 | 10 | 5 | mid | 105 | 0 | −4 | anti-air (Rising Fang dip frame 03-4-1), upper-body invuln 1–6f vs air |
+| Sweep | ↓+K | 9 | 3 | 22 | — | 11 | 8 | low | 120 | KD | −13 | hard knockdown (A3 frame 0, low sweep) — the real knockdown |
+| Overhead | →+J | 20 | 3 | 15 | 19 | 13 | 9 | high | 105 | +2 | −4 | reactable (20f), high tsuki (A1 frame 4) |
+| Step kick | →+K | 8 | 3 | 12 | 17 | 11 | 8 | mid | 130 | +3 | −3 | advancing mid, raven flow dash-in (B1 frame 0) |
+| Rising Fang (DP) | L | 6 | 3 | 26 | 28 | 11 | 12 | high | 120 | KD | −17 | S4 as the DP **STRIKE**, AA invuln 1–10f vs AIRBORNE ONLY, soft KD, chip. Feet stay planted — a rising thrust, NOT a dragon punch |
+| Smoke Veil evade | ←+L | 8 | 12 | 24 | — | — | 0 | mid | 0 | — | — | S2, **kind 'evade'** — see below |
+| Ring Drag grab | ↓+L | 5 | 3 | 24 | — | — | 14 | throw | 85 | KD | — | S3, command grab, hard KD, tech window applies; close range only |
+| Twin Fang (light) | →+L | 12 | 4 | 20 | 23 | 15 | 12 | mid | 130 | 0 | −8 | S1 rekka stage 1, RUSH strike, NOT a projectile, chip, soft KD |
+| Twin Fang (heavy) | ↓→+L | 14 | 4 | 26 | 24 | 19 | 14 | mid | 135 | −5 | −10 | S1 rekka stage 2, RUSH strike, NOT a projectile, chip, soft KD (blockstun 19, not the archetype 14, so adv() reports the bible's −10) |
+| Air jab | air J | 4 | 6 | — | 13 | 9 | 4 | high | 105 | — | — | air-to-air capable |
+| Air kick (jump-in) | air K | 6 | until landing | — | 17 | 13 | 8 | high | 120 | — | — | deep = more advantage, capped +8 block / +10 hit; TRUE cross-up (shared with Kage only) |
+| Throw | J+K / T / THR | 5 | 3 | 20 | — | — | 8 | throw | 70 | KD | — | hard KD, tech window 8f |
+
+**Slot mapping (her bible's S1–S4 onto the four special slots):**
+uppercut slot (L) → S4 Rising Fang as the DP **strike**; cyclone slot
+(←+L) → S2 Smoke Veil as an EVADE (kind 'evade'); slam slot (↓+L) →
+S3 Ring Drag as a COMMAND GRAB (kind 'throw'); blastLight (→+L) → S1
+Twin Fang rekka light as a RUSH strike (kind 'special', rush: true);
+blastHeavy (↓→+L) → S1 Twin Fang rekka heavy as a RUSH strike (kind
+'special', rush: true). **The blast pair is NOT split** (unlike Yuki
+§1.6): both blast slots are S1 rush strikes, light and heavy — the
+bible's S1 is a rekka, and the grab (S3 Ring Drag) is testable without
+splitting. Both blast slots use the special_1 (S1 Twin Fang) animation.
+The atlas has all four S1–S4 animations either way.
+
+**S4 DP translation — a rising thrust, not a dragon punch.** The bible
+calls S4 Rising Fang a rising thrust and says the feet STAY PLANTED; it
+is wired as the DP-slot strike (6f startup, 3f active, 26f recovery, 12
+damage, high, 120 reach, chip, soft KD, AA invuln 1–10f vs AIRBORNE
+ONLY, −17 on block). It is reported plainly as the bible's DP
+translation, not as a dragon punch and not as a grab.
+
+**S2 Smoke Veil — the evade kind (NEW in v0.7.10, NOT a parry).** The
+bible says Smoke Veil is an evade, not a block, parry, or teleport, and
+that she is "harder to hit, but she is still there". The honest
+translation is a new move kind, `'evade'` (the Mei-Lin v0.7.2 'parry'
+precedent), resolved in `tryMeleeHit`: while Sora is inside the evade
+move's 12f active window, a melee strike that WOULD have connected
+whiffs instead — the step-back does the work (the move carries
+`retreat: true`, and the attack update steps her back 260 px/s through
+the active frames, the mirror of `rush`). There is no catch, no stun on
+the attacker, no cancel to neutral: the attacker just misses and their
+move keeps going, so a strike whose active frames outlast the window
+can still connect after it ends. There is NO invulnerability granted:
+she is still there and still hittable outside the window, and the whiff
+applies to melee only — throws and projectiles resolve on their own
+paths and are unaffected. The move is dmg 0, so the v0.7.7 non-hit rule
+also applies (it never reaches `takeHit` as an attack — the hit-attempt
+line excludes kind 'evade' the way it excludes 'parry'). Whiffed evade:
+24f recovery, fully punishable. Verified in `verify_sora.py` §E:
+in-window jab whiffs (HP unchanged, step-back distance grows), the same
+jab after the window connects, and the evade itself deals no damage.
+
+**The A3 chain's knockdown is atlas-only.** The bible gives A3 (Low
+Sweep) a knockdown on hit 3, but the A-string finishers are slashes, not
+knockdowns: kick4 is wired with NO knockdown for Sora (unlike Daichi's
+kick4, which has the hard KD). The ↓+K sweep (9f, −13, hard KD) is the
+real knockdown; the A3 chain's KD exists only in the atlas damage array
+([5, 6, 7, 8], no kinds entry), the same way Akira's A3 is atlas-only.
+
+**B-string finishers are all strikes (no kinds arrays).** Every B-string
+finisher frame is a slash — no finisher throws, so no per-frame `kinds`
+entry, and the v0.7.9 finisher-strike step-in applies (a finisher strike
+steps toward the foe the way throw frames do, but only while the foe is
+farther than at finisher start). Expected HP (atlas damage ×0.85,
+rounded per hit): A1 18, A2 24, B1 16, B2 22, B3 26, B4 26 — verified in
+`verify_sora.py` §D. A3/A4 are atlas-only, as with Akira's A3/A4. The
+throw uses the S3 ring-drag reach as its grab pose (no drawn throw
+frame yet, like Daichi).
+
+Pipeline note (build_sora.py): the fit box is 360px (the Mei-Lin box —
+460px would make her ~24% taller than Ember/Kage); BAND_PAD is 120px;
+is_fx excludes near-white (pale slash arcs / kunai glints). Post-F2
+audit found ONE severed figure: the two tall front-on poses in sheet 03
+column 3 merged into one component and the row-split cut the S4 recovery
+in half (head+arms in the R3C3 cell, torso+legs in R4C3) — stitched back
+together at the true join and fit-scaled 0.872, so the recovery reads
+~13% smaller than the other S4 frames; see fix_sora_fragments.py. The
+R3C3 cell keeps the severed head+arms half and is unreferenced.
+
+### 1.9 Stand-in fighters (the other 34)
 
 Same move structure, numbers generated from their archetype
 (`buildArchetypeMoves()` in `main.js`, archetype table in §9):
@@ -784,9 +891,9 @@ frame and is flagged here as needing a drawn frame later.
 
 ---
 
-## 11. Stand-in fighters (the other 35)
+## 11. Stand-in fighters (the other 34)
 
-Ember, Kage, Mei-Lin, Renji, Akira, Yuki and Daichi use their real sprite sheets. The other 35 are TEMPORARY
+Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi and Sora use their real sprite sheets. The other 34 are TEMPORARY
 canvas-drawn stand-ins matched to their ROSTER.md style / weapon / colours /
 silhouette (laser sword glows, bat with wire, butterfly knives, tonfa, war
 fans, and so on). The select screen says "SPRITE COMING" on every stand-in
