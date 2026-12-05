@@ -407,6 +407,21 @@ gets hand-tuned like Ember's and Kage's above.
   special 12f. Both fighters freeze; cancel inputs are accepted during it.
 - **Pushback:** on hit 22px (medium 30, heavy 55, special 45), on block
   14px. Pushback is what ends blockstrings naturally.
+- **A dmg <= 0 hit is a NON-HIT (v0.7.7).** `takeHit` returns false
+  before any damage, stun, pushback, combo count, or chain reset when
+  `move.dmg <= 0` — the hit connects visually but does nothing: foe HP
+  unchanged, no hitstun or blockstun (no chip, even on block), no
+  pushback, attacker's `comboCount` unchanged, and the defender's
+  in-progress chain is not dropped. The chain still continues past the
+  link: the combo window opens at the end of the move exactly as after
+  any hit, so the next press plays the next hit of the string. First
+  use: Daichi A2 Yorikiri hit 1, the mawashi grip — "takes the grip, no
+  hit yet" (bible §A2). The only other dmg:0 move is the parry kind,
+  which never reaches `takeHit`; finisher 0-damage frames are already
+  skipped by the finisher path. Verified in `verify_dmg0.py` (19
+  checks): HP/stun/pushback/comboCount unchanged, defender's chain
+  kept, chain continues to jab2 for real damage, and the control (dmg
+  restored to 4) deals 4 HP + stun + pushback + comboCount 1.
 
 ---
 

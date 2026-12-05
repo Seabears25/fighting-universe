@@ -1296,6 +1296,33 @@ fighting-game-spritesheet/
   checks still assert exact counts). Pushed live to GitHub Pages. The
   rendering run resumes with Daichi Ito (#12).
 
+- **v0.7.7 (Dec 5):** ENGINE FIX — a dmg <= 0 hit is a NON-HIT
+  (user's pick over a bible rewrite). Daichi A2 Yorikiri hit 1 is the
+  mawashi grip — "takes the grip, no hit yet" (bible §A2) — but
+  `takeHit` floored damage at `Math.max(1, ...)`, so a connecting
+  0-damage chain hit still dealt 1 HP, applied hitstun, and incremented
+  the attacker's `comboCount` (proven headless on v0.7.6 code: foe
+  88 → 87 HP, `comboCount` → 1). `takeHit` now returns false before any
+  damage, stun, pushback, combo count, or chain reset when
+  `move.dmg <= 0`; the chain still continues past the link (the combo
+  window opens at the end of the move exactly as after any hit). Affects
+  zero existing moves — the only dmg:0 move is the parry kind, which
+  never reaches `takeHit`, and finisher 0-damage frames are already
+  skipped by the finisher path. No bible changed, and the consistency
+  rule (§2.11) is untouched. Verified headless (see §7):
+  `verify_dmg0.py` — **19 passed, 0 failed, 0 console/page errors**
+  (HP/stun/pushback/comboCount unchanged, defender's chain kept, no
+  blockstun or chip on block, chain continues to jab2 for real damage,
+  control with dmg restored deals 4 HP + stun + pushback + comboCount
+  1). Full regression green: v0.7 96/96, Mei-Lin 49/49, Renji 50/50,
+  Akira 52/52, gamepad 28/28, loadbar 12/12, Yuki 64/64 — 351 checks,
+  0 console/page errors. One detour: the first Mei-Lin run failed a
+  single check (48/49); the failing check did not reproduce in two
+  isolated re-runs (49/49 twice) — a transient headless frame-pacing
+  flake of the documented v0.7.6 class, not a regression. Pushed live
+  to GitHub Pages. The rendering run resumes with Daichi Ito (#12),
+  pipeline step 2 (draw sheet 01 — step 1 bible check already done).
+
 ---
 
 ## 6. Not yet wired / open items — be honest

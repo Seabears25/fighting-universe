@@ -106,6 +106,19 @@
 // hitstun is tuned 20f -> 10f in the atlas so the hitstun ends inside
 // the hit-4 throw frame. Every other fighter's finishers have no kinds
 // entry and behave exactly as before. No bible changed.
+// v0.7.7 — ENGINE FIX: a dmg <= 0 hit is a NON-HIT (user's pick).
+// Daichi A2 Yorikiri hit 1 is the mawashi grip — "takes the grip, no
+// hit yet" (bible §A2) — but takeHit floored damage at Math.max(1, ...),
+// so a connecting 0-damage chain hit still dealt 1 HP, applied hitstun,
+// and incremented the attacker's comboCount (proven headless on v0.7.6:
+// foe 88 -> 87 HP, comboCount -> 1). takeHit now returns false before
+// any damage, stun, pushback, combo count, or chain reset when
+// move.dmg <= 0. The chain still continues past the link: the combo
+// window opens at the end of the move exactly as after any hit, so the
+// next press plays the next hit. Affects zero existing moves (the only
+// dmg:0 move is the parry kind, which never reaches takeHit; finisher
+// 0-damage frames are skipped by the finisher path). No bible changed.
+// Verified in verify/verify_dmg0.py (19 checks) + full regression 351.
 // Flat ground, no platforms, no stocks. Best of 3 rounds, 99s timer.
 // Built on Pocket 1.0.0 + the game-shipped VDom, same patterns as RANGER CLASH.
 (function () {
@@ -1211,6 +1224,13 @@
     takeHit(move, att, scene) {
       if (this.state === 'ko' || this.state === 'down') return false;
       if (this.invulnF > 0) return false; // wake-up invulnerability (3f)
+      // v0.7.7 — a dmg <= 0 hit is a NON-HIT (Daichi A2 Yorikiri grip):
+      // it connects visually but deals no damage, no hitstun, no pushback,
+      // no combo count, and does not drop the defender's chain. The only
+      // dmg:0 moves today are non-hit links (the parry kind never reaches
+      // here; finisher 0-damage frames are skipped by the finisher path),
+      // so no existing move changes behaviour.
+      if (move.dmg <= 0) return false;
       this.resetChain(); // getting hit (or blocking one) drops your chain
       const height = resolveAttackHeight(move);
       // Blocking is recomputed from the defender's CURRENT inputs and the
