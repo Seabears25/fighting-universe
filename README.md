@@ -1,4 +1,4 @@
-# FIGHTING UNIVERSE — 2D Fighting Game v0.7.12
+# FIGHTING UNIVERSE — 2D Fighting Game v0.7.13
 
 > **Play it:** https://seabears25.github.io/fighting-universe/ — browser only, keyboard / touch / Xbox controller.
 >
@@ -22,7 +22,9 @@ hooded, crow-feather trim, purple-grey) uses her real sprite sheet; Kenji
 (Chain whip / rope dart, long coat, sunglasses at night, cigarette never
 lit) uses his real sprite sheet; Min-jun (Taekwondo / spinning kicks,
 neon-green/black tracksuit, white sneakers, bleached hair) uses his real
-sprite sheet; the other 32 are temporary canvas-drawn stand-ins
+sprite sheet; Hana (Hapkido / knives and joint locks, black crop top with
+neon green trim, dark cargo pants, snake tattoo on the arm) uses her real
+sprite sheet; the other 31 are temporary canvas-drawn stand-ins
 (the select screen says "SPRITE COMING") — real art comes one fighter at a
 time. Flat ground, no platforms, no stocks, no launch-KO. Best of 3 rounds,
 99-second timer. Browser only from v0.7 — no APK.
@@ -245,19 +247,19 @@ combo timing unchanged.
 - `index.html` — menu/HUD CSS + script tags
 - `main.js` — the whole game (menu, fighters, fight, CPU, HUD)
 - `pocket.js`, `vdom.js` — engine + VDom (copied from RANGER CLASH)
-- `assets/ember/`, `assets/kage/`, `assets/meilin/`, `assets/renji/`, `assets/akira/`, `assets/yuki/`, `assets/daichi/`, `assets/sora/`, `assets/kenji/`, `assets/min-jun/` — clean-grid sprite sheets
-- `assets/ember-atlas.js`, `assets/kage-atlas.js`, `assets/meilin-atlas.js`, `assets/renji-atlas.js`, `assets/akira-atlas.js`, `assets/yuki-atlas.js`, `assets/daichi-atlas.js`, `assets/sora-atlas.js`, `assets/kenji-atlas.js`, `assets/minjun-atlas.js` — frame/animation data
+- `assets/ember/`, `assets/kage/`, `assets/meilin/`, `assets/renji/`, `assets/akira/`, `assets/yuki/`, `assets/daichi/`, `assets/sora/`, `assets/kenji/`, `assets/min-jun/`, `assets/hana/` — clean-grid sprite sheets
+- `assets/ember-atlas.js`, `assets/kage-atlas.js`, `assets/meilin-atlas.js`, `assets/renji-atlas.js`, `assets/akira-atlas.js`, `assets/yuki-atlas.js`, `assets/daichi-atlas.js`, `assets/sora-atlas.js`, `assets/kenji-atlas.js`, `assets/minjun-atlas.js`, `assets/hana-atlas.js` — frame/animation data
 - `assets/stages/` — 4 stage backgrounds
 
-## Known limits (v0.7.12)
+## Known limits (v0.7.13)
 
 - No super meter (so no metered invincible reversal), no 2-player local versus.
-- The other 32 fighters are temporary canvas-drawn stand-ins — real sprite
+- The other 31 fighters are temporary canvas-drawn stand-ins — real sprite
   sheets get drawn one fighter at a time (Mei-Lin was the first, v0.7.2;
-  Renji the second, v0.7.3; Akira the third, v0.7.4; Yuki the fourth, v0.7.5; Daichi the fifth, v0.7.8; Sora the sixth, v0.7.10; Kenji the seventh, v0.7.11; Min-jun the eighth, v0.7.12).
+  Renji the second, v0.7.3; Akira the third, v0.7.4; Yuki the fourth, v0.7.5; Daichi the fifth, v0.7.8; Sora the sixth, v0.7.10; Kenji the seventh, v0.7.11; Min-jun the eighth, v0.7.12; Hana the ninth, v0.7.13).
   Stand-ins have no special-combo finisher and no drawn throw frame yet
   (see MECHAINCS.md §10).
 - The CPU is a fair sparring partner, not a combo master — it walks in,
   attacks, blocks and dashes, and whiffs decisions on Easy.
 - Sprite sheets are full-resolution 512px cells (~70 MB of PNGs) for the
-  ten real fighters.
+  eleven real fighters.

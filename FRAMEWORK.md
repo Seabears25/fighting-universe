@@ -1562,6 +1562,116 @@ fighting-game-spritesheet/
   1st card, nth=14; Kenji is real since v0.7.11). Pushed live to
   GitHub Pages (commit 91f85d1; index.html, main.js, his atlas and all 5
   sheets return 200).
+- **v0.7.13 (Dec 5):** HANA "VIPER" LEE JOINS AS A REAL FIGHTER —
+  the ninth Mei-Lin-pipeline fighter (eleventh real sprite overall,
+  after Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora, Kenji
+  and Min-jun). Her 5 sheets (`assets/hana/`, 68 frames, 20
+  animations, idle robust height 350px at the **360px** fit box — the
+  Mei-Lin box; the 460px Daichi box would make her ~24% taller than
+  Ember/Kage) were drawn from her bible (`characters/hana-lee.md`)
+  and clean-gridded with the proven pipeline
+  (`fighting-game-spritesheet/hana/build_hana.py`, BAND_PAD 120px,
+  `is_fx` excludes ALL near-white — R>200 & G>200 & B>200 — because
+  her S1 slash arcs are NEUTRAL white (median 253,253,253), so
+  Min-jun's green-tinted-only exclusion would not have caught them;
+  the thin silver knife blades are excluded the same way,
+  harmlessly). **Anomalies found in her build and fixed, not pushed
+  past:** sheet 01 v1 drew the A4 hit 1 low spin with both hands
+  empty (a bible violation — no knives) and v3 drew white ground
+  lines, a long sword and a high back kick — v2 is the keeper;
+  sheet 02 v2 drifted the outfit (green collar, ankle cuffs, longer
+  blades) and still read the locks as guards — v1 is the keeper;
+  sheet 03 v1 drew the S4 active frame as a high back kick (a banned
+  move) — v2's low sweep is the keeper; sheet 04 v2 kept the idle
+  front-on and turned the stand block into a front-on X guard — v1
+  is the keeper. Post-F2 audit found the dash-forward row drawn
+  overlapping (the left figure's outstretched knife crosses the
+  right figure's hand), so the h-split cut through R4C1's and
+  R4C3's hands — `fix_hana_fragments.py` surgically moved each
+  hand+blade back onto its own arm stub (scale-corrected: R4C1
+  1.41x, R4C3 1.04x), erased the foreign hand from the donor, and
+  inpainted the donor's vertical knife where the blade had crossed
+  it; it also erased two sheet-01 foreign fragments (a dark dome at
+  the ground in 01-3-3, a boot-sole bar above the head in 01-4-3).
+  The restored dash frames are 434px wide in the 512 cell (2px right
+  margin) — a FRAME FIT RULE exception, recorded in the atlas
+  `known_flaws`. **Engine (HANA_MOVES, MECHANICS.md §1.11):** the
+  NEW Mix-up archetype (MECHANICS.md §9 gains the row: HP 92, walk
+  190, dmg ×0.90, jab 4f — the bible's proposal, recorded plainly;
+  it changes no existing fighter; main.js gains a matching
+  `ARCHETYPES.mixup` entry), Hapkido / knives and joint locks, HP
+  92, walk 190, dmg ×0.90, jab 4f class, high/low + strike/throw
+  gates, parry into a command grab, NO projectile anywhere (her →+L
+  is the advancing Dan Do Rekka, 12f light / 14f heavy, −8 / −10
+  block, soft KD — the grappler/brawler rule). Her four special
+  slots map onto her bible's S1–S4 (S1 Dan Do Rekka as rush
+  light+heavy; S2 Won Parry as a PARRY, 8f startup, 12f catch
+  window, high/mid only, success stuns the attacker 30f, deals NO
+  damage — the Mei-Lin Chi Sao precedent; S3 Viper Lock as a COMMAND
+  GRAB, 14f, dmg 12, reach 85, hard KD — the 12 is a judgment call,
+  her damage engine, between Mei-Lin's 10 and Yuki's 14; S4 Low
+  Heel Spin as the DP STRIKE — a rising low spin with feet planted,
+  NOT a dragon punch, AA invuln 1–10f vs AIRBORNE ONLY, −20 block,
+  soft KD). **No new engine kind was needed** for Hana: S2 is a
+  parry, S3 is a command grab, S4 is a DP strike, S1 is a rush
+  strike — all existing kinds. Damage-0 chain/finisher openers
+  (A2 hit 1, B1 hit 1, B2 hits 1–2, B4 hit 1) are the v0.7.7
+  non-hit rule. A3/A4 are atlas-only, as with Sora/Akira/Kenji/
+  Min-jun; the A3 chain's knockdown-on-hit-3 is atlas-only too
+  (the ↓+K sweep is the real hard KD). Load bar now counts **59
+  assets** (55 sheets + 4 stages). Known deviations (recorded in the
+  atlas `known_flaws`): five lock frames draw the lock hand open
+  without a visible knife (the bible's 'free hand' read); the B2 hit
+  3 shoulder lock and B4 hit 3 elbow strike read as guards; the B1
+  hit 4 double thrust points upward; the S1 arc is very large; the
+  S4 recovery is front-on; the idle is front-on (two generations
+  both drew it front-on) and the walk is front-on to match; the dash
+  forward reads as a run (the same class as Renji's/Min-jun's
+  dash-forward read); the dash-back frames are near-identical; the
+  throw uses the S3 reach pose (needs a drawn throw frame later, as
+  with Daichi/Sora/Kenji/Min-jun). Verified headless (see §7):
+  `verify_hana.py` — 80 checks, all passed, 0 console/page errors (97.6s): A load bar 59/59, B roster 42 cards / 11 REAL / 31 COMING, C data (jab1 4f, S2 parry kind, S3 grab 12, S1 rekka rush pair, stats HP 92 / walk 190 / x0.90, atlas 68f/20a, frame-fit exception exactly the two repaired dash frames at 2px), D fight start as Hana, E every bible move (A1 20 HP, A2 16 HP with the dmg-0 deflect, S4 DP 11 grounded + 11 AA, S2 parry catch / low NOT caught / post-window jab connects, S1 light 11 + heavy 13, S3 grab 11 + whiff 0, throw 7, air kick 7, B1-B4 18/13/23/18), E2 S3 hard KD downF 51 vs S4 soft KD downF 39, E3 B2 double-0 finisher 13 HP, F fight to KO + REMATCH, G zero magenta + idle sole y=476.
+  Test maintenance in this pass (same as the v0.7.6 precedent): the
+  ten older suites still expected Hana's pre-join counts, so their
+  load-bar (54 → 59 assets, 55 sheets + 4 stages), roster (10 → 11
+  REAL SPRITES, 32 → 31 SPRITE COMING) and stand-in-pick
+  expectations were updated, and the v0.7 suite's stand-in fight
+  pick moved Hana → Tae "Bull" Kim (faction 2 3rd card, nth=16;
+  Hana is real since v0.7.13).
+  **FIGHT LOG (v0.7.13, the user's design, Dec 5):** a structured,
+  frame-numbered event log on the FightScene (`window.__FG.fightLog`,
+  JSON-serializable, capped at the last 2000 events). It records
+  animation starts/ends (anim name, fighter, frame index), hit
+  connects (attacker, move, kind, damage, defender HP before/after,
+  hitstun, combo), blocks (chip, blockstun), whiffs, dmg-0 non-hits,
+  techs (positions before/after the push-apart), parry catches,
+  evades, throw/grab connects, knockdowns + wake-ups (actual frames
+  down), dashes, jumps, air dashes, walk direction changes, per-loop
+  frame timing (frames, elapsed, min/avg/max delta, hitches over
+  33ms — a summary entry at each round end), round end / KO / match
+  end markers, and running damage totals per fighter. OBSERVATION
+  ONLY: it reads state and appends to an array, never writes game
+  state — no timing, damage, reach or outcome changes, proven by the
+  regression below staying green with identical check counts. The
+  results screen shows a readable "Fight Log" section (scrollable,
+  plain words; last 500 events); nothing shows during play. The
+  flaky probes were reworked to assert from the log instead of
+  polling short-lived state, with the same evidence and no check
+  weakened: Mei-Lin A1/A2 now use timed-press polling (press only
+  when idle and the window is open) plus log assertions (4 anim
+  starts on the chain anim, log damage == HP lost — A1 7 HP, A2
+  15 HP, only the in-range hits connecting); Yuki B2 tech and B4
+  finisher frames and Daichi B2 tech / B1-B4 throw frames now read
+  `downIdx` off the log's `throw` event (`attIdx`) and `techHappened`
+  off its `tech` event (B2 tech: 2 techs, 80px push-apart; whiff
+  cases assert the log shows the frames whiffing). Full regression
+  green in ONE uninterrupted run: v0.7 96, Mei-Lin 49, Renji 50,
+  Akira 52, Yuki 64, Daichi 80, gamepad 28, loadbar 12, dmg0 19,
+  Sora 70, Kenji 89, Min-jun 76, Hana 80 — **765 total, 0 failed, 0
+  console/page errors** (verify/regression_v0713_fightlog.log). See
+  MECHANICS.md §14. Pushed live to GitHub Pages (commit
+  PUSH_COMMIT_TBD; index.html, main.js, her atlas and all 5 sheets
+  return 200).
 - **v0.7.12 (Dec 5):** MIN-JUN "WOLF" PARK JOINS AS A REAL FIGHTER —
   the eighth Mei-Lin-pipeline fighter (tenth real sprite overall,
   after Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora and

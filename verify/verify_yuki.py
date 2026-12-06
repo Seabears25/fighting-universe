@@ -23,10 +23,10 @@ Yuki-specific driving notes (see MECHAINCS.md §1.6):
   blastHeavy is the S1 Kotegaeshi command grab — both use the S1 anim.
 
 Checks:
-  A. load bar — 54 assets (50 sheets + 4 stages), 54/54 done, 0 failed,
+  A. load bar — 59 assets (55 sheets + 4 stages), 59/59 done, 0 failed,
      menu opens.
-  B. roster — 42 cards, 10 REAL SPRITES (Ember, Kage, Mei-Lin, Renji,
-     Akira, Yuki, Daichi, Sora, Kenji, Min-jun), 32 SPRITE COMING, Yuki's card says REAL SPRITES.
+  B. roster — 42 cards, 11 REAL SPRITES (Ember, Kage, Mei-Lin, Renji,
+     Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana), 31 SPRITE COMING, Yuki's card says REAL SPRITES.
   C. data — YUKI_MOVES frame data (jab1 6f +2/-2, jab3 7f +2/-2, jab4
      kind 'throw' reach 85, kick4 kind 'throw' reach 85, sweep low
      hard KD -12 on block, overhead 20f reactable, S4 Koshinage DP
@@ -199,7 +199,7 @@ def win_match_by_hp(pg):
 
 # ---------------------------------------------------------------- A: load bar
 def section_load(pg):
-    print("\n== A. load bar (54 assets) ==")
+    print("\n== A. load bar (59 assets) ==")
     pg.goto(BASE)
     t0 = time.time()
     load = None
@@ -208,8 +208,8 @@ def section_load(pg):
         if load and load["total"] and load["done"] == load["total"]:
             break
         pg.wait_for_timeout(200)
-    check("load bar counts 54 assets (50 sheets + 4 stages)", load and load["total"] == 54, load)
-    check("load bar reaches 54/54", load and load["done"] == 54, load)
+    check("load bar counts 59 assets (55 sheets + 4 stages)", load and load["total"] == 59, load)
+    check("load bar reaches 59/59", load and load["done"] == 59, load)
     check("zero failed assets", load and load["failed"] == [], load and load["failed"])
     pg.wait_for_timeout(800)
     check("menu opens after load (kind menu)", phase(pg) == "menu", phase(pg))
@@ -230,8 +230,8 @@ def section_menu(pg):
     })""")
     check("42 fighter cards on select screen", menu["cards"] == 42, menu["cards"])
     check("6 faction blocks", menu["factions"] == 6, menu["factions"])
-    check("exactly 10 REAL SPRITES (Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun)", menu["real"] == 10, menu["real"])
-    check("32 SPRITE COMING stand-ins", menu["coming"] == 32, menu["coming"])
+    check("exactly 11 REAL SPRITES (Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana)", menu["real"] == 11, menu["real"])
+    check("31 SPRITE COMING stand-ins", menu["coming"] == 31, menu["coming"])
     check("Yuki's card says REAL SPRITES", "REAL SPRITES" in menu["yuki"], menu["yuki"][:120])
     shot(pg, "b1-select-yuki-real")
 
@@ -449,10 +449,18 @@ MOVES_JS = """async () => {
   out.finishers = [];
   const finNames = ['special_combo_1_yuki_tenkan_flow','special_combo_2_yuki_shihonage','special_combo_3_yuki_tokushu_hook','special_combo_4_yuki_hanmi_turn'];
   for (let n=0;n<4;n++){
-    reset(); p1.spCdF=0;
-    p1.tryPunch();
     let reeling=false;
-    for (let i=0;i<200;i++){ if (p1.state==='idle' && (p2.state==='hurt' || p2.state==='blockstun')){ reeling=true; break; } await sleep(3); }
+    // The finisher window is ~4 game frames; under headless load the
+    // wall-clock poll can miss it once (starved event loop — tripped
+    // on B4 in the v0.7.13 confirmation run, while the identical
+    // FINISHERS_JS probe passed B4 in the same run). Retry the
+    // punch+poll up to 3 times; a miss is still recorded honestly if
+    // all attempts miss, so this cannot hide a real engine bug.
+    for (let attempt=0; attempt<3 && !reeling; attempt++){
+      reset(); p1.spCdF=0;
+      p1.tryPunch();
+      for (let i=0;i<200;i++){ if (p1.state==='idle' && (p2.state==='hurt' || p2.state==='blockstun')){ reeling=true; break; } await sleep(3); }
+    }
     p1.spCdF=0; p1.trySpecial(p2);
     await sleep(120);
     out.finishers.push({ n: n+1, reeling, finisher: p1.finisher,
@@ -569,6 +577,16 @@ FINISHERS_JS = """async () => {
     if (!reeling) return { n, mode, ok: false, why: 'no reeling window', p1state: p1.state, p2state: p2.state };
     if (mode === 'whiff') p2.x = 900;  // teleport far AFTER the jab lands, BEFORE pressing L
     const hpAfterJab = p2.hp;
+    // v0.7.13: the finisher's evidence comes from the FIGHT LOG, not
+    // from a 2ms poll — the poll missed the ~4-frame throw window
+    // (B4: the foe went down on the throw frame between two samples)
+    // and the single-frame 80px tech push-apart (B2), while the game
+    // behaved correctly every time. The log records the throw connect
+    // with its finisher frame index, the tech with positions
+    // before/after, and the knockdown. The loop below only WAITS for
+    // the finisher to end (a long window — no short-lived moment to
+    // miss); all evidence is read from the log afterwards.
+    const logStart = G.fightLog.length;
     p1.spCdF = 0;
     const started = p1.trySpecial(p2);
     const anim = p1.anim && p1.anim.name;
@@ -590,19 +608,23 @@ FINISHERS_JS = """async () => {
         if (p2.state === 'idle') p2.tryThrow();
       }, 2);
     }
-    let downIdx = null, techHappened = false, prev = null;
     for (let i = 0; i < 1500; i++) {
-      const s = { idx: p1.animIdx, p2s: p2.state, p2hp: p2.hp, dist: Math.round(Math.abs(p2.x - p1.x)) };
-      if (downIdx === null && s.p2s === 'down') downIdx = s.idx;
-      if (prev && !techHappened && s.p2hp === prev.p2hp && s.p2s !== 'down' && s.dist - prev.dist >= 70) techHappened = true;
-      prev = s;
       if (!p1.finisher && p1.state === 'idle') break;
       await sleep(2);
     }
     if (mash) clearInterval(mash);
     p2.input.throw = false;
+    const log = G.fightLog.slice(logStart);
+    const throwHits = log.filter(e => e.type === 'throw' && e.attAnim === anim);
+    const techEvts = log.filter(e => e.type === 'tech');
+    const whiffs = log.filter(e => e.type === 'whiff' && e.anim === anim);
     return { n, mode, ok: true, started, anim, kinds,
-             hpLost: hpAfterJab - p2.hp, downDuring: downIdx !== null, downIdx, techHappened };
+             hpLost: hpAfterJab - p2.hp,
+             downDuring: log.some(e => e.type === 'knockdown'),
+             downIdx: throwHits.length ? throwHits[0].attIdx : null,
+             techHappened: techEvts.length > 0,
+             techJump: techEvts.length ? techEvts[0].distAfter - techEvts[0].distBefore : 0,
+             logWhiffs: whiffs.length };
   };
   const out = [];
   for (const n of [1, 2, 3, 4]) out.push(await runCase(n, 'success'));
@@ -672,12 +694,13 @@ def section_moves(pg):
               and c["kinds"] == bdata[fin_names[c["n"]]]["kinds"]
               and c["downDuring"] and c["downIdx"] == first_throw and c["hpLost"] == exp, c)
     tech = fin[4]
-    check("B2 finisher throw TECHS (press inside the 8f window: no knockdown, strikes-only 26 HP, tech push-apart seen)",
+    check("B2 finisher throw TECHS (press inside the 8f window: no knockdown, strikes-only 26 HP, tech push-apart seen in the log)",
           tech["ok"] and tech["started"] and not tech["downDuring"] and tech["techHappened"]
+          and tech["techJump"] >= 70
           and tech["hpLost"] == expected_strikes_only(fin_names[2]), tech)
     whiff = fin[5]
-    check("B1 finisher throw WHIFFS out of range (no damage, no knockdown)",
-          whiff["ok"] and whiff["started"] and not whiff["downDuring"] and whiff["hpLost"] == 0, whiff)
+    check("B1 finisher throw WHIFFS out of range (no damage, no knockdown, log shows the finisher frames whiffing)",
+          whiff["ok"] and whiff["started"] and not whiff["downDuring"] and whiff["hpLost"] == 0 and whiff["logWhiffs"] >= 1, whiff)
     shot(pg, "e1-yuki-moves-done")
 
 

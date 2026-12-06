@@ -10,10 +10,10 @@ inputs; menu navigation is real clicks on the VDom buttons; the game runs
 a fixed 60 Hz step, so 1 update = 1 frame.
 
 Checks:
-  A. load bar — 54 assets (50 sheets + 4 stages), 54/54 done, 0 failed, [counts updated v0.7.12 — they track the CURRENT roster, not the v0.7.2 join]
+  A. load bar — 59 assets (55 sheets + 4 stages), 59/59 done, 0 failed, [counts updated v0.7.13 — they track the CURRENT roster, not the v0.7.2 join]
      menu opens.
-  B. roster — 42 cards, 10 REAL SPRITES (Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun),
-     32 SPRITE COMING, Mei-Lin's card says REAL SPRITES.
+  B. roster — 42 cards, 11 REAL SPRITES (Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana),
+     31 SPRITE COMING, Mei-Lin's card says REAL SPRITES.
   C. data — MEILIN_MOVES frame data (jab1 3f, sweep hard KD, uppercut
      AA invuln, cyclone kind 'parry', slam kind 'throw', blasts are
      kind 'special' rush strikes — NO projectile anywhere in her table),
@@ -169,7 +169,7 @@ def win_match_by_hp(pg):
 
 # ---------------------------------------------------------------- A: load bar
 def section_load(pg):
-    print("\n== A. load bar (54 assets) ==")
+    print("\n== A. load bar (59 assets) ==")
     pg.goto(BASE)
     t0 = time.time()
     load = None
@@ -178,8 +178,8 @@ def section_load(pg):
         if load and load["total"] and load["done"] == load["total"]:
             break
         pg.wait_for_timeout(200)
-    check("load bar counts 54 assets (50 sheets + 4 stages)", load and load["total"] == 54, load)
-    check("load bar reaches 54/54", load and load["done"] == 54, load)
+    check("load bar counts 59 assets (55 sheets + 4 stages)", load and load["total"] == 59, load)
+    check("load bar reaches 59/59", load and load["done"] == 59, load)
     check("zero failed assets", load and load["failed"] == [], load and load["failed"])
     pg.wait_for_timeout(800)
     check("menu opens after load (kind menu)", phase(pg) == "menu", phase(pg))
@@ -200,8 +200,8 @@ def section_menu(pg):
     })""")
     check("42 fighter cards on select screen", menu["cards"] == 42, menu["cards"])
     check("6 faction blocks", menu["factions"] == 6, menu["factions"])
-    check("exactly 10 REAL SPRITES (Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun)", menu["real"] == 10, menu["real"])
-    check("32 SPRITE COMING stand-ins", menu["coming"] == 32, menu["coming"])
+    check("exactly 11 REAL SPRITES (Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana)", menu["real"] == 11, menu["real"])
+    check("31 SPRITE COMING stand-ins", menu["coming"] == 31, menu["coming"])
     check("Mei-Lin's card says REAL SPRITES", "REAL SPRITES" in menu["meilin"], menu["meilin"][:120])
     shot(pg, "b1-select-meilin-real")
 
@@ -293,19 +293,50 @@ MOVES_JS = """async () => {
   const waitIdle = async () => { for (let i=0;i<200;i++){ if (p1.state==='idle') return true; await sleep(10); } return p1.state==='idle'; };
   const snap = () => ({ move: p1.moveName, anim: p1.anim && p1.anim.name, p2hp: p2.hp, p2state: p2.state, p1x: Math.round(p1.x) });
 
-  // A1 — punch chain (4 presses, 150ms apart, inside the 300ms window).
-  // The chain finishes fast (jab totals ~13-19f), so capture the atlas
-  // anim DURING the chain — a snapshot after it ends sees anim = null.
-  reset(); const hp0 = p2.hp;
-  let a1anim = null;
-  for (let i=0;i<4;i++){ p1.tryPunch(); await sleep(60); if (p1.anim) a1anim = p1.anim.name; await sleep(90); }
-  await sleep(250); out.a1 = { ...snap(), anim: a1anim, hpLost: hp0 - p2.hp };
+  // A1 — punch chain (4 presses, timed-press polling: press only when
+  // p1 is idle AND the 300ms chain window is open — a fixed-spacing
+  // press during a hit is dropped by tryPunch, it never queues
+  // in-page). v0.7.13: the fight log carries the same evidence —
+  // one anim_start per chained hit on the Chain Punch anim, and hit
+  // events whose damage sums to the HP lost.
+  reset(); const hp0 = p2.hp; const logStartA1 = G.fightLog.length;
+  let a1anim = null, a1hits = 0;
+  for (let i=0;i<4;i++){
+    let ok=false;
+    for (let j=0;j<300;j++){ if (p1.state==='idle' && (i===0 || p1.comboWindowUntil > G.game.time)) { ok=true; break; } await sleep(5); }
+    if (!ok) break;
+    p1.tryPunch(); a1hits++;
+    await sleep(30); if (p1.anim) a1anim = p1.anim.name;
+    await sleep(30);
+  }
+  await sleep(600);
+  const a1log = G.fightLog.slice(logStartA1);
+  const a1starts = a1log.filter(e => e.type === 'anim_start' && e.anim === 'simple_combo_1_chain_punch_cut');
+  const a1hitEv = a1log.filter(e => e.type === 'hit' && e.attAnim === 'simple_combo_1_chain_punch_cut');
+  out.a1 = { ...snap(), anim: a1anim, hits: a1hits, hpLost: hp0 - p2.hp,
+             logStarts: a1starts.length, logDmg: a1hitEv.reduce((s, e) => s + e.dmg, 0) };
   await waitIdle();
 
-  // A2 — kick chain.
-  reset(); const hpA2 = p2.hp;
-  for (let i=0;i<4;i++){ p1.tryKick(); await sleep(150); }
-  await sleep(250); out.a2 = { ...snap(), hpLost: hpA2 - p2.hp };
+  // A2 — kick chain (same timed-press polling). v0.7.13: the old
+  // fixed-150ms driver snapshotted the anim AFTER the chain, so it
+  // flaked when the chain had already cleared (4 HP dealt, anim null)
+  // — the log's anim_start / hit events are the evidence now.
+  reset(); const hpA2 = p2.hp; const logStartA2 = G.fightLog.length;
+  let a2anim = null, a2hits = 0;
+  for (let i=0;i<4;i++){
+    let ok=false;
+    for (let j=0;j<300;j++){ if (p1.state==='idle' && (i===0 || p1.comboWindowUntil > G.game.time)) { ok=true; break; } await sleep(5); }
+    if (!ok) break;
+    p1.tryKick(); a2hits++;
+    await sleep(30); if (p1.anim) a2anim = p1.anim.name;
+    await sleep(30);
+  }
+  await sleep(600);
+  const a2log = G.fightLog.slice(logStartA2);
+  const a2starts = a2log.filter(e => e.type === 'anim_start' && e.anim === 'simple_combo_2_pak_sao_trap');
+  const a2hitEv = a2log.filter(e => e.type === 'hit' && e.attAnim === 'simple_combo_2_pak_sao_trap');
+  out.a2 = { ...snap(), anim: a2anim, hits: a2hits, hpLost: hpA2 - p2.hp,
+             logStarts: a2starts.length, logDmg: a2hitEv.reduce((s, e) => s + e.dmg, 0) };
   await waitIdle();
 
   // A3 — sweep (down + kick): uses simple_combo_3 frame 2.
@@ -392,8 +423,8 @@ def section_moves(pg):
     print("\n== E. every bible move runs ==")
     freeze_reset(pg)
     r = pg.evaluate(MOVES_JS)
-    check("A1 Lin Wan Kuen chain plays (4 hits, foe loses HP)", r["a1"]["anim"] == "simple_combo_1_chain_punch_cut" and r["a1"]["hpLost"] > 0, r["a1"])
-    check("A2 Pak Sao Trap chain plays", r["a2"]["anim"] == "simple_combo_2_pak_sao_trap" and r["a2"]["hpLost"] > 0, r["a2"])
+    check("A1 Lin Wan Kuen chain plays (4 hits, log: 4 anim starts on the Chain Punch anim, log damage matches HP lost)", r["a1"]["anim"] == "simple_combo_1_chain_punch_cut" and r["a1"]["hits"] == 4 and r["a1"]["logStarts"] == 4 and r["a1"]["logDmg"] == r["a1"]["hpLost"] and r["a1"]["hpLost"] > 0, r["a1"])
+    check("A2 Pak Sao Trap chain plays (log: 4 anim starts on the Pak Sao anim, log damage matches HP lost)", r["a2"]["anim"] == "simple_combo_2_pak_sao_trap" and r["a2"]["hits"] == 4 and r["a2"]["logStarts"] == 4 and r["a2"]["logDmg"] == r["a2"]["hpLost"] and r["a2"]["hpLost"] > 0, r["a2"])
     check("A3 Lap Sao Drag sweep plays (low stamp kick frame)", r["a3"]["move"] == "sweep" and r["a3"]["anim"] == "simple_combo_3_lap_sao_drag", r["a3"])
     check("A4 Gan Sao Low Line step kick plays", r["a4"]["move"] == "stepKick" and r["a4"]["anim"] == "simple_combo_4_gan_sao_low_line", r["a4"])
     check("crouch attack plays", r["crouch"]["move"] == "crouchPunch", r["crouch"])

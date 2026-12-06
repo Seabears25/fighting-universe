@@ -924,7 +924,171 @@ dash forward reads as a run (the same class as Renji's dash-forward
 read), and the dash-back frames are near-identical — all recorded in
 the atlas `known_flaws`.
 
-### 1.11 Stand-in fighters (the other 32)
+### 1.11 Hana — mix-up, Hapkido / knives and joint locks (HP 92, walk 190 px/s, damage ×0.90)
+
+Ninth real fighter after Min-jun (v0.7.13). Bible:
+`characters/hana-lee.md`. Black crop top with neon green trim, dark
+cargo pants, dark boots, green-and-black snake tattoo winding around
+her left forearm, twin short plain-edged street knives, one in each
+hand, same short length in every frame. Her game is high/low +
+strike/throw gates: parry into a lock, deflect into a cut, never the
+same door twice. Beats rushdown once she reads the pattern (parry
+into Viper Lock); loses to zoners who never come to her and to
+grapplers who out-throw her at her own game. **No projectile
+anywhere** — her →+L is the advancing Dan Do Rekka (12f light / 14f
+heavy, rush strikes, soft KD — the grappler/brawler rule, §1.3).
+**No spins, no high kicks, no teleports, no thrown weapons, no
+empty-hand strikes while holding a weapon** (the bible's shared bans);
+the knives never change hands, never disappear, never change length.
+S4 Low Heel Spin is a rising LOW spin with the feet STAYING PLANTED
+(a DP translation, not a dragon punch and not a jump). S3 Viper Lock
+is a command grab (the bible's joint-lock throw). The jump is the
+bible's one jump attack (small tight hop, ONE diagonal cut at apex,
+a GAME INVENTION flagged in the bible — no air dash, no cross-up air
+kick).
+
+| Move | Input | Startup | Active | Recovery | Hitstun | Blockstun | Dmg | Height | Reach | Adv hit | Adv block | Notes |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Jab 1 | J | 4 | 2 | 8 | 12 | 8 | 4 | mid | 100 | +3 | −1 | Viper Bite hit 1 (A1): 4f class — knife thrust, fast/safe |
+| Jab 2 | J | 4 | 2 | 9 | 13 | 9 | 5 | mid | 100 | +3 | −1 | Viper Bite hit 2 (A1) |
+| Jab 3 | J | 5 | 2 | 10 | 14 | 10 | 6 | mid | 100 | +3 | −1 | Viper Bite hit 3 (A1, palm-heel — open lock hand, see below) |
+| Jab 4 | J | 5 | 3 | 11 | 16 | 12 | 7 | mid | 105 | +3 | −1 | Viper Bite hit 4 (A1, diagonal cut) |
+| Jab 5 | J | 5 | 3 | 12 | 17 | 11 | 8 | mid | 105 | +3 | −3 | chain hit 5 (unreachable in the 4-hit string; defined for completeness) |
+| Kick 1 | K | 7 | 3 | 11 | 15 | 10 | 0 | mid | 100 | +2 | −3 | Kul Nut Key hit 1 (A2): circular parry deflect, **dmg 0** — see below |
+| Kick 2 | K | 8 | 3 | 12 | 16 | 11 | 5 | mid | 100 | +2 | −3 | Kul Nut Key hit 2 (A2, wrist press) |
+| Kick 3 | K | 8 | 3 | 13 | 17 | 11 | 6 | mid | 100 | +2 | −4 | Kul Nut Key hit 3 (A2) |
+| Kick 4 | K | 9 | 4 | 15 | 19 | 12 | 7 | mid | 100 | +1 | −6 | Kul Nut Key hit 4 (A2): **NO knockdown** — see below |
+| Kick 5 | K | 10 | 4 | 16 | 20 | 13 | 8 | mid | 100 | +1 | −6 | chain hit 5 (unreachable in the 4-hit string; defined for completeness) |
+| Crouch HP | ↓+J | 6 | 3 | 12 | 14 | 10 | 5 | mid | 105 | 0 | −4 | anti-air (S4 dip frame 03-4-1), a deep knee dip |
+| Sweep | ↓+K | 9 | 3 | 22 | — | 11 | 8 | low | 115 | KD | −13 | hard knockdown (A3 frame 2, 01-3-3, low sweep to the ankle) — the real knockdown |
+| Overhead | →+J | 20 | 3 | 15 | 19 | 13 | 9 | high | 105 | +2 | −4 | reactable (20f), diagonal cut (A1 hit 4, 01-1-4), TAGGED high |
+| Step kick | →+K | 8 | 3 | 12 | 17 | 11 | 8 | mid | 130 | +3 | −3 | thrust half-step (A1 hit 1, 01-1-1), the longest normal |
+| Low Heel Spin (DP) | L | 6 | 3 | 29 | 28 | 11 | 12 | high | 120 | KD | −20 | S4 as the DP **STRIKE**, AA invuln 1–10f vs AIRBORNE ONLY, soft KD, chip. Feet stay planted — a rising low spin, NOT a dragon punch |
+| Won Parry | ←+L | 8 | 12 | 24 | — | — | 0 | mid | 0 | — | — | S2 as a **PARRY** (kind 'parry') — 12f catch window, high/mid only, never vs lows/throws/projectiles; success stuns the attacker 30f; deals NO damage |
+| Viper Lock | ↓+L | 14 | 3 | 20 | — | — | 12 | throw | 85 | KD | — | S3 as a **COMMAND GRAB** (kind 'throw') — 14f startup, dmg 12, reach 85, hard KD, 8f tech window, unblockable |
+| Dan Do Rekka (light) | →+L | 12 | 4 | 20 | 23 | 15 | 12 | mid | 130 | 0 | −8 | S1, RUSH strike, NOT a projectile, chip, soft KD |
+| Dan Do Rekka (heavy) | ↓→+L | 14 | 4 | 26 | 24 | 19 | 14 | mid | 135 | −5 | −10 | S1, RUSH strike, NOT a projectile, chip, soft KD (blockstun 19, not the archetype 14, so adv() reports the bible's −10) |
+| Air jab | air J | 4 | 6 | — | 13 | 9 | 4 | high | 105 | — | — | air-to-air capable |
+| Air kick (jump-in) | air K | 6 | until landing | — | 17 | 13 | 8 | high | 120 | — | — | deep = more advantage, capped +8 block / +10 hit; NO cross-up |
+| Throw | J+K / T / THR | 5 | 3 | 20 | — | — | 8 | throw | 70 | KD | — | hard KD, tech window 8f (uses the S3 reach pose, 03-3-1) |
+
+**Slot mapping (her bible's S1–S4 onto the four special slots):**
+uppercut slot (L) → S4 Low Heel Spin as the DP **strike**; cyclone slot
+(←+L) → S2 Won Parry as a **PARRY** (kind 'parry'); slam slot (↓+L)
+→ S3 Viper Lock as a **COMMAND GRAB** (kind 'throw'); blastLight
+(→+L) → S1 Dan Do Rekka light as a RUSH strike (kind 'special',
+rush: true); blastHeavy (↓→+L) → S1 Dan Do Rekka heavy as a RUSH
+strike (kind 'special', rush: true). **The blast pair is NOT split**
+(unlike Yuki §1.6): both blast slots are S1 rush strikes, light and
+heavy — the bible's S1 is a three-hit rekka, and the command grab (S3
+Viper Lock) is testable without splitting. Both blast slots use the
+special_1 (S1 Dan Do Rekka) animation. **No new engine kind was
+needed** for Hana: S2 is a parry (the Mei-Lin Chi Sao precedent),
+S3 is a command grab (the Yuki/Kenji precedent), S4 is a DP strike,
+S1 is a rush strike — all existing kinds.
+
+**S4 Low Heel Spin — a rising low spin, not a dragon punch.** The
+bible calls S4 a rising low spin with the feet STAYING PLANTED (a DP
+translation, not a dragon punch and not a jump); it is wired as the
+DP-slot strike (6f startup, 3f active, 29f recovery, 12 damage, high,
+120 reach, chip, soft KD, AA invuln 1–10f vs AIRBORNE ONLY, −20 on
+block). It is reported plainly as the bible's DP translation, not as
+a dragon punch and not as a grab. Verified in `verify_hana.py` §E:
+the move hits a jumping opponent and a grounded foe alike for 11
+(×0.90) and is −20 on block.
+
+**S2 Won Parry — a parry, not a strike.** The bible says S2 is a
+held parry (QCB hold, high/mid only, 8–12f active); it is wired as
+the cyclone-slot parry (8f startup, 12f active, 24f recovery, 0
+damage, mid, 0 reach, kind 'parry' — the Mei-Lin Chi Sao precedent,
+same numbers). It catches high/mid strikes, never lows, throws or
+projectiles; success stuns the attacker 30f; it deals NO damage.
+Verified in `verify_hana.py` §E: the parry catches a jab (attacker
+stunned 30f), does NOT catch a low, and a jab after the window
+connects.
+
+**S3 Viper Lock — a command grab, and her damage engine.** The bible
+says S3 is a joint-lock command grab; it is wired as the slam-slot
+grab (14f startup, 3f active, 20f recovery, 12 damage, throw height,
+85 reach, kind 'throw', HARD KD, 8f tech window, unblockable). The
+12 is a judgment call, recorded plainly: her command grab is her
+damage engine, and 12 sits between Mei-Lin's 10 and Yuki's 14.
+Verified in `verify_hana.py` §E: the grab connects at close range
+for 11 (×0.90) with a hard KD, and whiffs out of range.
+
+**S1 Dan Do Rekka — a three-hit rekka as a blast pair.** The bible
+says S1 is a QCF rekka (three hits); the engine has no rekka input,
+so the blast pair is the light/heavy pair of ONE special_1 animation
+(the Daichi Oshidashi precedent): light 12f / 12 damage / −8, heavy
+14f / 14 damage / −10, both rush strikes with a forward advance,
+soft KD, chip. The atlas damage array is [0, 12, 0] — only the
+middle frame deals damage. Verified in `verify_hana.py` §E: light
+deals 11 (×0.90) and heavy 13 (×0.90), both with a forward advance.
+
+**Damage-0 chain/finisher openers — the v0.7.7 non-hit rule.** Four
+openers are dmg 0 in the atlas: A2 hit 1 (circular parry deflect),
+B1 hit 1 (parry), B2 hits 1–2 (parries high/low), B4 hit 1 (pivot +
+parry). Each connects, deals nothing, no stun, and the chain
+continues to the next hit (the finisher path already skips 0-damage
+frames, the Kenji B1 precedent). The atlas damage arrays are A1
+[4, 5, 6, 7], A2 [0, 5, 6, 7], A3 [5, 6, 7, 8], A4 [5, 6, 7, 8],
+B1 [0, 6, 7, 8], B2 [0, 0, 7, 8], B3 [5, 6, 7, 8], B4 [0, 6, 7, 8].
+Verified in `verify_hana.py` §E: A2 deals 16 total (the kick1
+parry deflect deals nothing and the chain continues), and the B
+finishers deal 18 / 13 / 23 / 18.
+
+**The A3 chain's knockdown is atlas-only.** The bible gives A3
+(Gooseneck Drag) a knockdown on hit 3, but the A-string finishers
+are strikes, not knockdowns: kick4 is wired with NO knockdown for
+Hana (unlike Daichi's kick4, which has the hard KD). The ↓+K sweep
+(9f, −13, hard KD) is the real knockdown; the A3 chain's KD exists
+only in the atlas damage array ([5, 6, 7, 8], no kinds entry), the
+same way Sora's, Akira's, Kenji's and Min-jun's A3 are atlas-only.
+
+**B-string finishers are all strikes (no kinds arrays).** Every
+B-string finisher frame is a strike or a parry — the locks are
+depicted as control, none throws the opponent; only S3 throws — so
+no per-frame `kinds` entry, and the v0.7.9 finisher-strike step-in
+applies (a finisher strike steps toward the foe the way throw frames
+do, but only while the foe is farther than at finisher start).
+Expected HP (atlas damage ×0.90, rounded per hit): A1 20, A2 16,
+B1 18, B2 13, B3 23, B4 18 — verified in `verify_hana.py` §D.
+A3/A4 are atlas-only, as with Sora/Akira/Kenji/Min-jun. The throw
+uses the S3 reach pose (03-3-1, no drawn throw frame yet, like
+Daichi/Sora/Kenji/Min-jun).
+
+**The open lock hands are the bible's 'free hand' read.** Five lock
+frames draw the lock hand open without a visible knife (01-1-3,
+01-2-2, 01-4-3, 03-3-1, 03-3-2). One targeted edit (add a knife to
+the empty hand in 01-4-3) made no change, and a full redraw of sheet
+01 (v3) was worse (ground lines, a long sword, a high back kick), so
+v2 ships with the open lock hands recorded in the atlas
+`known_flaws`. The bible's own 'free hand' language makes the open
+lock hand a defensible read; the knives are in both hands in every
+other frame and never change length.
+
+Pipeline note (build_hana.py): the fit box is 360px; BAND_PAD is
+120px; is_fx excludes ALL near-white (R>200 & G>200 & B>200) — her
+S1 slash arcs are NEUTRAL white (median 253,253,253), so Min-jun's
+green-tinted-only exclusion would not have caught them; the thin
+silver knife blades are excluded the same way, harmlessly. Post-F2
+audit found the dash-forward row drawn overlapping (the left
+figure's outstretched knife crosses the right figure's hand), so the
+h-split cut through R4C1's and R4C3's hands — fix_hana_fragments.py
+surgically moved each hand+blade back onto its own arm stub
+(scale-corrected: R4C1 1.41x, R4C3 1.04x), erased the foreign hand
+from the donor, and inpainted the donor's vertical knife where the
+blade had crossed it; it also erased two sheet-01 foreign fragments
+(a dark dome at the ground in 01-3-3, a boot-sole bar above the head
+in 01-4-3). The restored dash frames are 434px wide in the 512 cell
+(2px right margin) — a FRAME FIT RULE exception, recorded in the
+atlas `known_flaws`. The idle is front-on (two generations both drew
+the neutral stance front-on), the walk is front-on to match, the dash
+forward reads as a run (the same class as Renji's/Min-jun's
+dash-forward read), and the dash-back frames are near-identical —
+all recorded in the atlas `known_flaws`.
+
+### 1.12 Stand-in fighters (the other 31)
 
 Same move structure, numbers generated from their archetype
 (`buildArchetypeMoves()` in `main.js`, archetype table in §9):
@@ -1151,6 +1315,7 @@ collapses into one option.
 | Brawler | 105 | 170 | ×1.05 | 5f | Heavy normals, rush special; honest, mid-range everything |
 | Assassin | 85 | 220 | ×0.85 | 3f | Air dash, cross-up, lowest HP; dies in 2–3 mistakes |
 | Setplay | 95 | 180 | ×0.95 | 4f | Knockdown → repeatable oki |
+| Mix-up | 92 | 190 | ×0.90 | 4f | High/low + strike/throw gates, parry into lock; no projectile, no long range |
 | Tank | 120 | 140 | ×1.10 | 6f | Highest HP, slowest; walks through pokes, dies to mix-ups |
 | Balanced | 100 | 180 | ×1.00 | 4f | No weakness, no strength |
 
@@ -1191,9 +1356,9 @@ frame and is flagged here as needing a drawn frame later.
 
 ---
 
-## 11. Stand-in fighters (the other 32)
+## 11. Stand-in fighters (the other 31)
 
-Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora, Kenji and Min-jun use their real sprite sheets. The other 32 are TEMPORARY
+Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun and Hana use their real sprite sheets. The other 31 are TEMPORARY
 canvas-drawn stand-ins matched to their ROSTER.md style / weapon / colours /
 silhouette (laser sword glows, bat with wire, butterfly knives, tonfa, war
 fans, and so on). The select screen says "SPRITE COMING" on every stand-in
@@ -1282,3 +1447,82 @@ rules, chip rules, and frame data are identical.
   against it — see FRAMEWORK.md §7. A real Xbox controller on a real
   browser is still the verdict for feel (stick deadzone, trigger
   travel, button comfort).
+
+## 14. Fight log (v0.7.13 — the user's design, Dec 5 2026)
+
+A structured, frame-numbered event log of what happened in a fight —
+built because the regression probes kept missing short-lived moments
+(Mei-Lin A2's chain clearing before the snapshot, Yuki B2's 80px tech
+push-apart landing inside one 2ms sample, Yuki B4's ~4-frame throw
+window) while the game behaved correctly every time. The probes now
+assert from the log instead of polling live state.
+
+- **Where it lives:** `FightScene.fightLog`, exposed as
+  `window.__FG.fightLog` (the scene IS `__FG`). A plain array of
+  JSON-serializable event objects — numbers, strings, booleans, null
+  and plain objects only, so a verify script can read it straight out
+  of the page. Capped at the last **2000 events** (oldest drop off),
+  so memory stays flat; a match generates a few hundred. A rematch
+  starts a fresh log on the new scene.
+- **What each event carries:** `f` (the scene's loop-frame number —
+  one `update()` call is one frame, hitstop included), `t` (game
+  time in seconds), `type`, and the event's own fields. Hit / block /
+  throw events also carry the attacker's running damage total
+  (`totDealt`); `round_end` and `match_end` carry the full per-slot
+  totals (`fightLogTotals`: dealt / taken / hits / blocks / techs per
+  fighter slot).
+- **What it records:**
+  - Animation: `anim_start` (anim name, fighter, frame index, move)
+    and `anim_end` (why: done / parried) for every attack, chain hit,
+    throw, air attack and finisher. The frame index is the attack's
+    `animIdx` — for a finisher that IS the frame of the string, which
+    is how a probe proves a throw connected on frame 3 and not frame 2.
+  - Combat: `hit` (attacker, move, kind, damage, defender HP
+    before/after, hitstun, combo count, counter flag, knockdown),
+    `block` (chip, blockstun, HP before/after), `whiff` (move, reason:
+    range / air / other, distance), `nonhit` (a dmg-0 link that
+    connects and deals nothing — the v0.7.7 rule), `tech` (move,
+    finisher frame, distance and both fighters' x before/after the
+    push-apart), `parry` (caught move, 30f stun), `evade` (once per
+    move, not once per tick), `throw` (grab connect, damage, HP
+    before/after, knockdown), `knockdown` (hard/soft, downF),
+    `wakeup` (actual frames spent down — delayed wake-up / quick rise
+    included), `ko`, `projectile` (spawn; the hit logs through
+    `takeHit`).
+  - Movement: `dash` (forward/back), `jump`, `air_dash`, `walk`
+    (direction CHANGES only — toward/away flips; a stop-start walk in
+    the same direction is one event, so the CPU's think cycle does not
+    spam it).
+  - Timing: `frame_stats`, one per round, at round end — frames in the
+    fight phase, elapsed seconds, min/avg/max loop delta in ms, and
+    the hitch count (loops over ~33ms).
+  - Lifecycle: `match_start` (fighters, stage, difficulty, via:
+    menu / rematch / retry / next), `round_start`, `round_end`
+    (winner, KO/time, score, totals), `match_end` (winner, score).
+- **Observation only, by construction.** The log reads state and
+  appends to an array; it never writes game state. No timing, damage,
+  reach or outcome changes — proven by the full regression suite
+  staying green with identical check counts, not by assertion. The
+  only behavioural-adjacent code is the `via` parameter on the
+  `FightScene` constructor (default `'menu'`; REMATCH passes
+  `'rematch'`, NEXT OPPONENT `'next'`, RETRY `'retry'`), which only
+  feeds the `match_start` event.
+- **Where the user sees it:** the results screen (VS match panel and
+  all three arcade-ladder panels) has a "FIGHT LOG" section under the
+  score — a scrollable box of plain-words lines (`f131 — EMBER jab1
+  hits KAGE for 4 (1→0 HP, combo 1)`), last 500 events at most. Nothing
+  shows during play; the HUD stays clean. The panel itself scrolls
+  (`.panel-wrap` is `overflow-y: auto` with `safe center`) so a long
+  log never clips the winner heading off the top.
+- **How the detector reads it:** a probe records
+  `G.fightLog.length` before the move it is testing, then filters the
+  slice afterwards — e.g. `anim_start` events on the chain's atlas
+  anim prove every chain hit played, `hit` events on that anim sum to
+  the HP lost, a `throw` event's `attIdx` is the finisher frame the
+  grab connected on, and a `tech` event's `distAfter − distBefore` is
+  the push-apart. Live assertions (HP, states, anim names) stay where
+  they test real behaviour the log alone cannot prove; the log
+  replaces only the polling of short-lived moments, and every
+  converted check asserts the same evidence (same damage numbers,
+  same knockdown/tech outcome, same anim names) — nothing was
+  weakened to make a flake go away.

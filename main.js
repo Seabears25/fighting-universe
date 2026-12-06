@@ -218,6 +218,87 @@
 // 0.872, so the recovery reads ~13% smaller than the other S4 frames;
 // see fix_sora_fragments.py. The R3C3 cell keeps the severed head+arms
 // half and is unreferenced.
+// v0.7.13 — HANA JOINS AS A REAL FIGHTER. Her 5 sheets (assets/hana/)
+// load as real assets (55 sheets + 4 stages = 59). HANA_MOVES is her
+// bible's game mapping (characters/hana-lee.md): MIX-UP, HP 92,
+// walk 190, dmg x0.90, jab 4f class, joint locks and parries into a
+// command grab, high/low + strike/throw gates. NO projectile anywhere:
+// her ->+L is the advancing Dan Do Rekka (12f light / 14f heavy, rush
+// strikes, soft KD — the grappler/brawler rule, MECHANICS.md §1.3).
+// The Mix-up archetype is NEW (MECHANICS.md §9): the bible proposes
+// HP 92, walk 190, dmg x0.90, jab 4f, and main.js gains a matching
+// ARCHETYPES.mixup entry — it changes no existing fighter. Slot mapping
+// (MECHANICS.md §1.11):
+//   uppercut slot (L)      -> S4 Low Heel Spin (DP — a STRIKE in this
+//                            engine; a rising low spin, feet STAY
+//                            PLANTED, AA invuln 1-10f vs AIRBORNE ONLY,
+//                            -20 block, soft KD)
+//   cyclone slot (<-+L)    -> S2 Won Parry (kind 'parry' — the Mei-Lin
+//                            Chi Sao precedent: 8f startup, 12f catch
+//                            window, high/mid only, never vs lows/
+//                            throws/projectiles; success stuns the
+//                            attacker 30f; deals NO damage)
+//   slam slot (v+L)        -> S3 Viper Lock (a COMMAND GRAB, kind
+//                            'throw' — 14f startup, dmg 12, reach 85,
+//                            hard KD, 8f tech window, unblockable)
+//   blast slots (->+L)     -> S1 Dan Do Rekka RUSH STRIKES, light +
+//                            heavy (NOT a projectile, NOT split)
+//   A3/A4 are atlas-only, as with Sora/Akira/Kenji/Min-jun. The A3
+//   chain's knockdown-on-hit-3 is atlas-only too: the ↓+K sweep is the
+//   real hard KD. Damage-0 chain/finisher openers (v0.7.7 non-hit
+//   rule): A2 hit 1 (circular parry deflect), B1 hit 1 (parry), B2
+//   hits 1-2 (parries high/low), B4 hit 1 (pivot + parry) are all
+//   dmg 0 — they connect, deal nothing, no stun, and the chain
+//   continues (the finisher path already skips 0-damage frames, the
+//   Kenji B1 precedent). The S3 grab dmg 12 is a judgment call — her
+//   command grab is her damage engine, between Mei-Lin's 10 and
+//   Yuki's 14 (see MECHANICS.md §1.11). The overhead →+J uses the
+//   diagonal cut (A1 hit 4, 01-1-4), tagged high; the step kick →+K
+//   uses the thrust half-step (A1 hit 1, 01-1-1), reach 130.
+//   Wiring (main.js): chainAnim() and the trySpecial finisher branch
+//   both key on the fighter — Hana needed her own cases in each
+//   (viper_bite / kul_nut_key chains; won_circle / hwa_blend /
+//   twin_fang / yu_flow_turn finishers). All four B finishers are ALL
+//   STRIKES (no kinds arrays in the atlas) — the finisher path's
+//   per-frame kinds only matter for Yuki's throws.
+// Pipeline notes landed with her (build_hana.py): the fit box is
+// 360px; BAND_PAD is 120px; is_fx excludes ALL near-white
+// (R>200 & G>200 & B>200) — her S1 slash arcs are NEUTRAL white
+// (median 253,253,253), so Min-jun's green-tinted-only exclusion
+// would not have caught them; the thin silver knife blades are
+// excluded the same way, harmlessly. Post-F2 audit found the
+// dash-forward row drawn overlapping (the left figure's outstretched
+// knife crosses the right figure's hand), so the h-split cut through
+// R4C1's and R4C3's hands — fix_hana_fragments.py surgically moved
+// each hand+blade back onto its own arm stub (scale-corrected:
+// R4C1 1.41x, R4C3 1.04x), erased the foreign hand from the donor,
+// and inpainted the donor's vertical knife where the blade had
+// crossed it; it also erased two sheet-01 foreign fragments (a dark
+// dome at the ground in 01-3-3, a boot-sole bar above the head in
+// 01-4-3). The restored dash frames are 434px wide in the 512 cell
+// (2px right margin) — a FRAME FIT RULE exception, recorded in the
+// atlas known_flaws.
+// v0.7.13 also adds the FIGHT LOG (user's design, Dec 5 2026): a
+// structured, frame-numbered event log on the FightScene
+// (window.__FG.fightLog, JSON-serializable, capped at the last 2000
+// events). It records animation starts/ends (anim name, fighter,
+// frame index), hit connects (attacker, move, kind, damage, defender
+// HP before/after, hitstun, combo), blocks (chip, blockstun), whiffs,
+// dmg-0 non-hits, techs (positions before/after the push-apart),
+// parry catches, evades, throw/grab connects, knockdowns + wake-ups,
+// dashes, jumps, air dashes, walk direction changes, per-loop frame
+// timing (frames, elapsed, min/avg/max delta, hitches over 33ms — a
+// summary entry at each round end), and round end / KO / match end
+// markers, plus running damage totals per fighter. It is
+// OBSERVATION ONLY: it reads state and appends to an array, it never
+// writes game state — no timing, damage, reach or outcome changes.
+// The verify scripts assert from it instead of polling short-lived
+// state (Mei-Lin A2, Yuki B2 tech, Yuki B4 finisher frames, Daichi
+// B2 tech — the v0.7.13 regression flakes were all probes missing
+// short-lived moments while the game behaved correctly). The results
+// screen shows a readable "Fight Log" section (scrollable, plain
+// words) so the user can see what happened too; nothing shows during
+// play, the HUD stays clean. See MECHANICS.md §14.
 // v0.7.12 — MIN-JUN JOINS AS A REAL FIGHTER. His 5 sheets (assets/min-jun/)
 // load as real assets (50 sheets + 4 stages = 54). MINJUN_MOVES is his
 // bible's game mapping (characters/min-jun-park.md): rushdown, HP 88,
@@ -468,6 +549,7 @@
     brawler:  { hp: 105, walk: 170, dmgMul: 1.05, jab: 5, kick: 8, sweep: 11, oh: 22, dp: 6, blast: 'rush', airDash: false, crossup: false, throwDmg: 10, throwRange: 75 },
     assassin: { hp: 85,  walk: 220, dmgMul: 0.85, jab: 3, kick: 6, sweep: 9,  oh: 20, dp: 6, blast: 'proj', airDash: true,  crossup: true,  throwDmg: 8,  throwRange: 70 },
     setplay:  { hp: 95,  walk: 180, dmgMul: 0.95, jab: 4, kick: 7, sweep: 10, oh: 22, dp: 6, blast: 'proj', airDash: false, crossup: false, throwDmg: 8,  throwRange: 70 },
+    mixup:    { hp: 92,  walk: 190, dmgMul: 0.90, jab: 4, kick: 7, sweep: 10, oh: 22, dp: 6, blast: 'rush', airDash: false, crossup: false, throwDmg: 12, throwRange: 85 },
     tank:     { hp: 120, walk: 140, dmgMul: 1.10, jab: 6, kick: 9, sweep: 12, oh: 26, dp: 8, blast: 'rush', airDash: false, crossup: false, throwDmg: 12, throwRange: 80 },
     balanced: { hp: 100, walk: 180, dmgMul: 1.00, jab: 4, kick: 7, sweep: 10, oh: 22, dp: 6, blast: 'proj', airDash: false, crossup: false, throwDmg: 8,  throwRange: 70 },
   };
@@ -475,8 +557,8 @@
   /* ------------------------------------------------------------ roster */
   // ROSTER.md is the source of truth — this table mirrors it. Working
   // names only; the user names things himself. Ember, Kage, Mei-Lin,
-  // Renji, Akira, Yuki and Daichi are 'real' (existing sprite sheets); the other 35
-  // are TEMPORARY
+  // Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun and Hana are 'real'
+  // (existing sprite sheets); the other 31 are TEMPORARY
   // canvas-drawn stand-ins matched to their style / weapon / colours /
   // silhouette — the select screen says so plainly, and real sheets are
   // drawn one fighter at a time later. Do NOT present stand-ins as
@@ -502,7 +584,7 @@
     { key: 'kenji', name: 'KENJI', nick: '"Wire" Watanabe', faction: 1, style: 'Chain whip / rope dart', weapon: 'chain whip', archetype: 'zoner', color: '#222222', accent: '#f9d733', build: 'normal', sprite: 'real', dir: 'assets/kenji/', atlas: window.KENJI_ATLAS, desc: 'Long coat, sunglasses at night, cigarette never lit. Range is his.' },
     // 3. NIGHT DOGS
     { key: 'min-jun', name: 'MIN-JUN', nick: '"Wolf" Park', faction: 2, style: 'Taekwondo', weapon: 'spinning kicks', archetype: 'rushdown', color: '#39ff6a', accent: '#111111', build: 'normal', sprite: 'real', dir: 'assets/min-jun/', atlas: window.MINJUN_ATLAS, desc: 'Tracksuit and sneakers, bleached hair. Kicks from everywhere.' },
-    { key: 'hana', name: 'HANA', nick: '"Viper" Lee', faction: 2, style: 'Hapkido', weapon: 'knives', archetype: 'setplay', color: '#2ecc71', accent: '#111111', build: 'slim', sprite: 'standin', desc: 'Crop top and cargo pants, joint locks, snake tattoo. Bends you wrong.' },
+    { key: 'hana', name: 'HANA', nick: '"Viper" Lee', faction: 2, style: 'Hapkido', weapon: 'knives', archetype: 'mixup', color: '#2ecc71', accent: '#111111', build: 'slim', sprite: 'real', dir: 'assets/hana/', atlas: window.HANA_ATLAS, desc: 'Crop top and cargo pants, joint locks, snake tattoo. Bends you wrong.' },
     { key: 'tae', name: 'TAE', nick: '"Bull" Kim', faction: 2, style: 'Ssireum / boxing', weapon: 'weighted gloves', archetype: 'grappler', color: '#27ae60', accent: '#f9d733', build: 'wide', sprite: 'standin', desc: 'Bomber jacket, thick neck, buzz cut. Picks you up and puts you down.' },
     { key: 'soo-ah', name: 'SOO-AH', nick: '"Mute" Choi', faction: 2, style: 'Jeet Kune Do', weapon: 'nunchaku', archetype: 'rushdown', color: '#111111', accent: '#39ff6a', build: 'slim', sprite: 'standin', desc: 'Hoodie up, quiet, fast hands. You hear the nunchaku too late.' },
     { key: 'jae', name: 'JAE', nick: '"Shadow" Shin', faction: 2, style: 'Muay Thai', weapon: 'elbows and knees', archetype: 'brawler', color: '#e67e22', accent: '#111111', build: 'normal', sprite: 'standin', desc: 'Bare chest, sak yant tattoos, shorts. Eight limbs, all of them hurt.' },
@@ -951,6 +1033,59 @@
     airKick: mv({ startup: 6, active: 99, recovery: 0, hitstun: 17, blockstun: 13, dmg: 8, height: 'high', reach: 120, kind: 'air', strength: 'medium' }), // active until landing; deep = more advantage, capped +8 on block; NO cross-up
     throw: mv({ startup: 5, active: 3, recovery: 20, hitstun: 0, blockstun: 0, dmg: 8, height: 'throw', reach: 70, kind: 'throw', strength: 'medium', knockdown: 'hard', unblockable: true }),
   };
+  // Hana — mix-up, Hapkido / knives and joint locks (characters/hana-lee.md).
+  // HP 92, walk 190, dmg x0.90, jab 4f class, high/low + strike/throw
+  // gates, parry into a command grab. NO projectile anywhere: her ->+L
+  // is the advancing Dan Do Rekka (12f light / 14f heavy, rush strikes,
+  // soft KD — the grappler/brawler rule, MECHANICS.md §1.3). NO air
+  // dash, NO cross-up air kick. Slot mapping (MECHANICS.md §1.11):
+  //   uppercut slot (L)      -> S4 Low Heel Spin (DP — a STRIKE in this
+  //                            engine; a rising low spin, feet STAY
+  //                            PLANTED, AA invuln 1-10f vs AIRBORNE ONLY,
+  //                            -20 block, soft KD)
+  //   cyclone slot (<-+L)    -> S2 Won Parry (kind 'parry' — the Mei-Lin
+  //                            Chi Sao precedent: 8f startup, 12f catch
+  //                            window, high/mid only, never vs lows/
+  //                            throws/projectiles; success stuns the
+  //                            attacker 30f; deals NO damage)
+  //   slam slot (v+L)        -> S3 Viper Lock (a COMMAND GRAB, kind
+  //                            'throw' — 14f startup, dmg 12, reach 85,
+  //                            hard KD, 8f tech window, unblockable;
+  //                            the 12 is a judgment call, her damage
+  //                            engine, between Mei-Lin's 10 and Yuki's 14)
+  //   blast slots (->+L)     -> S1 Dan Do Rekka RUSH STRIKES, light +
+  //                            heavy (NOT a projectile, NOT split)
+  //   A3/A4 are atlas-only, as with Sora/Akira/Kenji/Min-jun. The A3
+  //   chain's knockdown-on-hit-3 is atlas-only too: the ↓+K sweep is
+  //   the real hard KD. Damage-0 chain openers (v0.7.7 non-hit rule):
+  //   A2 hit 1 (circular parry deflect) is dmg 0 — it connects, deals
+  //   nothing, no stun, and the chain continues. B1 hit 1, B2 hits
+  //   1-2 and B4 hit 1 are dmg 0 in the atlas the same way (finisher
+  //   path skips 0-damage frames, the Kenji B1 precedent).
+  const HANA_MOVES = {
+    jab1: mv({ startup: 4, active: 2, recovery: 8, hitstun: 12, blockstun: 8, dmg: 4, height: 'mid', reach: 100, kind: 'normal', strength: 'light' }), // Viper Bite hit 1 (A1): 4f class — knife thrust, fast/safe
+    jab2: mv({ startup: 4, active: 2, recovery: 9, hitstun: 13, blockstun: 9, dmg: 5, height: 'mid', reach: 100, kind: 'normal', strength: 'light' }), // Viper Bite hit 2 (A1)
+    jab3: mv({ startup: 5, active: 2, recovery: 10, hitstun: 14, blockstun: 10, dmg: 6, height: 'mid', reach: 100, kind: 'normal', strength: 'light' }), // Viper Bite hit 3 (A1, palm-heel — open lock hand, see atlas known_flaws)
+    jab4: mv({ startup: 5, active: 3, recovery: 11, hitstun: 16, blockstun: 12, dmg: 7, height: 'mid', reach: 105, kind: 'normal', strength: 'medium' }), // Viper Bite hit 4 (A1, diagonal cut)
+    jab5: mv({ startup: 5, active: 3, recovery: 12, hitstun: 17, blockstun: 11, dmg: 8, height: 'mid', reach: 105, kind: 'normal', strength: 'medium' }), // unreachable in the 4-hit string; defined for completeness
+    kick1: mv({ startup: 7, active: 3, recovery: 11, hitstun: 15, blockstun: 10, dmg: 0, height: 'mid', reach: 100, kind: 'normal', strength: 'light' }), // Kul Nut Key hit 1 (A2): circular parry deflect, dmg 0 — the v0.7.7 non-hit rule: it connects, deals nothing, no stun, and the chain continues
+    kick2: mv({ startup: 8, active: 3, recovery: 12, hitstun: 16, blockstun: 11, dmg: 5, height: 'mid', reach: 100, kind: 'normal', strength: 'medium' }), // Kul Nut Key hit 2 (A2, wrist press)
+    kick3: mv({ startup: 8, active: 3, recovery: 13, hitstun: 17, blockstun: 11, dmg: 6, height: 'mid', reach: 100, kind: 'normal', strength: 'medium' }), // Kul Nut Key hit 3 (A2)
+    kick4: mv({ startup: 9, active: 4, recovery: 15, hitstun: 19, blockstun: 12, dmg: 7, height: 'mid', reach: 100, kind: 'normal', strength: 'medium' }), // Kul Nut Key hit 4 (A2): NO knockdown — the A-string finishers are strikes, not KDs; the A3 chain's KD is atlas-only
+    kick5: mv({ startup: 10, active: 4, recovery: 16, hitstun: 20, blockstun: 13, dmg: 8, height: 'mid', reach: 100, kind: 'normal', strength: 'heavy' }), // unreachable in the 4-hit string; defined for completeness
+    crouchPunch: mv({ startup: 6, active: 3, recovery: 12, hitstun: 14, blockstun: 10, dmg: 5, height: 'mid', reach: 105, kind: 'normal', strength: 'light', antiAir: true }), // S4 dip frame (03-4-1) as the cr. attack: a deep knee dip, anti-air, 0/-4
+    sweep: mv({ startup: 9, active: 3, recovery: 22, hitstun: 0, blockstun: 11, dmg: 8, height: 'low', reach: 115, kind: 'normal', strength: 'medium', knockdown: 'hard' }), // low sweep to the ankle (A3 frame 2, 01-3-3): -13 on block, hard KD — the real knockdown
+    overhead: mv({ startup: 20, active: 3, recovery: 15, hitstun: 19, blockstun: 13, dmg: 9, height: 'high', reach: 105, kind: 'normal', strength: 'medium' }), // diagonal cut (A1 hit 4, 01-1-4), TAGGED high, +2/-4
+    stepKick: mv({ startup: 8, active: 3, recovery: 12, hitstun: 17, blockstun: 11, dmg: 8, height: 'mid', reach: 130, kind: 'normal', strength: 'medium' }), // thrust half-step (A1 hit 1, 01-1-1): +3/-3, the longest normal
+    uppercut: mv({ startup: 6, active: 3, recovery: 29, hitstun: 28, blockstun: 11, dmg: 12, height: 'high', reach: 120, kind: 'special', strength: 'special', chip: true, antiAir: true, knockdown: 'soft', invuln: { vs: 'air', from: 0, to: 9 } }), // S4 Low Heel Spin as the DP STRIKE: -20 on block, AA invuln 1-10f vs AIRBORNE ONLY, feet stay planted (a rising low spin, NOT a dragon punch)
+    cyclone: mv({ startup: 8, active: 12, recovery: 24, hitstun: 0, blockstun: 0, dmg: 0, height: 'mid', reach: 0, kind: 'parry', strength: 'light' }), // S2 Won Parry: 12f catch window, high/mid only, never vs lows/throws/projectiles; success stuns the attacker 30f (see tryMeleeHit)
+    slam: mv({ startup: 14, active: 3, recovery: 20, hitstun: 0, blockstun: 0, dmg: 12, height: 'throw', reach: 85, kind: 'throw', strength: 'medium', knockdown: 'hard', unblockable: true }), // S3 Viper Lock as the COMMAND GRAB: 14f startup, dmg 12 (judgment call — her damage engine), reach 85, hard KD, 8f tech window
+    blastLight: mv({ startup: 12, active: 4, recovery: 20, hitstun: 23, blockstun: 15, dmg: 12, height: 'mid', reach: 130, kind: 'special', strength: 'special', chip: true, knockdown: 'soft', rush: true }), // S1 Dan Do Rekka, light: RUSH STRIKE, NOT a projectile (-8 on block)
+    blastHeavy: mv({ startup: 14, active: 4, recovery: 26, hitstun: 24, blockstun: 19, dmg: 14, height: 'mid', reach: 135, kind: 'special', strength: 'special', chip: true, knockdown: 'soft', rush: true }), // S1 Dan Do Rekka, heavy: RUSH STRIKE, NOT a projectile (-10 on block; blockstun 19, not the archetype 14, so adv() reports the bible's -10)
+    airJab: mv({ startup: 4, active: 6, recovery: 0, hitstun: 13, blockstun: 9, dmg: 4, height: 'high', reach: 105, kind: 'air', strength: 'light', antiAir: true }),
+    airKick: mv({ startup: 6, active: 99, recovery: 0, hitstun: 17, blockstun: 13, dmg: 8, height: 'high', reach: 120, kind: 'air', strength: 'medium' }), // active until landing; deep = more advantage, capped +8 on block; NO cross-up
+    throw: mv({ startup: 5, active: 3, recovery: 20, hitstun: 0, blockstun: 0, dmg: 8, height: 'throw', reach: 70, kind: 'throw', strength: 'medium', knockdown: 'hard', unblockable: true }),
+  };
   // structure, numbers from the archetype (jab/kick/sweep/overhead/DP
   // startups) with the standard advantage targets. A fighter's blast slot
   // is a projectile ('proj') or an advancing rush strike ('rush') per
@@ -999,6 +1134,7 @@
     if (def.key === 'sora') return { hp: 88, walk: 215, jumpV: -680, dmgMul: 0.85, airDash: true, crossup: true };
     if (def.key === 'kenji') return { hp: 90, walk: 165, jumpV: -660, dmgMul: 0.90, airDash: false, crossup: false };
     if (def.key === 'min-jun') return { hp: 88, walk: 215, jumpV: -680, dmgMul: 0.85, airDash: false, crossup: false };
+    if (def.key === 'hana') return { hp: 92, walk: 190, jumpV: -660, dmgMul: 0.90, airDash: false, crossup: false };
     const a = ARCHETYPES[def.archetype] || ARCHETYPES.balanced;
     return { hp: a.hp, walk: a.walk, jumpV: -660, dmgMul: a.dmgMul, airDash: !!a.airDash, crossup: !!a.crossup };
   }
@@ -1013,13 +1149,14 @@
     if (def.key === 'sora') return SORA_MOVES;
     if (def.key === 'kenji') return KENJI_MOVES;
     if (def.key === 'min-jun') return MINJUN_MOVES;
+    if (def.key === 'hana') return HANA_MOVES;
     return buildArchetypeMoves(def);
   }
   // Test hooks (headless verification reads these, never the UI).
   window.FG_ROSTER = ROSTER;
   window.FG_FACTIONS = FACTIONS;
   window.FG_ARCHETYPES = ARCHETYPES;
-  window.FG_MOVES = { ember: EMBER_MOVES, kage: KAGE_MOVES, 'mei-lin': MEILIN_MOVES, renji: RENJI_MOVES, akira: AKIRA_MOVES, yuki: YUKI_MOVES, daichi: DAICHI_MOVES, sora: SORA_MOVES, kenji: KENJI_MOVES, 'min-jun': MINJUN_MOVES };
+  window.FG_MOVES = { ember: EMBER_MOVES, kage: KAGE_MOVES, 'mei-lin': MEILIN_MOVES, renji: RENJI_MOVES, akira: AKIRA_MOVES, yuki: YUKI_MOVES, daichi: DAICHI_MOVES, sora: SORA_MOVES, kenji: KENJI_MOVES, 'min-jun': MINJUN_MOVES, hana: HANA_MOVES };
   window.FG_MOVES_FOR = (key) => fighterMoves(FIGHTERS[key]);
   window.FG_STATS_FOR = (key) => fighterStats(FIGHTERS[key]);
   window.FG_ADV = adv;
@@ -1030,7 +1167,7 @@
   let assetsLoaded = false, assetsLoading = false;
   // v0.7.1 — startup loading screen: REAL progress, not a fake timer.
   // loadState tracks the actual files being fetched: 50 sprite sheets
-  // (Ember + Kage + Mei-Lin + Renji + Akira + Yuki + Daichi + Sora + Kenji + Min-jun × 5) + 4 stage images = 54 assets. The 32
+  // (Ember + Kage + Mei-Lin + Renji + Akira + Yuki + Daichi + Sora + Kenji + Min-jun + Hana × 5) + 4 stage images = 59 assets. The 31
   // stand-in fighters are canvas-drawn at runtime — they are NOT loading
   // assets and never count toward the bar. Test hook: window.FG_LOAD.
   const loadState = { total: 0, done: 0, failed: [], current: '' };
@@ -1054,8 +1191,8 @@
     if (assetsLoading) { const t = setInterval(() => { if (assetsLoaded) { clearInterval(t); cb(); } }, 100); return; }
     assetsLoading = true;
     const jobs = [];
-    const LOAD_LABELS = { ember: 'Ember', kage: 'Kage', 'mei-lin': 'Mei-Lin', renji: 'Renji', akira: 'Akira', yuki: 'Yuki', daichi: 'Daichi', sora: 'Sora', kenji: 'Kenji', 'min-jun': 'Min-jun' };
-    ['ember', 'kage', 'mei-lin', 'renji', 'akira', 'yuki', 'daichi', 'sora', 'kenji', 'min-jun'].forEach((k) => ['01-simple-combos', '02-special-combos', '03-special-moves', '04-movement-defense', '05-walk']
+    const LOAD_LABELS = { ember: 'Ember', kage: 'Kage', 'mei-lin': 'Mei-Lin', renji: 'Renji', akira: 'Akira', yuki: 'Yuki', daichi: 'Daichi', sora: 'Sora', kenji: 'Kenji', 'min-jun': 'Min-jun', hana: 'Hana' };
+    ['ember', 'kage', 'mei-lin', 'renji', 'akira', 'yuki', 'daichi', 'sora', 'kenji', 'min-jun', 'hana'].forEach((k) => ['01-simple-combos', '02-special-combos', '03-special-moves', '04-movement-defense', '05-walk']
       .forEach((s) => jobs.push({ name: k + '_' + s, url: FIGHTERS[k].dir + s + '.png', label: LOAD_LABELS[k] + ' ' + s + ' sprites' })));
     STAGES.forEach((s, i) => jobs.push({ name: 'stage_' + i, url: s.file, label: s.name + ' stage' }));
     loadState.total = jobs.length; loadState.done = 0; loadState.failed = [];
@@ -1238,7 +1375,7 @@
         // FIGHTER SELECT — all 42, grouped by faction
         body = h('div', { className: 'menu-card wide' },
           h('h1', {}, h('span', { className: 'ember' }, 'PICK'), ' ', h('span', { className: 'kage' }, 'YOUR FIGHTER')),
-          h('p', { className: 'tag' }, (this.mode === 'arcade' ? 'ARCADE TOURNAMENT · ' : 'VS CPU · ') + 'CPU: ' + DIFFS[this.dIdx].name + ' — tap ⚙ to change. Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora, Kenji and Min-jun have real sprite sheets; the other 32 are temporary stand-in drawings — real art comes one fighter at a time.'),
+          h('p', { className: 'tag' }, (this.mode === 'arcade' ? 'ARCADE TOURNAMENT · ' : 'VS CPU · ') + 'CPU: ' + DIFFS[this.dIdx].name + ' — tap ⚙ to change. Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun and Hana have real sprite sheets; the other 31 are temporary stand-in drawings — real art comes one fighter at a time.'),
           FACTIONS.map((fac, fi) =>
             h('div', { className: 'faction-block' },
               h('h3', { style: { color: fac.color } }, fac.name + ' — ' + fac.sub),
@@ -1318,6 +1455,12 @@
       // (game.time the chain window closes); comboQueue (presses queued mid-hit).
       this.comboStep = 0; this.comboKind = null; this.comboWindowUntil = 0;
       this.comboQueue = []; this.attackSingle = false; this.comboIsLast = false;
+      // v0.7.13 FIGHT LOG bookkeeping (observation only — never read by
+      // game logic): _walkDir = last logged walk direction ('toward' /
+      // 'away' / 0), _downStartF = frame the current knockdown began,
+      // _evadedName = moveName of a move already logged as evaded (so
+      // its move-end whiff is not double-logged).
+      this._walkDir = 0; this._downStartF = 0; this._evadedName = null;
       this.anims = def.sprite === 'real' ? buildAnims(def) : null;
       this.input = { left: false, right: false, down: false, up: false, punch: false, kick: false, special: false, block: false, dash: false, throw: false };
       this.prev = { up: false, punch: false, kick: false, special: false, dash: false, throw: false };
@@ -1361,6 +1504,29 @@
       const a = this.anims;
       if (!a) return null;
       const k = this.def.key;
+      if (k === 'hana') {
+        // Hana (characters/hana-lee.md): the four special slots map onto
+        // her bible's S1-S4, NOT onto the generic uppercut/cyclone/slam/
+        // blast shapes. See HANA_MOVES for the slot mapping — the blast
+        // pair is NOT split (light + heavy are both S1 rush strikes) and
+        // the DP slot (S4 Low Heel Spin) is a STRIKE, not a grab; the
+        // cyclone slot (S2 Won Parry) is a PARRY, not a strike; the slam
+        // slot (S3 Viper Lock) is a COMMAND GRAB, not a strike.
+        switch (name) {
+          case 'uppercut': return { anim: a.special_4_hana_low_heel_spin, phase: true }; // S4 Low Heel Spin as the DP STRIKE (AA, feet planted — a rising low spin, NOT a dragon punch)
+          case 'cyclone': return { anim: a.special_2_hana_won_parry, phase: true }; // S2 Won Parry (kind 'parry')
+          case 'slam': return { anim: a.special_3_hana_viper_lock, phase: true }; // S3 Viper Lock (command grab, kind 'throw', 85px reach, hard KD)
+          case 'blastLight': case 'blastHeavy': return { anim: a.special_1_hana_dan_do_rekka, phase: true }; // S1 Dan Do Rekka (rush strikes, NOT a projectile)
+          case 'crouchPunch': return { anim: a.special_4_hana_low_heel_spin, idx: 0 }; // S4 dip frame as the cr. attack
+          case 'sweep': return { anim: a.simple_combo_3_hana_gooseneck_drag, idx: 2 }; // the low sweep to the ankle IS frame 2 of Gooseneck Drag
+          case 'overhead': return { anim: a.simple_combo_1_hana_viper_bite, idx: 3 }; // diagonal cut (A1 hit 4), tagged high
+          case 'stepKick': return { anim: a.simple_combo_1_hana_viper_bite, idx: 0 }; // thrust half-step (A1 hit 1)
+          case 'airJab': return { anim: a.jump, idx: 1 };
+          case 'airKick': return { anim: a.jump, idx: 2 };
+          case 'throw': return { anim: a.special_3_hana_viper_lock, idx: 0 }; // S3 reach pose as the grab pose — flagged: needs a drawn throw frame later
+          default: return null;
+        }
+      }
       if (k === 'min-jun') {
         // Min-jun (characters/min-jun-park.md): the four special slots map onto
         // his bible's S1-S4, NOT onto the generic uppercut/cyclone/slam/
@@ -1550,6 +1716,7 @@
       const m = this.moves[name];
       if (!m) return false;
       this.resetChain(); // a special / normal ends any simple chain
+      this._evadedName = null; // v0.7.13 FIGHT LOG — new move, new evade record
       this.state = 'attack'; this.move = m; this.moveName = name; this.moveF = 0; this.moveHitDone = false;
       this.finisher = false;
       this.attackSingle = false;
@@ -1559,6 +1726,8 @@
         this.animIdx = map.idx !== undefined ? map.idx : 0;
         this.animPhase = !!map.phase;
       } else { this.anim = null; this.animIdx = 0; this.animPhase = false; }
+      // v0.7.13 FIGHT LOG — animation start (observation only).
+      if (this.scene) this.scene.log('anim_start', { fighter: this.def.key, move: name, anim: this.anim ? this.anim.name : null, idx: this.animIdx });
       return true;
     }
     startAttack(animName) {
@@ -1568,11 +1737,14 @@
       if (!a && this.def.sprite === 'real') return false;
       this.state = 'attack'; this.anim = a; this.animT = 0; this.animIdx = 0; this.animHitDone = {};
       this.finisher = true; this.attackSingle = false;
+      this._evadedName = null; // v0.7.13 FIGHT LOG — new move, new evade record
       this.finisherStartDist = null; // v0.7.9 — captured on the first finisher tick, see below
       this.move = { startup: 8, active: 999, recovery: 20, hitstun: 20, blockstun: 14, dmg: 0, height: 'mid', reach: 140, kind: 'special', strength: 'special', chip: true };
       this.moveName = 'finisher'; this.moveF = 0; this.moveHitDone = false;
       this.comboCount = 0;
       this.resetChain();
+      // v0.7.13 FIGHT LOG — finisher animation start (observation only).
+      if (this.scene) this.scene.log('anim_start', { fighter: this.def.key, move: 'finisher', anim: animName, idx: 0 });
       return true;
     }
     resetChain() {
@@ -1595,6 +1767,7 @@
       const moveName = names[Math.min(step, names.length - 1)];
       const m = this.moves[moveName];
       if (!m) return;
+      this._evadedName = null; // v0.7.13 FIGHT LOG — new move, new evade record
       this.state = 'attack'; this.anim = a; this.animT = 0; this.animIdx = step; this.animHitDone = {};
       this.move = m; this.moveName = moveName; this.moveF = 0; this.moveHitDone = false;
       this.finisher = false; this.attackSingle = true; this.animPhase = false;
@@ -1602,9 +1775,11 @@
       this.comboIsLast = (step >= names.length - 1) || (a && step >= a.frames.length - 1);
       this.comboStep = this.comboIsLast ? 0 : step + 1;
       this.comboWindowUntil = 0; // the window opens when this hit ends
+      // v0.7.13 FIGHT LOG — chain-hit animation start (observation only).
+      if (this.scene) this.scene.log('anim_start', { fighter: this.def.key, move: moveName, anim: a ? a.name : null, idx: step });
     }
     // One source of truth for which atlas animation a punch/kick chain
-    // plays: Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora and Kenji each have their own simple-combo
+    // plays: Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun and Hana each have their own simple-combo
     // sheets; stand-ins pass null (no sprite animation, move data only).
     chainAnim(kind) {
       const k = this.def.key;
@@ -1619,6 +1794,7 @@
         if (k === 'sora') return 'simple_combo_1_sora_twin_thrust';
         if (k === 'kenji') return 'simple_combo_1_kenji_long_line';
         if (k === 'min-jun') return 'simple_combo_1_minjun_bandal_barrage';
+        if (k === 'hana') return 'simple_combo_1_hana_viper_bite';
         return null;
       }
       if (k === 'ember') return 'simple_combo_2_hook_kick';
@@ -1631,6 +1807,7 @@
       if (k === 'sora') return 'simple_combo_2_sora_hook_pull';
       if (k === 'kenji') return 'simple_combo_2_kenji_wrap_pull';
       if (k === 'min-jun') return 'simple_combo_2_minjun_mireo_push';
+      if (k === 'hana') return 'simple_combo_2_hana_kul_nut_key';
       return null;
     }
     tryPunch() {
@@ -1673,6 +1850,7 @@
         else if (k === 'sora') { pre = 'special_combo_' + n + '_sora_'; names = { 1: 'raven_flow', 2: 'feather_exchange', 3: 'crow_cross', 4: 'hood_turn' }; }
         else if (k === 'kenji') { pre = 'special_combo_' + n + '_kenji_'; names = { 1: 'meteor_circle', 2: 'chain_exchange', 3: 'long_pull', 4: 'coat_turn' }; }
         else if (k === 'min-jun') { pre = 'special_combo_' + n + '_minjun_'; names = { 1: 'machine_gun', 2: 'switch_step', 3: 'back_kick', 4: 'chamber_feint' }; }
+        else if (k === 'hana') { pre = 'special_combo_' + n + '_hana_'; names = { 1: 'won_circle', 2: 'hwa_blend', 3: 'twin_fang', 4: 'yu_flow_turn' }; }
         else { pre = 'special_combo_' + n + '_shadow_'; names = { 1: 'rush', 2: 'cyclone', 3: 'slam', 4: 'flurry' }; }
         if (this.startAttack(pre + names[n])) { this.spCdF = Math.round(1.2 * 60); return true; }
       }
@@ -1701,6 +1879,8 @@
       this.finisher = false; this.attackSingle = false;
       const map = this.atlasForMove('throw');
       if (map) { this.anim = map.anim; this.animIdx = map.idx || 0; this.animPhase = false; }
+      // v0.7.13 FIGHT LOG — throw animation start (observation only).
+      if (this.scene) this.scene.log('anim_start', { fighter: this.def.key, move: 'throw', anim: this.anim ? this.anim.name : null, idx: this.animIdx });
       return true;
     }
     tryJump() {
@@ -1709,6 +1889,8 @@
       this.state = 'prejump'; this.prejumpF = PREJUMP_F; // 4f pre-jump: grounded, throwable, cannot act
       this.jumpStartSide = this.foe ? Math.sign(this.x - this.foe.x) || 1 : 1;
       beep(this.game, 300, 0.08, 'sine', 200, 0.05);
+      // v0.7.13 FIGHT LOG — jump (observation only).
+      if (this.scene) this.scene.log('jump', { fighter: this.def.key, x: Math.round(this.x) });
       return true;
     }
     tryDash() {
@@ -1719,11 +1901,15 @@
       this.state = 'dash'; this.dashF = DASH_F; this.dashCdF = Math.round(0.4 * 60); this.dashDir = dir;
       this.dashAnim = (dir === this.facing) ? 'dash_forward' : 'dash_back';
       if (dir !== this.facing) this.throwInvulnF = 8; // backdash: throw-invincible only, NOT strike-invincible
+      // v0.7.13 FIGHT LOG — dash (observation only).
+      if (this.scene) this.scene.log('dash', { fighter: this.def.key, dir: dir === this.facing ? 'forward' : 'back', anim: this.dashAnim, x: Math.round(this.x) });
       return true;
     }
     startAirDash() {
       if (!this.airDashOK || this.airDashUsed || !this.air) return false;
       this.airDashUsed = true; this.airDashF = 16; // 4f startup + 8f active + 4f recovery; cancel into air attack after frame 6
+      // v0.7.13 FIGHT LOG — air dash (observation only).
+      if (this.scene) this.scene.log('air_dash', { fighter: this.def.key, x: Math.round(this.x) });
       return true;
     }
     startAirMove(name) {
@@ -1739,6 +1925,8 @@
       this.airMove = m; this.airMoveName = name; this.airMoveF = 0; this.airMoveHitDone = false;
       const map = this.atlasForMove(name);
       if (map) { this.anim = map.anim; this.animIdx = map.idx || 0; this.animPhase = false; }
+      // v0.7.13 FIGHT LOG — air-attack animation start (observation only).
+      if (this.scene) this.scene.log('anim_start', { fighter: this.def.key, move: name, anim: this.anim ? this.anim.name : null, idx: this.animIdx });
       return true;
     }
     // One entry point for buffered / immediate edge actions. Returns true
@@ -1784,18 +1972,25 @@
         // Chip ONLY from specials / projectiles (~10-25% of the hit) and
         // chip can NEVER KO — hp floors at 1.
         const chip = move.chip ? 2 : 0;
+        const hpBefore = this.hp;
         if (chip) this.hp = Math.max(1, this.hp - chip);
         this.state = 'blockstun'; this.blockstunF = move.blockstun;
         this.x += (this.x < att.x ? -1 : 1) * 14;
         beep(this.game, 320, 0.05, 'square', 0, 0.07);
         scene.addSpark((this.x + att.x) / 2, this.feetY - 110, '#9fd8ff', 6);
+        // v0.7.13 FIGHT LOG — block (observation only). Chip counts
+        // toward the running damage totals, same as a hit.
+        if (chip) scene.noteDamage(att, this, chip, true);
+        scene.log('block', { att: att.def.key, def: this.def.key, move: att.moveName, kind: move.kind, height: height, chip: chip, hpBefore: hpBefore, hpAfter: this.hp, blockstun: move.blockstun, attX: Math.round(att.x), defX: Math.round(this.x), attAnim: att.anim ? att.anim.name : null, attIdx: att.animIdx });
         return true;
       }
       // Counter-hit: catching the defender during their attack startup —
       // +20% damage, +2f hitstun (SF6 rule).
+      const counter = this.state === 'attack' && this.move && this.moveF <= this.move.startup;
+      const hpBefore = this.hp;
       let dmg = Math.max(1, Math.round(move.dmg * att.dmgMul));
       let hitstun = move.hitstun;
-      if (this.state === 'attack' && this.move && this.moveF <= this.move.startup) {
+      if (counter) {
         dmg = Math.round(dmg * 1.2); hitstun += 2;
       }
       this.hp = Math.max(0, this.hp - dmg);
@@ -1814,6 +2009,10 @@
       beep(this.game, move.strength === 'heavy' ? 140 : 190, 0.09, 'square', -60, 0.14);
       scene.addSpark(this.x, this.feetY - 120, '#ffd23e', move.strength === 'heavy' ? 12 : 8);
       scene.hitstopF = HITSTOP[move.strength] || 8;
+      // v0.7.13 FIGHT LOG — hit connect (observation only). totDealt is
+      // the attacker's running damage total for the match so far.
+      const totDealt = scene.noteDamage(att, this, dmg, false);
+      scene.log('hit', { att: att.def.key, def: this.def.key, move: att.moveName, kind: move.kind, height: height, dmg: dmg, counter: counter, hitstun: hitstun, hpBefore: hpBefore, hpAfter: this.hp, combo: att.comboCount, knockdown: move.knockdown || null, attX: Math.round(att.x), defX: Math.round(this.x), attAnim: att.anim ? att.anim.name : null, attIdx: att.animIdx, totDealt: totDealt });
       if (move.knockdown) {
         this.state = 'down';
         this.downF = move.knockdown === 'hard' ? KNOCKDOWN_HARD_F : KNOCKDOWN_SOFT_F;
@@ -1821,8 +2020,10 @@
         // Quick rise (soft knockdown only): hold up on knockdown -> -8f.
         if (this.input.down) this.downF += DELAYED_WAKE_F;
         else if (this.input.up && move.knockdown === 'soft') this.downF -= 8;
+        this._downStartF = this.frame;
+        scene.log('knockdown', { fighter: this.def.key, kind: move.knockdown, downF: this.downF });
       }
-      if (this.hp <= 0) { this.hp = 0; this.state = 'ko'; }
+      if (this.hp <= 0) { this.hp = 0; this.state = 'ko'; scene.log('ko', { fighter: this.def.key }); }
       return true;
     }
     update(dt, foe, scene) {
@@ -1890,6 +2091,9 @@
         this.downF--;
         if (this.downF <= 0) {
           this.state = 'wake'; this.invulnF = WAKE_INVULN_F; this.throwInvulnF = THROW_INVULN_F;
+          // v0.7.13 FIGHT LOG — wake-up, with the ACTUAL frames spent
+          // down (delayed wake-up / quick rise included, observation only).
+          scene.log('wakeup', { fighter: this.def.key, downF: this.frame - this._downStartF });
         }
         return;
       }
@@ -2000,8 +2204,22 @@
           this.animT += dt;
           const dur = (a && a.durations[this.animIdx] || 100) / 1000;
           if (this.animT >= dur) {
+            // v0.7.13 FIGHT LOG — a damaging finisher frame that never
+            // connected whiffs exactly once, when the frame ends
+            // (observation only; the frame retried every tick while shown).
+            if (dmg > 0 && !this.animHitDone[idx]) {
+              const dist = Math.abs(foe.x - this.x);
+              let reason = 'other';
+              if (kind === 'throw') reason = (foe.state === 'hurt' || foe.state === 'blockstun') ? 'foe reeling' : (dist > 95 ? 'range' : 'other');
+              else if (dist > 174) reason = 'range';
+              scene.log('whiff', { att: this.def.key, def: foe.def.key, move: 'finisher', kind: kind || 'special', anim: a ? a.name : null, idx: idx, dist: Math.round(dist), reason: reason });
+            }
             this.animT = 0; this.animIdx++;
-            if (!a || this.animIdx >= a.frames.length) { this.state = 'idle'; this.anim = null; this.finisher = false; this.bufferTry(foe, scene); }
+            if (!a || this.animIdx >= a.frames.length) {
+              // v0.7.13 FIGHT LOG — finisher animation end (observation only).
+              scene.log('anim_end', { fighter: this.def.key, move: 'finisher', anim: a ? a.name : null, why: 'done' });
+              this.state = 'idle'; this.anim = null; this.finisher = false; this.bufferTry(foe, scene);
+            }
           }
           return;
         }
@@ -2032,6 +2250,22 @@
           if (scene.tryThrowHit(this, foe, m)) this.moveHitDone = true;
         }
         if (this.moveF >= this.moveTotal(m) - 1) {
+          // v0.7.13 FIGHT LOG — move end (observation only): the
+          // animation finished, and a hit that never connected is one
+          // whiff (or one dmg-0 non-hit link) — logged once here, not
+          // once per active frame. Projectile / parry / evade / throw
+          // moves resolve on their own paths and never whiff here; a
+          // move already logged as evaded is not double-logged.
+          scene.log('anim_end', { fighter: this.def.key, move: this.moveName, anim: this.anim ? this.anim.name : null, why: 'done' });
+          if (!this.moveHitDone && m.kind !== 'projectile' && m.kind !== 'parry' && m.kind !== 'evade' && m.kind !== 'throw') {
+            if (this._evadedName === this.moveName) this._evadedName = null;
+            else {
+              const dist = Math.abs(foe.x - this.x);
+              const type = m.dmg <= 0 ? 'nonhit' : 'whiff';
+              const reason = dist > m.reach + 34 ? 'range' : (foe.air ? 'air' : 'other');
+              scene.log(type, { att: this.def.key, def: foe.def.key, move: this.moveName, kind: m.kind, anim: this.anim ? this.anim.name : null, idx: this.animIdx, dist: Math.round(dist), reason: reason });
+            }
+          }
           if (this.attackSingle) {
             // ONE hit played. Open the combo window (unless it was the
             // last hit of the string — then the chain is done).
@@ -2082,6 +2316,12 @@
         }
         if (this.feetY >= this.groundY) {
           this.feetY = this.groundY; this.air = false; this.vy = 0;
+          // v0.7.13 FIGHT LOG — an air attack that never connected
+          // whiffs on landing (observation only).
+          if (this.airMove && !this.airMoveHitDone && this.airMove.dmg > 0) {
+            const dist = Math.abs(foe.x - this.x);
+            scene.log('whiff', { att: this.def.key, def: foe.def.key, move: this.airMoveName, kind: 'air', anim: this.anim ? this.anim.name : null, idx: this.animIdx, dist: Math.round(dist), reason: dist > this.airMove.reach + 34 ? 'range' : 'other' });
+          }
           this.airMove = null; this.airDashF = 0;
           this.state = 'land'; this.landF = LAND_F; // 2f landing recovery
         } else {
@@ -2113,6 +2353,18 @@
         const dir = toward ? this.facing : -this.facing;
         this.x += dir * this.stats.walk * dt; // walk starts frame 1 — no acceleration ramp
         this.clampX();
+        // v0.7.13 FIGHT LOG — walk direction CHANGES only (observation
+        // only): toward/away flips when the held direction or the
+        // facing flips; steady walking is one event, not one per frame.
+        // _walkDir is NOT reset on idle — a stop-start walk in the same
+        // direction is still the same direction (the CPU's think cycle
+        // pauses its walk every ~0.14s, which would otherwise spam one
+        // event per approach burst).
+        const wdir = toward ? 'toward' : 'away';
+        if (this._walkDir !== wdir) {
+          this._walkDir = wdir;
+          scene.log('walk', { fighter: this.def.key, dir: wdir, x: Math.round(this.x) });
+        }
       } else this.state = 'idle';
     }
     clampX() { this.x = Math.max(56, Math.min(VW - 56, this.x)); }
@@ -2312,13 +2564,59 @@
     }
   }
 
+  /* ------------------------------------------------------------ fight log */
+  // v0.7.13 FIGHT LOG — one plain-words line per log event, for the
+  // results screen. Finisher hits/throws carry move 'finisher', so the
+  // line names the finisher animation + frame instead.
+  function fightLogName(key) {
+    const d = FIGHTERS[key];
+    return d ? d.name : key;
+  }
+  function fightLogMove(ev) {
+    if (ev.move === 'finisher' && ev.attAnim) return ev.attAnim + ' f' + ev.attIdx;
+    return ev.move || '';
+  }
+  function fightLogLine(ev) {
+    const f = 'f' + ev.f;
+    switch (ev.type) {
+      case 'match_start': return f + ' — Match starts: ' + fightLogName(ev.p1) + ' vs ' + fightLogName(ev.p2) + ' on ' + ev.stage + ' (' + ev.diff + ')' + (ev.via && ev.via !== 'menu' ? ' · ' + ev.via : '');
+      case 'round_start': return f + ' — Round ' + ev.round + ' starts';
+      case 'round_end': {
+        const w = ev.winner ? fightLogName(ev.winner) + ' takes it' : 'draw — no point';
+        return f + ' — Round ' + ev.round + ' ends: ' + w + ' by ' + ev.reason + ' · score ' + ev.score[0] + '–' + ev.score[1];
+      }
+      case 'match_end': return f + ' — Match ends: ' + fightLogName(ev.winner) + ' wins ' + ev.score[0] + '–' + ev.score[1];
+      case 'frame_stats': return f + ' — Round ' + ev.round + ' timing: ' + ev.frames + ' frames in ' + ev.elapsedS + 's · avg ' + ev.avgMs + 'ms · min ' + ev.minMs + 'ms · max ' + ev.maxMs + 'ms · ' + ev.hitches + ' hitches over 33ms';
+      case 'anim_start': return f + ' — ' + fightLogName(ev.fighter) + ' starts ' + (ev.anim || ev.move) + (ev.move && ev.anim && ev.move !== ev.anim ? ' (' + ev.move + ')' : '') + ' · frame ' + ev.idx;
+      case 'anim_end': return f + ' — ' + fightLogName(ev.fighter) + ' finishes ' + (ev.anim || ev.move) + (ev.why && ev.why !== 'done' ? ' (' + ev.why + ')' : '');
+      case 'hit': return f + ' — ' + fightLogName(ev.att) + ' ' + fightLogMove(ev) + ' hits ' + fightLogName(ev.def) + ' for ' + ev.dmg + ' (' + ev.hpBefore + '→' + ev.hpAfter + ' HP, combo ' + ev.combo + ')' + (ev.counter ? ' · COUNTER' : '') + (ev.knockdown ? ' · knocks down (' + ev.knockdown + ')' : '');
+      case 'block': return f + ' — ' + fightLogName(ev.def) + ' blocks ' + fightLogName(ev.att) + ' ' + fightLogMove(ev) + (ev.chip ? ' (chip ' + ev.chip + ', ' + ev.hpBefore + '→' + ev.hpAfter + ' HP)' : ' (no chip)');
+      case 'whiff': return f + ' — ' + fightLogName(ev.att) + ' ' + fightLogMove(ev) + ' whiffs (' + ev.reason + ', foe ' + ev.dist + 'px away)';
+      case 'nonhit': return f + ' — ' + fightLogName(ev.att) + ' ' + fightLogMove(ev) + ' connects but deals no damage (grip/feint)';
+      case 'tech': return f + ' — ' + fightLogName(ev.def) + ' techs ' + fightLogName(ev.att) + '’s ' + fightLogMove(ev) + ' (pushed apart ' + ev.distBefore + '→' + ev.distAfter + 'px)';
+      case 'throw': return f + ' — ' + fightLogName(ev.att) + ' ' + fightLogMove(ev) + ' grabs ' + fightLogName(ev.def) + ' for ' + ev.dmg + ' (' + ev.hpBefore + '→' + ev.hpAfter + ' HP) · knocks down (' + ev.knockdown + ')';
+      case 'parry': return f + ' — ' + fightLogName(ev.def) + ' parries ' + fightLogName(ev.att) + ' ' + ev.move + ' (' + fightLogName(ev.att) + ' stunned ' + ev.stun + 'f)';
+      case 'evade': return f + ' — ' + fightLogName(ev.def) + ' evades ' + fightLogName(ev.att) + ' ' + ev.move;
+      case 'knockdown': return f + ' — ' + fightLogName(ev.fighter) + ' knocked down (' + ev.kind + ', ' + ev.downF + 'f)';
+      case 'wakeup': return f + ' — ' + fightLogName(ev.fighter) + ' gets up after ' + ev.downF + 'f down';
+      case 'ko': return f + ' — ' + fightLogName(ev.fighter) + ' is KO’d';
+      case 'dash': return f + ' — ' + fightLogName(ev.fighter) + ' dashes ' + ev.dir;
+      case 'jump': return f + ' — ' + fightLogName(ev.fighter) + ' jumps';
+      case 'air_dash': return f + ' — ' + fightLogName(ev.fighter) + ' air-dashes';
+      case 'walk': return f + ' — ' + fightLogName(ev.fighter) + ' walks ' + ev.dir;
+      case 'projectile': return f + ' — ' + fightLogName(ev.fighter) + ' throws ' + ev.move;
+      default: return f + ' — ' + ev.type;
+    }
+  }
+
   /* ------------------------------------------------------------ fight */
   class FightScene extends Scene {
-    constructor(pKey, cKey, sIdx, dIdx, tourney) {
+    constructor(pKey, cKey, sIdx, dIdx, tourney, via) {
       super();
       this.kind = 'fight';
       this.pKey = pKey; this.cKey = cKey; this.sIdx = sIdx; this.dIdx = dIdx;
       this.tourney = tourney || null; // arcade ladder context, or null for VS CPU
+      this.via = via || 'menu'; // how this match started: menu / rematch / retry / next
       this.stage = STAGES[sIdx]; this.diff = DIFFS[dIdx];
       this.groundY = Math.round(VH * this.stage.ground);
       this.round = 1; this.timer = ROUND_TIME; this.phase = 'intro'; this.phaseT = 0;
@@ -2326,15 +2624,53 @@
       this.paused = false; this.matchOver = false; this.winner = null;
       this.hitstopF = 0; this.sparks = []; this.projectiles = [];
       this.cpuThink = 0; this.cpuBlockT = 0; this.cpuBlockLow = false;
+      // v0.7.13 FIGHT LOG — structured, frame-numbered event log.
+      // Observation only: log() reads state and appends to an array;
+      // it never writes game state. Capped at the last 2000 events so
+      // memory stays flat; exposed as window.__FG.fightLog (the scene
+      // IS __FG) for the verify scripts, and shown on the results
+      // screen. logFrame counts scene update() calls (one per loop
+      // iteration, hitstop included); logTotals are per-match running
+      // damage totals per fighter slot. _fs accumulates per-loop frame
+      // timing for the current round's fight phase.
+      this.fightLog = [];
+      this.fightLogCap = 2000;
+      this.logFrame = 0;
+      this.logTotals = { p1: { dealt: 0, taken: 0, hits: 0, blocks: 0, techs: 0 }, p2: { dealt: 0, taken: 0, hits: 0, blocks: 0, techs: 0 } };
+      this._fs = { frames: 0, time: 0, min: Infinity, max: 0, hitches: 0 };
       this.p1 = new Fighter(FIGHTERS[pKey], 330, 1, false);
       this.p2 = new Fighter(FIGHTERS[cKey], 630, -1, true);
       this.p1.setGround(this.groundY); this.p2.setGround(this.groundY);
       window.__FG = this;
     }
+    // Append one fight-log event. data must be JSON-serializable
+    // (numbers / strings / booleans / null / plain objects only) so the
+    // verify scripts can read the log straight out of the page.
+    log(type, data) {
+      const ev = { f: this.logFrame, t: this.game ? Math.round(this.game.time * 1000) / 1000 : 0, type: type };
+      if (data) for (const k in data) ev[k] = data[k];
+      this.fightLog.push(ev);
+      if (this.fightLog.length > this.fightLogCap) this.fightLog.shift();
+    }
+    // Running damage totals: att's slot gains dealt + a hit (or a
+    // block, when isBlock), def's slot gains taken. Returns att's
+    // running dealt total for the event that called it.
+    noteDamage(att, def, dmg, isBlock) {
+      const a = att === this.p1 ? 'p1' : 'p2';
+      const d = a === 'p1' ? 'p2' : 'p1';
+      this.logTotals[a].dealt += dmg;
+      this.logTotals[d].taken += dmg;
+      if (isBlock) this.logTotals[d].blocks++;
+      else this.logTotals[a].hits++;
+      return this.logTotals[a].dealt;
+    }
     enter() {
       this.p1.game = this.game; this.p2.game = this.game;
       this.p1.scene = this; this.p2.scene = this;
       window.__FG = this;
+      // v0.7.13 FIGHT LOG — match + round 1 start markers (observation only).
+      this.log('match_start', { round: 1, p1: this.p1.def.key, p2: this.p2.def.key, stage: this.stage.name, diff: this.diff.name, via: this.via });
+      this.log('round_start', { round: 1 });
       this.uiEl = document.createElement('div');
       this.uiEl.className = 'ui-root';
       this.game.container.appendChild(this.uiEl);
@@ -2370,6 +2706,9 @@
         move: move,
       });
       beep(this.game, isEmber ? 500 : 700, 0.12, 'sawtooth', -200, 0.1);
+      // v0.7.13 FIGHT LOG — projectile spawn (observation only; the
+      // hit itself logs through takeHit).
+      this.log('projectile', { fighter: f.def.key, move: f.moveName, x: Math.round(f.x + f.facing * 70) });
     }
     tryMeleeHit(att, def, move) {
       if (def.state === 'ko' || def.state === 'down') return false;
@@ -2425,6 +2764,8 @@
           def.moveF >= def.move.startup && def.moveF < def.move.startup + def.move.active &&
           (move.height === 'high' || move.height === 'mid') &&
           move.kind !== 'projectile' && move.kind !== 'throw') {
+        const attAnim = att.anim ? att.anim.name : null;
+        const attMoveName = att.moveName;
         att.resetChain();
         att.move = null; att.anim = null; att.attackSingle = false; att.finisher = false;
         att.state = 'hurt'; att.stunF = 30; att.blockstunF = 0;
@@ -2435,6 +2776,9 @@
         this.addSpark((att.x + def.x) / 2, def.feetY - 110, '#f9d733', 10);
         beep(this.game, 520, 0.08, 'square', 0, 0.1);
         this.hitstopF = HITSTOP.special || 12;
+        // v0.7.13 FIGHT LOG — parry catch (observation only).
+        this.log('parry', { att: att.def.key, def: def.def.key, move: attMoveName, attAnim: attAnim, stun: 30 });
+        this.log('anim_end', { fighter: att.def.key, move: attMoveName, anim: attAnim, why: 'parried' });
         return true;
       }
       // v0.7.10 — Smoke Veil evade (Sora S2, kind 'evade'): while the
@@ -2451,6 +2795,15 @@
       if (def.state === 'attack' && def.move && def.move.kind === 'evade' &&
           def.moveF >= def.move.startup && def.moveF < def.move.startup + def.move.active &&
           move.kind !== 'projectile' && move.kind !== 'throw') {
+        // v0.7.13 FIGHT LOG — evade whiff, once per move (observation
+        // only). The attacker's move keeps going and may still connect
+        // after the window ends; its end is not double-logged as a
+        // whiff (see Fighter.update's move-end branch, which clears
+        // _evadedName; startMove clears it for the next move).
+        if (att._evadedName !== att.moveName) {
+          att._evadedName = att.moveName;
+          this.log('evade', { att: att.def.key, def: def.def.key, move: att.moveName, attAnim: att.anim ? att.anim.name : null });
+        }
         return false;
       }
       return def.takeHit(m, att, this);
@@ -2469,14 +2822,22 @@
       if (def.state === 'attack' && def.move && def.moveF > def.move.startup && def.moveF <= def.move.startup + def.move.active) return false; // strike wins
       if (def.frame - def.lastThrowPressF <= THROW_TECH_F) {
         // Teched: both pushed apart, no damage, both neutral.
+        const distBefore = Math.round(Math.abs(def.x - att.x));
+        const attXBefore = Math.round(att.x), defXBefore = Math.round(def.x);
         def.x += (def.x < att.x ? -1 : 1) * 40; att.x += (att.x < def.x ? -1 : 1) * 40;
         def.clampX(); att.clampX();
         def.state = 'idle'; def.stunF = 0; def.blockstunF = 0;
         this.addSpark((att.x + def.x) / 2, def.feetY - 110, '#9fd8ff', 8);
         beep(this.game, 420, 0.06, 'square', 0, 0.08);
+        // v0.7.13 FIGHT LOG — throw tech, with the push-apart in
+        // positions (observation only; the old 2ms poll missed the
+        // 80px jump in one frame — the log carries it exactly).
+        this.logTotals[def === this.p1 ? 'p1' : 'p2'].techs++;
+        this.log('tech', { att: att.def.key, def: def.def.key, move: att.moveName, attAnim: att.anim ? att.anim.name : null, attIdx: att.animIdx, distBefore: distBefore, distAfter: Math.round(Math.abs(def.x - att.x)), attXBefore: attXBefore, attXAfter: Math.round(att.x), defXBefore: defXBefore, defXAfter: Math.round(def.x) });
         return true;
       }
       def.resetChain();
+      const hpBefore = def.hp;
       const dmg = Math.max(1, Math.round(move.dmg * att.dmgMul));
       def.hp = Math.max(0, def.hp - dmg);
       att.comboCount++; att.lastHitAt = this.game.time;
@@ -2492,7 +2853,14 @@
       this.addSpark(def.x, def.feetY - 110, '#ffd23e', 10);
       beep(this.game, 140, 0.12, 'square', -60, 0.14);
       this.hitstopF = HITSTOP[move.strength] || 10;
-      if (def.hp <= 0) { def.hp = 0; def.state = 'ko'; }
+      // v0.7.13 FIGHT LOG — throw connect + knockdown + KO
+      // (observation only). attIdx is the finisher frame index for a
+      // finisher throw frame — the B4 evidence, straight from the log.
+      const totDealt = this.noteDamage(att, def, dmg, false);
+      this.log('throw', { att: att.def.key, def: def.def.key, move: att.moveName, dmg: dmg, hpBefore: hpBefore, hpAfter: def.hp, combo: att.comboCount, knockdown: move.knockdown || 'hard', attX: Math.round(att.x), defX: Math.round(def.x), attAnim: att.anim ? att.anim.name : null, attIdx: att.animIdx, totDealt: totDealt });
+      def._downStartF = def.frame;
+      this.log('knockdown', { fighter: def.def.key, kind: move.knockdown || 'hard', downF: def.downF });
+      if (def.hp <= 0) { def.hp = 0; def.state = 'ko'; this.log('ko', { fighter: def.def.key }); }
       return true;
     }
     readPlayerInput() {
@@ -2574,6 +2942,17 @@
       // Gamepad: poll ONCE per frame, here — readPlayerInput() runs later
       // in this same update and must reuse this frame's pressed edges.
       Pad.poll();
+      // v0.7.13 FIGHT LOG — one loop iteration is one log frame, and
+      // the fight phase accumulates per-loop timing (observation only;
+      // hitstop frames count too — they are real loop iterations).
+      this.logFrame++;
+      if (this.phase === 'fight') {
+        const fs = this._fs;
+        fs.frames++; fs.time += dt;
+        if (dt < fs.min) fs.min = dt;
+        if (dt > fs.max) fs.max = dt;
+        if (dt > 0.033) fs.hitches++;
+      }
       if (Pad.pressed.start || this.game.input.keyPressed('KeyP') || this.game.input.keyPressed('Escape')) {
         this.paused = !this.paused;
         if (this.paused) this.game.pause(); else this.game.resume();
@@ -2671,6 +3050,8 @@
           if (this.p1.wins >= 2 || this.p2.wins >= 2) {
             this.phase = 'done'; this.matchOver = true;
             this.winner = this.p1.wins >= 2 ? this.p1 : this.p2;
+            // v0.7.13 FIGHT LOG — match end marker (observation only).
+            this.log('match_end', { winner: this.winner.def.key, score: [this.p1.wins, this.p2.wins], totals: JSON.parse(JSON.stringify(this.logTotals)) });
             if (this.tourney && this.winner === this.p1) {
               this.tourney.wins++;
               this.banner = 'LADDER ' + (this.tourney.idx + 1) + ' OF 5 CLEARED!';
@@ -2701,8 +3082,17 @@
       }
       this.p1.x = 330; this.p2.x = 630;
       this.p1.feetY = this.groundY; this.p2.feetY = this.groundY;
+      // v0.7.13 FIGHT LOG — next round starts; the frame-timing
+      // accumulator restarts per round (observation only).
+      this._fs = { frames: 0, time: 0, min: Infinity, max: 0, hitches: 0 };
+      this.log('round_start', { round: this.round });
     }
     endRound(winner) {
+      // v0.7.13 FIGHT LOG — per-loop timing summary for the round just
+      // ended, then the round-end marker with the running totals
+      // (observation only).
+      const fs = this._fs;
+      this.log('frame_stats', { round: this.round, frames: fs.frames, elapsedS: Math.round(fs.time * 1000) / 1000, avgMs: fs.frames ? Math.round(fs.time / fs.frames * 10000) / 10 : 0, minMs: fs.frames ? Math.round(fs.min * 10000) / 10 : 0, maxMs: fs.frames ? Math.round(fs.max * 10000) / 10 : 0, hitches: fs.hitches });
       if (winner) {
         winner.wins++;
         this.banner = 'K.O.!';
@@ -2716,6 +3106,7 @@
         if (w) { w.wins++; this.bannerSub = w.def.name + ' takes round ' + this.round + ' on health'; }
         else this.bannerSub = 'Draw round — no point';
       }
+      this.log('round_end', { round: this.round, winner: winner ? winner.def.key : (this.p1.hp === this.p2.hp ? null : (this.p1.hp > this.p2.hp ? this.p1.def.key : this.p2.def.key)), reason: winner ? 'KO' : 'time', score: [this.p1.wins, this.p2.wins], totals: JSON.parse(JSON.stringify(this.logTotals)) });
       this.phase = 'roundEnd'; this.phaseT = 0;
     }
     drawBack(r) {
@@ -2758,19 +3149,20 @@
       });
       if (playerWon && t.idx >= t.ladder.length - 1) {
         return h('div', { className: 'panel-wrap' },
-          h('div', { className: 'panel' },
+          h('div', { className: 'panel wide' },
             h('h2', {}, 'CHAMPION OF THE CITY'),
             h('p', { className: 'big-score' }, this.p1.def.name + ' takes the ladder 5–0'),
             h('p', {}, 'Five factions, five fights, one winner. The grid is yours.'),
             h('div', { className: 'row' },
-              h('button', { className: 'big', onPointerDown: () => this.game.scenes.replace(new MenuScene()) }, 'BACK TO MENU'))));
+              h('button', { className: 'big', onPointerDown: () => this.game.scenes.replace(new MenuScene()) }, 'BACK TO MENU')),
+            this.fightLogPanel()));
       }
       if (playerWon) {
         const nextKey = t.ladder[t.idx + 1];
         const next = FIGHTERS[nextKey];
         const nextDiff = [0, 1, 1, 2, 2][t.idx + 1];
         return h('div', { className: 'panel-wrap' },
-          h('div', { className: 'panel' },
+          h('div', { className: 'panel wide' },
             h('h2', {}, 'LADDER ' + (t.idx + 1) + ' OF 5 CLEARED'),
             h('p', { className: 'big-score' }, this.p1.wins + ' — ' + this.p2.wins),
             h('p', {}, 'Next: ' + next.name + ' ' + (next.nick || '') + ' — ' + next.style + ', ' + next.weapon + ' (' + DIFFS[nextDiff].name + ').'),
@@ -2778,21 +3170,32 @@
             h('div', { className: 'row' },
               h('button', { className: 'big', onPointerDown: () => {
                 t.idx++;
-                loadAssets(() => this.game.scenes.replace(new FightScene(t.playerKey, nextKey, this.sIdx, nextDiff, t)));
+                loadAssets(() => this.game.scenes.replace(new FightScene(t.playerKey, nextKey, this.sIdx, nextDiff, t, 'next')));
               } }, 'NEXT OPPONENT →'),
-              h('button', { className: 'ghost', onPointerDown: () => this.game.scenes.replace(new MenuScene()) }, 'QUIT TO MENU'))));
+              h('button', { className: 'ghost', onPointerDown: () => this.game.scenes.replace(new MenuScene()) }, 'QUIT TO MENU')),
+            this.fightLogPanel()));
       }
       return h('div', { className: 'panel-wrap' },
-        h('div', { className: 'panel' },
+        h('div', { className: 'panel wide' },
           h('h2', {}, this.p2.def.name + ' WINS THE MATCH'),
           h('p', { className: 'big-score' }, this.p1.wins + ' — ' + this.p2.wins),
           h('p', {}, 'The ladder stops here — unless you run it back.'),
           h('div', {}, ladderRows),
           h('div', { className: 'row' },
             h('button', { className: 'big', onPointerDown: () => {
-              loadAssets(() => this.game.scenes.replace(new FightScene(t.playerKey, t.ladder[t.idx], this.sIdx, this.dIdx, t)));
+              loadAssets(() => this.game.scenes.replace(new FightScene(t.playerKey, t.ladder[t.idx], this.sIdx, this.dIdx, t, 'retry')));
             } }, 'RETRY OPPONENT'),
-            h('button', { className: 'ghost', onPointerDown: () => this.game.scenes.replace(new MenuScene()) }, 'QUIT TO MENU'))));
+            h('button', { className: 'ghost', onPointerDown: () => this.game.scenes.replace(new MenuScene()) }, 'QUIT TO MENU')),
+          this.fightLogPanel()));
+    }
+    // v0.7.13 FIGHT LOG — results-screen section (scrollable, plain
+    // words). Last 500 events at most, so the panel stays light; the
+    // full log (up to 2000 events) is still on window.__FG.fightLog.
+    fightLogPanel() {
+      const rows = this.fightLog.slice(-500).map((ev) => h('div', { className: 'fl-row' }, fightLogLine(ev)));
+      return h('div', { className: 'fight-log-wrap' },
+        h('h3', {}, 'FIGHT LOG'),
+        h('div', { className: 'fight-log' }, rows));
     }
     sync() {
       const p1 = this.p1, p2 = this.p2;
@@ -2806,13 +3209,14 @@
       let panel = null;
       if (this.matchOver) {
         panel = this.tourney ? this.tourneyPanel() : h('div', { className: 'panel-wrap' },
-          h('div', { className: 'panel' },
+          h('div', { className: 'panel wide' },
             h('h2', {}, this.winner.def.name + ' WINS'),
             h('p', { className: 'big-score' }, p1.wins + ' — ' + p2.wins),
             h('p', {}, this.winner === p1 ? 'You beat the CPU on ' + this.diff.name + '.' : 'The CPU wins this one. Rematch?'),
             h('div', { className: 'row' },
-              h('button', { className: 'big', onPointerDown: () => loadAssets(() => this.game.scenes.replace(new FightScene(this.pKey, this.cKey, this.sIdx, this.dIdx, null))) }, 'REMATCH'),
-              h('button', { className: 'ghost', onPointerDown: () => this.game.scenes.replace(new MenuScene()) }, 'CHANGE UP'))));
+              h('button', { className: 'big', onPointerDown: () => loadAssets(() => this.game.scenes.replace(new FightScene(this.pKey, this.cKey, this.sIdx, this.dIdx, null, 'rematch'))) }, 'REMATCH'),
+              h('button', { className: 'ghost', onPointerDown: () => this.game.scenes.replace(new MenuScene()) }, 'CHANGE UP')),
+            this.fightLogPanel()));
       } else if (this.paused) {
         panel = h('div', { className: 'panel-wrap' },
           h('div', { className: 'panel' },

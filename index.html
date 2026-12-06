@@ -121,8 +121,8 @@
   .pause-btn { pointer-events: auto; background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.4);
     color: #fff; border-radius: 10px; padding: 6px 10px; font-size: 13px; font-weight: 700; margin-top: 6px; }
 
-  .panel-wrap { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-    background: rgba(0,0,0,0.62); pointer-events: auto; padding: 24px; }
+  .panel-wrap { position: absolute; inset: 0; display: flex; align-items: safe center; justify-content: center;
+    background: rgba(0,0,0,0.62); pointer-events: auto; padding: 24px; overflow-y: auto; }
   .panel { width: 100%; max-width: 380px; background: #17102a; border-radius: 20px; padding: 24px; text-align: center;
     border: 1px solid rgba(255,255,255,0.15); }
   .panel h2 { margin: 0 0 8px; letter-spacing: 2px; }
@@ -130,6 +130,15 @@
   .panel .big-score { font-size: 26px; font-weight: 800; color: #fff; margin: 12px 0 4px; }
   .row { display: flex; gap: 10px; margin-top: 18px; }
   .row .big, .row .ghost { margin-top: 0; }
+
+  /* Fight Log (v0.7.13) — results screen only, scrollable, plain words. */
+  .panel.wide { max-width: 560px; }
+  .fight-log-wrap { margin-top: 16px; text-align: left; }
+  .fight-log-wrap h3 { margin: 0 0 6px; font-size: 12px; letter-spacing: 2px; color: #f9d733; text-align: left; }
+  .fight-log { max-height: 180px; overflow-y: auto; background: rgba(0,0,0,0.35);
+    border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 8px 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; line-height: 1.6; color: #d9cdf0; }
+  .fight-log .fl-row { overflow-wrap: break-word; }
 
   .gear-btn { position: fixed; top: 12px; right: 12px; z-index: 70; width: 44px; height: 44px;
     border-radius: 50%; background: rgba(255,255,255,0.12); border: 2px solid rgba(255,255,255,0.3);
@@ -171,6 +180,7 @@
   <script src="assets/sora-atlas.js"></script>
   <script src="assets/kenji-atlas.js"></script>
   <script src="assets/minjun-atlas.js"></script>
+  <script src="assets/hana-atlas.js"></script>
 <script src="main.js"></script>
 </body>
 </html>

@@ -40,10 +40,10 @@ Daichi-specific driving notes (see MECHANICS.md §1.7):
   push-apart) lands after that press's 8f tech window expires.
 
 Checks:
-  A. load bar — 54 assets (50 sheets + 4 stages), 54/54 done, 0 failed,
+  A. load bar — 59 assets (55 sheets + 4 stages), 59/59 done, 0 failed,
      menu opens.
-  B. roster — 42 cards, 10 REAL SPRITES (Ember, Kage, Mei-Lin, Renji,
-     Akira, Yuki, Daichi, Sora, Kenji, Min-jun), 32 SPRITE COMING, Daichi's card says REAL
+  B. roster — 42 cards, 11 REAL SPRITES (Ember, Kage, Mei-Lin, Renji,
+     Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana), 31 SPRITE COMING, Daichi's card says REAL
      SPRITES.
   C. data — DAICHI_MOVES frame data (jab1 6f +2/-2, jab3 7f +2/-2,
      jab4 strike dmg 8 NOT a throw, kick1 dmg 0, kick4 strike dmg 10
@@ -231,7 +231,7 @@ def win_match_by_hp(pg):
 
 # ---------------------------------------------------------------- A: load bar
 def section_load(pg):
-    print("\n== A. load bar (54 assets) ==")
+    print("\n== A. load bar (59 assets) ==")
     pg.goto(BASE)
     t0 = time.time()
     load = None
@@ -240,8 +240,8 @@ def section_load(pg):
         if load and load["total"] and load["done"] == load["total"]:
             break
         pg.wait_for_timeout(200)
-    check("load bar counts 54 assets (50 sheets + 4 stages)", load and load["total"] == 54, load)
-    check("load bar reaches 54/54", load and load["done"] == 54, load)
+    check("load bar counts 59 assets (55 sheets + 4 stages)", load and load["total"] == 59, load)
+    check("load bar reaches 59/59", load and load["done"] == 59, load)
     check("zero failed assets", load and load["failed"] == [], load and load["failed"])
     pg.wait_for_timeout(800)
     check("menu opens after load (kind menu)", phase(pg) == "menu", phase(pg))
@@ -262,8 +262,8 @@ def section_menu(pg):
     })""")
     check("42 fighter cards on select screen", menu["cards"] == 42, menu["cards"])
     check("6 faction blocks", menu["factions"] == 6, menu["factions"])
-    check("exactly 10 REAL SPRITES (Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun)", menu["real"] == 10, menu["real"])
-    check("32 SPRITE COMING stand-ins", menu["coming"] == 32, menu["coming"])
+    check("exactly 11 REAL SPRITES (Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana)", menu["real"] == 11, menu["real"])
+    check("31 SPRITE COMING stand-ins", menu["coming"] == 31, menu["coming"])
     check("Daichi's card says REAL SPRITES", "REAL SPRITES" in menu["daichi"], menu["daichi"][:120])
     shot(pg, "b1-select-daichi-real")
 
@@ -773,19 +773,32 @@ FINISHERS_JS = """async () => {
         if ((kinds || [])[idx] === 'throw' && Math.abs(p2.x - p1.x) <= 120 && p2.state === 'idle') p2.tryThrow();
       }, 2);
     }
-    let downIdx = null, techHappened = false, prev = null;
+    // v0.7.13: the finisher's evidence comes from the FIGHT LOG, not
+    // from a 2ms poll — the same poll that missed Yuki's B4 throw
+    // frame and B2 tech push-apart. The log records the throw connect
+    // with its finisher frame index, each tech with positions
+    // before/after, and the knockdown. This loop only WAITS for the
+    // finisher to end (a long window — no short-lived moment to miss);
+    // all evidence is read from the log afterwards.
+    const logStart = G.fightLog.length;
     for (let i = 0; i < 1500; i++) {
-      const s = { idx: p1.animIdx, p2s: p2.state, p2hp: p2.hp, dist: Math.round(Math.abs(p2.x - p1.x)) };
-      if (downIdx === null && s.p2s === 'down') downIdx = s.idx;
-      if (prev && !techHappened && s.p2hp === prev.p2hp && s.p2s !== 'down' && s.dist - prev.dist >= 70) techHappened = true;
-      prev = s;
       if (!p1.finisher && p1.state === 'idle') break;
       await sleep(2);
     }
     if (mash) clearInterval(mash);
     p2.input.throw = false;
+    const log = G.fightLog.slice(logStart);
+    const throwHits = log.filter(e => e.type === 'throw' && e.attAnim === anim);
+    const techEvts = log.filter(e => e.type === 'tech');
+    const whiffs = log.filter(e => e.type === 'whiff' && e.anim === anim);
     return { n, mode, ok: true, started, anim, kinds,
-             hpLost: hpAfterJab - p2.hp, downDuring: downIdx !== null, downIdx, techHappened };
+             hpLost: hpAfterJab - p2.hp,
+             downDuring: log.some(e => e.type === 'knockdown'),
+             downIdx: throwHits.length ? throwHits[0].attIdx : null,
+             techHappened: techEvts.length > 0,
+             techCount: techEvts.length,
+             techJump: techEvts.length ? techEvts[0].distAfter - techEvts[0].distBefore : 0,
+             logWhiffs: whiffs.length };
   };
   const out = [];
   for (const n of [1, 2, 3, 4]) out.push(await runCase(n, 'success'));
@@ -870,12 +883,13 @@ def section_moves(pg):
                   and c["kinds"] == bdata[fin_names[c["n"]]]["kinds"]
                   and c["downDuring"] and c["downIdx"] == first_throw and c["hpLost"] == exp, c)
     tech = fin[4]
-    check("B2 finisher throw TECHS (press inside the 8f window: no knockdown, strikes-only 14 HP, tech push-apart seen)",
+    check("B2 finisher throw TECHS (press inside the 8f window: no knockdown, strikes-only 14 HP, both throws teched — log shows 2 techs with the 80px push-apart)",
           tech["ok"] and tech["started"] and not tech["downDuring"] and tech["techHappened"]
+          and tech["techCount"] == 2 and tech["techJump"] >= 70
           and tech["hpLost"] == expected_strikes_only(fin_names[2]), tech)
     whiff = fin[5]
-    check("B1 finisher WHIFFS out of range (no damage, no knockdown)",
-          whiff["ok"] and whiff["started"] and not whiff["downDuring"] and whiff["hpLost"] == 0, whiff)
+    check("B1 finisher WHIFFS out of range (no damage, no knockdown, log shows the finisher frames whiffing)",
+          whiff["ok"] and whiff["started"] and not whiff["downDuring"] and whiff["hpLost"] == 0 and whiff["logWhiffs"] >= 1, whiff)
     shot(pg, "e1-daichi-moves-done")
 
 
