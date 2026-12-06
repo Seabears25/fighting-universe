@@ -1670,7 +1670,7 @@ fighting-game-spritesheet/
   Sora 70, Kenji 89, Min-jun 76, Hana 80 — **765 total, 0 failed, 0
   console/page errors** (verify/regression_v0713_fightlog.log). See
   MECHANICS.md §14. Pushed live to GitHub Pages (commit
-  PUSH_COMMIT_TBD; index.html, main.js, her atlas and all 5 sheets
+  4811944; index.html, main.js, her atlas and all 5 sheets
   return 200).
 - **v0.7.12 (Dec 5):** MIN-JUN "WOLF" PARK JOINS AS A REAL FIGHTER —
   the eighth Mei-Lin-pipeline fighter (tenth real sprite overall,
