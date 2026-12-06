@@ -118,9 +118,16 @@ def main():
         pg.goto(BASE, wait_until="commit")
         ok = wait_for(pg, lambda p: p.locator("#load-screen").count() > 0, 5000)
         check("A1 loading screen appears first", ok)
+        # The load screen is static HTML: it can exist before the boot
+        # script runs loadAssets and sets FG_LOAD.total. Wait for the
+        # loader to have started (total > 0) before asserting the
+        # count — otherwise the read races the boot and sees total 0
+        # under load (tripped once in the v0.7.13 regression run; the
+        # game itself sets total = 64 synchronously in loadAssets).
+        wait_for(pg, lambda p: (load_info(p)["total"] or 0) > 0, 5000)
         info = load_info(pg)
-        check("A2 total is the 54 real assets (50 sheets + 4 stages)",  # counts updated v0.7.12 — 14 was v0.7.1
-              info["total"] == 54, f"total={info['total']}")
+        check("A2 total is the 64 real assets (60 sheets + 4 stages)",  # counts updated v0.7.14 — 14 was v0.7.1
+              info["total"] == 64, f"total={info['total']}")
         # Catch a mid-load state: 0 < done < total, bar part-filled.
         ok = wait_for(pg, lambda p: 0 < (load_info(p)["done"] or 0) < (load_info(p)["total"] or 99), 15000)
         info = load_info(pg)
@@ -143,7 +150,7 @@ def main():
         ok_gone = wait_for(pg, lambda p: not load_info(p)["screenVisible"], 3000)
         info = load_info(pg)
         check("A7 load screen is gone at 100%", ok_gone, info)
-        check("A8 all 54 assets loaded, none failed", info["done"] == 54 and info["failed"] == [],
+        check("A8 all 64 assets loaded, none failed", info["done"] == 64 and info["failed"] == [],
               f"done={info['done']} failed={info['failed']}")
         shot(pg, "a2-menu-after-load")
         pg.close()
@@ -161,8 +168,8 @@ def main():
         check("B1 blocked asset does not hang the bar (menu appears)", ok, info)
         check("B2 failure is named on the screen in plain words",
               "Kage 04-movement-defense" in (info["failText"] or ""), info["failText"])
-        check("B3 failed asset still counts: done == total (54)",
-              info["done"] == 54 and info["total"] == 54, f"done={info['done']}/{info['total']}")
+        check("B3 failed asset still counts: done == total (64)",
+              info["done"] == 64 and info["total"] == 64, f"done={info['done']}/{info['total']}")
         check("B4 exactly one asset recorded failed", len(info["failed"]) == 1, info["failed"])
         shot(pg2, "b1-blocked-asset-menu")
         pg2.close()

@@ -1088,7 +1088,190 @@ forward reads as a run (the same class as Renji's/Min-jun's
 dash-forward read), and the dash-back frames are near-identical —
 all recorded in the atlas `known_flaws`.
 
-### 1.12 Stand-in fighters (the other 31)
+### 1.12 Tae "Bull" Kim — grappler, Ssireum / boxing (HP 115, walk 145 px/s, damage ×1.15)
+
+Tenth real fighter after Hana (v0.7.14). Bible:
+`characters/tae-kim.md`. Thick-necked Korean man, buzz cut, bomber
+jacket, weighted gloves (never leave the hands, never change hands),
+low square slightly crouched wrestling stance. The slowest walk in
+the faction by design (145 px/s) and the slowest dash (a stomp, not
+a sprint). All kicks below the knee; only two low leg hooks in the
+whole kit. The uppercut IS real boxing (the combo-arc rule's
+uppercut exception). Throws are real ssireum techniques (baedjigi,
+deulbaejigi, andari, batdari, homigeori, eokkae jechigi) with the
+grip adapted to collar-and-arm — a GAME INVENTION flagged in the
+bible, because there is no satba belt in a fighting game. S2 Bull
+Guard is an armoured walk, NOT a parry (GAME INVENTION). The jump is
+one heavy hop with ONE downward elbow drop at the apex (GAME
+INVENTION). **No spins, no high kicks, no projectiles, no teleports,
+no thrown weapons, no suplex as a normal, no ground submissions**
+(the bible's shared bans). **No projectile anywhere** — his →+L and
+↓→+L are both the S1 Deulbaejigi command grab (the grappler/brawler
+rule, §1.3).
+
+| Move | Input | Startup | Active | Recovery | Hitstun | Blockstun | Dmg | Height | Reach | Adv hit | Adv block | Notes |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Jab 1 | J | 6 | 2 | 9 | 12 | 8 | 4 | mid | 100 | +2 | −2 | Bull Rush hit 1 (A1): jab, lead glove (opener, half-step in) |
+| Jab 2 | J | 6 | 2 | 10 | 13 | 9 | 5 | mid | 100 | +2 | −2 | Bull Rush hit 2 (A1): cross, rear glove (link) |
+| Jab 3 | J | 7 | 2 | 10 | 13 | 9 | 6 | mid | 100 | +2 | −2 | Bull Rush hit 3 (A1): hook, lead glove (link, hooks around the guard) |
+| Jab 4 | J | 7 | 3 | 11 | 16 | 11 | 7 | mid | 105 | +3 | −2 | Bull Rush hit 4 (A1): uppercut, rear glove (finisher — real boxing, ends in guard) |
+| Jab 5 | J | 7 | 3 | 12 | 14 | 10 | 8 | mid | 105 | 0 | −4 | chain hit 5 (unreachable in the 4-hit string; defined for completeness) |
+| Kick 1 | K | 6 | 3 | 12 | 0 | 0 | 0 | mid | 100 | — | — | Satba Grip hit 1 (A2): collar grip, **dmg 0** — the v0.7.7 non-hit rule, see below (no stun is defined, so no advantage applies) |
+| Kick 2 | K | 8 | 3 | 13 | 17 | 13 | 5 | mid | 100 | +2 | −2 | Satba Grip hit 2 (A2): jab, free glove while holding the collar (link) |
+| Kick 3 | K | 5 | 3 | 20 | 0 | 0 | 14 | throw | 85 | KD | — | Satba Grip hit 3 (A2): baedjigi, hip lift-and-throw — a REAL kind-'throw' chain hit (Yuki A-string precedent: hold D between hits to stay in the 85px grab range) |
+| Kick 4 | K | 9 | 3 | 15 | 19 | 12 | 8 | mid | 100 | +2 | −5 | Satba Grip hit 4 (A2): stomping forearm — **WHIFFS by design** (foe down after the hit-3 throw, downed invulnerability, the Yuki-B1 pattern) |
+| Kick 5 | K | 10 | 4 | 16 | 20 | 13 | 10 | mid | 100 | +1 | −6 | chain hit 5 (unreachable in the 4-hit string; defined for completeness) |
+| Crouch HP | ↓+J | 9 | 3 | 14 | 22 | 13 | 9 | mid | 105 | +6 | −3 | anti-air (S4 dip frame 03-4-1), a deep knee dip |
+| Sweep | ↓+K | 10 | 3 | 22 | 0 | 12 | 9 | low | 115 | KD | −12 | hard knockdown (A3 frame 1, 01-3-1, low sweep to the ankle) — the real knockdown |
+| Overhead | →+J | 20 | 3 | 15 | 19 | 13 | 9 | high | 105 | +2 | −4 | reactable (20f), uppercut (A1 hit 4, 01-1-4), TAGGED high |
+| Step kick | →+K | 9 | 3 | 12 | 17 | 11 | 8 | mid | 125 | +3 | −3 | jab stepping in (B3 frame 1, 02-3-1), the advancing normal |
+| Bull Uppercut (DP) | L | 6 | 3 | 29 | 28 | 11 | 12 | high | 120 | KD | −20 | S4 as the DP **STRIKE**, AA invuln 1–10f vs AIRBORNE ONLY, soft KD, chip. Feet stay planted (rises on toes, does not jump) |
+| Bull Guard | ←+L | 8 | 12 | 24 | 0 | 0 | 0 | mid | 0 | — | — | S2 as an **ARMOURED WALK** (NEW kind 'armour') — 12f window, advances at walk speed (145 px/s), absorbs ONE high/mid melee hit, then spent; see below |
+| Andari Sweep | ↓+L | 13 | 4 | 24 | 24 | 14 | 12 | low | 150 | KD | −13 | S3 as a **LOW STRIKE**, two quick leg hooks at ankle height, hard KD, chip — NOT a command grab (the Min-jun S3 low-strike precedent) |
+| Deulbaejigi (light) | →+L | 14 | 3 | 24 | 0 | 0 | 14 | throw | 85 | KD | — | S1 as a **COMMAND GRAB** (kind 'throw') — 14f startup, dmg 14, reach 85, hard KD, 8f tech window, unblockable |
+| Deulbaejigi (heavy) | ↓→+L | 14 | 3 | 24 | 0 | 0 | 14 | throw | 85 | KD | — | S1, heavy slot — **IDENTICAL to blastLight**: S1 has a single form, so there is no light/heavy distinction |
+| Air jab | air J | 5 | 6 | — | 14 | 10 | 5 | high | 105 | — | — | air-to-air capable |
+| Air kick (elbow drop) | air K | 7 | until landing | — | 18 | 14 | 9 | high | 115 | — | — | the downward elbow drop at the apex; NO cross-up |
+| Throw | J+K / T / THR | 5 | 3 | 20 | 0 | 0 | 14 | throw | 85 | KD | — | hard KD, tech window 8f (uses the S1 grip pose, 03-1-2, no drawn throw frame yet, like Daichi/Sora/Kenji/Min-jun/Hana) |
+
+**Slot mapping (his bible's S1–S4 onto the four special slots):**
+uppercut slot (L) → S4 Bull Uppercut as the DP **strike**; cyclone
+slot (←+L) → S2 Bull Guard as an **ARMOURED WALK** (NEW kind
+'armour'); slam slot (↓+L) → S3 Andari Sweep as a **LOW STRIKE**
+(kind 'special', NOT a grab); blastLight (→+L) → S1 Deulbaejigi as
+a COMMAND GRAB (kind 'throw'); blastHeavy (↓→+L) → S1 Deulbaejigi,
+**identical** — the blast pair is NOT split (unlike Yuki §1.6):
+both blast slots are the same single-form command grab, because the
+bible's S1 has no light/heavy distinction. Both blast slots use the
+special_1 (S1 Deulbaejigi) animation. **One new engine kind was
+needed** for Tae: S2 is the armoured walk (the Mei-Lin parry /
+Sora evade precedent for a new defensive kind); S3 is a low strike
+(the Min-jun precedent), S4 is a DP strike, S1 is a command grab —
+all otherwise existing kinds.
+
+**S2 Bull Guard — an armoured walk, NOT a parry (NEW kind
+'armour').** The bible says S2 is an armoured walk (a GAME
+INVENTION flagged in the bible): he walks forward in a guard and
+absorbs one hit. It is wired as the cyclone-slot armour (8f
+startup, 12f active, 24f recovery, 0 damage, mid, 0 reach, kind
+'armour', numeric `advance: 145` on the move — the attack update
+advances him at `m.advance` px/s during the active frames, the
+same way `rush`/`retreat` advance). While in the window, ONE
+high/mid melee hit is absorbed: no damage, no hitstun, reduced
+pushback 7px, the armour is then spent (`armourSpent`, reset in
+`startMove`), and the move keeps walking. Lows connect fully.
+Throws and projectiles are unaffected. Unlike a parry, the attacker
+is NOT stunned and their chain continues — the strike is spent
+(`att.moveHitDone = true`, so it does not retry on later active
+frames), but the attacker is free to keep swinging. Verified in
+`verify_tae.py` §E: the armour absorbs a mid jab (no damage either
+way, attacker not stunned, exactly one 'armour' event in the fight
+log, Tae advances 15px net), does NOT absorb a low sweep, and a jab
+after the window connects.
+
+**S3 Andari Sweep — a low strike, NOT a command grab.** The bible
+gives S3 as a low sweeping leg-hook attack; it is wired as the
+slam-slot low strike (13f startup, 4f active, 24f recovery, 12
+damage, low, 150 reach, hard KD, chip, −13 on block — the Min-jun
+S3 low-strike precedent). The slam slot is the grab slot for most
+grapplers, but Tae's grab lives on the blast pair, so S3 stays a
+strike. Verified in `verify_tae.py` §E: the strike deals 14
+(×1.15) with a hard KD (downF 51) and whiffs out of range.
+
+**S1 Deulbaejigi — one command grab on both blast slots.** The
+bible says S1 is a single-form command grab (deulbaejigi, a
+two-handed lift-and-throw); there is no light/heavy distinction,
+so blastLight and blastHeavy are identical objects (14f startup,
+3f active, 24f recovery, 14 damage, throw height, 85 reach, kind
+'throw', hard KD, 8f tech window, unblockable). Verified in
+`verify_tae.py` §E: both slots connect at close range for 16
+(×1.15) with a hard KD, Tae does not advance, and both whiff out
+of range.
+
+**S4 Bull Uppercut — a DP strike, feet planted.** The bible calls
+S4 a rising uppercut; it is wired as the uppercut-slot DP strike
+(6f startup, 3f active, 29f recovery, 12 damage, high, 120 reach,
+chip, soft KD, AA invuln 1–10f vs AIRBORNE ONLY, −20 on block).
+Feet stay planted (he rises on his toes, does not jump). Verified
+in `verify_tae.py` §E: the move hits a jumping opponent and a
+grounded foe alike for 14 (×1.15), the anti-air downF is 39
+(soft KD) against the S3 hard KD's 51, and it is −20 on block.
+
+**Damage-0 chain openers — the v0.7.7 non-hit rule.** Two openers
+are dmg 0 in the atlas: A2 hit 1 (collar grip) and B1 hits 1–2
+(grip entries). Each connects, deals nothing, no stun, and the
+chain continues to the next hit (the finisher path already skips
+0-damage frames, the Kenji B1 precedent). The atlas damage arrays
+are A1 [4, 5, 6, 7], A2 [0, 5, 14, 8], A3 [5, 6, 7, 8], A4 [5, 6,
+7, 8], B1 [0, 0, 14, 14], B2 [5, 6, 7, 14], B3 [5, 6, 7, 14],
+B4 [0, 5, 7, 7]. Verified in `verify_tae.py` §E: the A2 chain
+deals 22 total (the kick1 grip deals nothing, the hit-3 throw
+connects for 16, the hit-4 forearm whiffs), and the B finishers
+deal 16 / 37 / 37 / 22.
+
+**B-string finishers use per-frame `kinds` (v0.7.6).** B1
+Deulbaejigi Chain is ["", "", "throw", "throw"]: hit 3 is the
+baedjigi throw (connects for 16), hit 4's throw whiffs (foe already
+down, the Yuki-B1 pattern) — 16 HP total. B2 Hook-and-Hip Exchange
+and B3 Bull Charge are ["", "", "", "throw"]: three strikes then
+the throw finisher — 37 HP each. B4 Wrestler's Turn has NO kinds
+(all strikes): the bible says the hit-3 baedjigi makes the
+opponent "stagger sideways", a stagger not a knockdown, so it
+resolves as a strike — 22 HP, no knockdown. The hit-3 strike
+hitstun in B2/B3 is tuned 20f → 10f in the atlas so the stun ends
+inside the hit-4 throw frame (the Yuki-B2 pattern). **The B2
+throw frame is 200ms, not 160ms** (see the pipeline note below):
+all three strikes push (45px each), so the throw frame starts at
+dist 213 and must close 118px, and the v0.7.6 step-in (max 645
+px/s) covers only ~107px in a 160ms frame — the throw whiffed at
+dist 106 in the first verify run. B3's throw frame is 200ms for
+the same reason and lands; Yuki's and Daichi's B2 have a 0-damage
+opener so only two strikes push (throw starts at 168). The
+200ms is an atlas tuning, not a bible change — the bible does not
+specify ms durations.
+
+**The A2 hit-3 throw is a REAL kind-'throw' chain hit.** The A2
+Satba Grip chain's third hit is the baedjigi as a throw (5f
+startup, 14 damage, 85px reach, hard KD — the Yuki A-string
+precedent; the player holds D between hits to stay in range).
+The hit-4 stomping forearm whiffs by design (foe down after the
+hit-3 throw). The A2 knockdown is asserted from the fight log in
+`verify_tae.py`, not from a snapshot: the hard KD lasts 52f
+(~867ms) but the snapshot is taken 600ms after the kick4 press,
+so the foe has legitimately woken up by then (the v0.7.13
+log-over-polling rule). The A3 chain's knockdown is atlas-only,
+as with Sora/Akira/Kenji/Min-jun/Hana: the ↓+K sweep (10f, −12,
+hard KD) is the real knockdown. The throw uses the S1 grip pose
+(03-1-2, no drawn throw frame yet).
+
+Pipeline note (build_tae.py): the fit box is 360px (the Mei-Lin
+box — the 460px Daichi box would oversize him); BAND_PAD is
+120px; is_fx excludes ALL near-white (R>200 & G>200 & B>200, the
+Hana rule); the vertical split cuts at the FIRST row starting a
+sustained dark run (the Min-jun rule); stage-D SKIP = the duck
+(04-1-1..1-3), the S4 deep knee dip (03-4-1), the S3 low wind-up
+crouch (03-3-1), the takeoff crouch (04-3-1) and the tucked jump
+(04-3-2/3-3); AIRBORNE = 04-3-2, 04-3-3. The B grouped 16/16/12/20
+poses correctly; the idle robustH is 350 (in the 334–368 band); 0
+frames rescaled in stage D; stage E planted 2 frames; stage F
+scaled 0, dropped 0; F2 erased 46 foreign fragments. Post-F2
+audit found one more fragment (a 37×5px dark sliver floating 2px
+above the raised glove in 02-special-combos-3-3, the B3 hit-3
+uppercut) — fix_tae_fragments.py erased exactly those 146px and
+recomputed the trimmed box. **B2's throw frame is 200ms** (see
+above): the first verify run failed B2 at 21 HP (the throw
+whiffed at dist 106), and lengthening the throw frame from 160ms
+to 200ms — matching B3's throw frame — let the step-in close the
+gap; the bible's damage array is unchanged. Known flaws (atlas
+`known_flaws`): sheet 01 R4C2 shows an open bare grip hand (a
+single component, part of the pose); sheet 03 R3C3 reads as a
+kneeling guard rather than a leg-hook lift; the duck hands are
+fingerless/open gloves (the bible's duck description says "hands
+open for a grip"); the dash forward reads run-ish (the same class
+as Renji's/Min-jun's dash-forward read); sheet 02 R2C4's shoulder
+throw reads as crossed arms and R2C3's homigeori reads as a lunge.
+
+### 1.13 Stand-in fighters (the other 30)
 
 Same move structure, numbers generated from their archetype
 (`buildArchetypeMoves()` in `main.js`, archetype table in §9):
@@ -1356,9 +1539,9 @@ frame and is flagged here as needing a drawn frame later.
 
 ---
 
-## 11. Stand-in fighters (the other 31)
+## 11. Stand-in fighters (the other 30)
 
-Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun and Hana use their real sprite sheets. The other 31 are TEMPORARY
+Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana and Tae use their real sprite sheets. The other 30 are TEMPORARY
 canvas-drawn stand-ins matched to their ROSTER.md style / weapon / colours /
 silhouette (laser sword glows, bat with wire, butterfly knives, tonfa, war
 fans, and so on). The select screen says "SPRITE COMING" on every stand-in

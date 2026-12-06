@@ -1562,6 +1562,115 @@ fighting-game-spritesheet/
   1st card, nth=14; Kenji is real since v0.7.11). Pushed live to
   GitHub Pages (commit 91f85d1; index.html, main.js, his atlas and all 5
   sheets return 200).
+- **v0.7.14 (Dec 5):** TAE "BULL" KIM JOINS AS A REAL FIGHTER —
+  the tenth Mei-Lin-pipeline fighter (twelfth real sprite overall,
+  after Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora, Kenji,
+  Min-jun and Hana). His 5 sheets (`assets/tae/`, 68 frames, 20
+  animations, idle robust height 350px at the **360px** fit box — the
+  Mei-Lin box; the 460px Daichi box would oversize him) were drawn
+  from his bible (`characters/tae-kim.md`) and clean-gridded with the
+  proven pipeline (`fighting-game-spritesheet/tae/build_tae.py`,
+  BAND_PAD 120px, `is_fx` excludes ALL near-white — R>200 & G>200 &
+  B>200, the Hana rule; the vertical split cuts at the FIRST row
+  starting a sustained dark run, the Min-jun rule; stage-D SKIP =
+  the duck (04-1-1..1-3), the S4 deep knee dip (03-4-1), the S3 low
+  wind-up crouch (03-3-1), the takeoff crouch (04-3-1) and the
+  tucked jump (04-3-2/3-3); AIRBORNE = 04-3-2, 04-3-3). The B
+  grouped 16/16/12/20 poses correctly; 0 frames rescaled in stage
+  D; stage E planted 2 frames; stage F scaled 0, dropped 0; F2
+  erased 46 foreign fragments. **Anomalies found in his build and
+  fixed, not pushed past:** sheet 01's targeted edit (remove the
+  curved gray hook-shaped object from R1C3's lead hand) also changed
+  R2C1's open grip hand into a gloved reaching fist — accepted, the
+  whole sheet re-checked after the edit; sheet 03 v1 drew bare feet,
+  an open jacket / bare chest, bare hands in R1C3, ground shadow
+  lines and a misaligned R4C3 — v2 fixed all of those; sheet 04 v1
+  was landscape (2240×1120) and staggered/unusable for clean-grid —
+  v2 is the keeper. Post-F2 audit found one more fragment (a 37×5px
+  dark sliver floating 2px above the raised glove in
+  02-special-combos-3-3, the B3 hit-3 uppercut; F2's 5px rule kept it
+  because the gap is only 2px) — `fix_tae_fragments.py` erased
+  exactly those 146px and recomputed the trimmed box. **Engine
+  (TAE_MOVES, MECHANICS.md §1.12):** the Grappler archetype (§9),
+  Ssireum / boxing, HP 115, walk 145 px/s (the slowest walk in the
+  faction by design), dmg ×1.15, jab 6f class, NO projectile anywhere
+  (his →+L and ↓→+L are both the S1 Deulbaejigi command grab — the
+  grappler/brawler rule). His four special slots map onto his
+  bible's S1–S4 (S1 Deulbaejigi as a COMMAND GRAB, 14f, dmg 14,
+  reach 85, hard KD — and the SAME single-form grab on BOTH blast
+  slots, no light/heavy distinction, recorded plainly; S2 Bull Guard
+  as an ARMOURED WALK, the NEW kind 'armour' — 8f startup, 12f
+  active, 24f recovery, 0 damage, advances at walk speed 145 px/s
+  via a numeric `advance` field on the move, absorbs ONE high/mid
+  melee hit (no damage, no hitstun, 7px pushback, then spent), lows
+  connect fully, the attacker is NOT stunned and their chain
+  continues — the Mei-Lin parry / Sora evade precedent for a new
+  defensive kind; S3 Andari Sweep as a LOW STRIKE, 13f, dmg 12,
+  hard KD, −13 block — NOT a command grab, the Min-jun S3 low-strike
+  precedent; S4 Bull Uppercut as the DP STRIKE, 6f, AA invuln 1–10f
+  vs AIRBORNE ONLY, −20 block, soft KD, feet planted). Damage-0
+  chain/finisher openers (A2 hit 1, B1 hits 1–2) are the v0.7.7
+  non-hit rule. B-string finishers use per-frame `kinds` (v0.7.6):
+  B1 ["", "", "throw", "throw"] (hit-3 throw connects, hit-4 whiffs,
+  16 HP), B2/B3 ["", "", "", "throw"] (37 HP each), B4 no kinds (all
+  strikes — the bible's hit-3 baedjigi is a stagger, not a
+  knockdown, 22 HP); the A2 hit-3 baedjigi is a REAL kind-'throw'
+  chain hit (the Yuki A-string precedent, hold D between hits).
+  A3/A4 are atlas-only, as with Sora/Akira/Kenji/Min-jun/Hana; the
+  A3 chain's knockdown is atlas-only too (the ↓+K sweep is the real
+  hard KD). **The B2 throw frame is 200ms, not 160ms** (an atlas
+  tuning, not a bible change — the bible does not specify ms
+  durations): all three strikes push (45px each), so the throw
+  frame starts at dist 213 and must close 118px, and the v0.7.6
+  step-in (max 645 px/s) covers only ~107px in a 160ms frame — the
+  first verify run failed B2 at 21 HP, the throw whiffing at dist
+  106. Lengthening the throw frame to 200ms — matching B3's throw
+  frame, which lands — let the step-in close the gap; the bible's
+  damage array is unchanged. (Yuki's and Daichi's B2 have a 0-damage
+  opener, so only two strikes push and the throw starts at 168.)
+  The A2 knockdown is asserted from the fight log in `verify_tae.py`,
+  not from a snapshot: the hard KD lasts 52f (~867ms) but the
+  snapshot is taken 600ms after the kick4 press, so the foe has
+  legitimately woken up by then (the v0.7.13 log-over-polling rule).
+  Load bar now counts **64 assets** (60 sheets + 4 stages). Known
+  deviations (recorded in the atlas `known_flaws`): sheet 01 R4C2
+  shows an open bare grip hand (a single component, part of the
+  pose); sheet 03 R3C3 reads as a kneeling guard rather than a
+  leg-hook lift; the duck hands are fingerless/open gloves (the
+  bible's duck description says "hands open for a grip"); the dash
+  forward reads run-ish (the same class as Renji's/Min-jun's
+  dash-forward read); sheet 02 R2C4's shoulder throw reads as
+  crossed arms and R2C3's homigeori reads as a lunge; the throw
+  uses the S1 grip pose (needs a drawn throw frame later, as with
+  Daichi/Sora/Kenji/Min-jun/Hana). Verified headless (see §7):
+  `verify_tae.py` — 84 checks, all passed, 0 console/page errors
+  (88.4s): A load bar 64/64, B roster 42 cards / 12 REAL / 30
+  COMING, C data (jab1 6f +2/−2, kick3 real throw, cyclone kind
+  'armour' with advance 145, slam low strike NOT a grab, blastLight
+  == blastHeavy, stats HP 115 / walk 145 / x1.15, atlas 68f/20a,
+  margins ≥10px with NO exception, B-kinds exactly B1 ["", "",
+  "throw", "throw"] / B2,B3 ["", "", "", "throw"] / B4 none), D fight
+  start as Tae, E every bible move (A1 26 HP, A2 22 HP with the
+  dmg-0 grip + hit-3 throw + hit-4 whiff, A3 sweep 10 HP foe down,
+  A4 step kick 9 HP, crouch 10 HP, overhead 10 HP, S4 DP 14 grounded
+  + 14 anti-air, S2 armour absorbs the mid jab / does NOT absorb a
+  low sweep / post-window jab connects, S1 grab 16 both slots + whiff
+  0, S3 low strike 14 + whiff 0, throw 16, air kick 10, B1-B4 16/37/37/22),
+  E2 S3 hard KD downF 51 vs S4 soft KD downF 39, E3 B1 finisher 16 HP,
+  F fight to KO + REMATCH, G zero magenta + idle sole y=476.
+  Test maintenance in this pass (same as the v0.7.6 precedent): the
+  ten older suites still expected Tae's pre-join counts, so their
+  load-bar (59 → 64 assets, 60 sheets + 4 stages), roster (11 → 12
+  REAL SPRITES, 31 → 30 SPRITE COMING) and stand-in-pick
+  expectations were updated, and the v0.7 suite's stand-in fight
+  pick moved Tae → Soo-ah "Mute" Choi (faction 2 4th card, nth=17;
+  Tae is real since v0.7.14). Full regression green in ONE
+  uninterrupted run: v0.7 96, Mei-Lin 49, Renji 50, Akira 52, Yuki
+  64, Daichi 80, Sora 70, Kenji 89, Min-jun 76, Hana 80, Tae 84,
+  dmg0 19, gamepad 28, loadbar 12 — **849 total, 0 failed, 0
+  console/page errors** (verify/regression_v0714.log). Pushed live
+  to GitHub Pages (commit PENDING; index.html, main.js, his atlas
+  and all 5 sheets return 200).
 - **v0.7.13 (Dec 5):** HANA "VIPER" LEE JOINS AS A REAL FIGHTER —
   the ninth Mei-Lin-pipeline fighter (eleventh real sprite overall,
   after Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora, Kenji

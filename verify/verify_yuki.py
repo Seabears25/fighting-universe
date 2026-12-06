@@ -23,10 +23,10 @@ Yuki-specific driving notes (see MECHAINCS.md §1.6):
   blastHeavy is the S1 Kotegaeshi command grab — both use the S1 anim.
 
 Checks:
-  A. load bar — 59 assets (55 sheets + 4 stages), 59/59 done, 0 failed,
+  A. load bar — 64 assets (60 sheets + 4 stages), 64/64 done, 0 failed,
      menu opens.
   B. roster — 42 cards, 11 REAL SPRITES (Ember, Kage, Mei-Lin, Renji,
-     Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana), 31 SPRITE COMING, Yuki's card says REAL SPRITES.
+     Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana), 30 SPRITE COMING, Yuki's card says REAL SPRITES.
   C. data — YUKI_MOVES frame data (jab1 6f +2/-2, jab3 7f +2/-2, jab4
      kind 'throw' reach 85, kick4 kind 'throw' reach 85, sweep low
      hard KD -12 on block, overhead 20f reactable, S4 Koshinage DP
@@ -199,7 +199,7 @@ def win_match_by_hp(pg):
 
 # ---------------------------------------------------------------- A: load bar
 def section_load(pg):
-    print("\n== A. load bar (59 assets) ==")
+    print("\n== A. load bar (64 assets) ==")
     pg.goto(BASE)
     t0 = time.time()
     load = None
@@ -208,8 +208,8 @@ def section_load(pg):
         if load and load["total"] and load["done"] == load["total"]:
             break
         pg.wait_for_timeout(200)
-    check("load bar counts 59 assets (55 sheets + 4 stages)", load and load["total"] == 59, load)
-    check("load bar reaches 59/59", load and load["done"] == 59, load)
+    check("load bar counts 64 assets (60 sheets + 4 stages)", load and load["total"] == 64, load)
+    check("load bar reaches 64/64", load and load["done"] == 64, load)
     check("zero failed assets", load and load["failed"] == [], load and load["failed"])
     pg.wait_for_timeout(800)
     check("menu opens after load (kind menu)", phase(pg) == "menu", phase(pg))
@@ -230,8 +230,8 @@ def section_menu(pg):
     })""")
     check("42 fighter cards on select screen", menu["cards"] == 42, menu["cards"])
     check("6 faction blocks", menu["factions"] == 6, menu["factions"])
-    check("exactly 11 REAL SPRITES (Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana)", menu["real"] == 11, menu["real"])
-    check("31 SPRITE COMING stand-ins", menu["coming"] == 31, menu["coming"])
+    check("exactly 12 REAL SPRITES (Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana, Tae)", menu["real"] == 12, menu["real"])
+    check("30 SPRITE COMING stand-ins", menu["coming"] == 30, menu["coming"])
     check("Yuki's card says REAL SPRITES", "REAL SPRITES" in menu["yuki"], menu["yuki"][:120])
     shot(pg, "b1-select-yuki-real")
 

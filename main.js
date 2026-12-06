@@ -218,6 +218,86 @@
 // 0.872, so the recovery reads ~13% smaller than the other S4 frames;
 // see fix_sora_fragments.py. The R3C3 cell keeps the severed head+arms
 // half and is unreferenced.
+// v0.7.14 — TAE JOINS AS A REAL FIGHTER. His 5 sheets (assets/tae/)
+// load as real assets (60 sheets + 4 stages = 64). TAE_MOVES is his
+// bible's game mapping (characters/tae-kim.md): GRAPPLER, HP 115,
+// walk 145 (the slowest in the Night Dogs by design), dmg x1.15,
+// jab 6f, ssireum throws + boxing, weighted gloves that never leave
+// his hands. NO projectile anywhere: his ->+L is the S1 Deulbaejigi
+// command grab (the grappler/brawler rule, MECHANICS.md §1.3). The
+// grappler archetype is reused (MECHANICS.md §9 — Yuki/Daichi's);
+// no new archetype. Slot mapping (MECHANICS.md §1.12):
+//   uppercut slot (L)      -> S4 Bull Uppercut (DP — a STRIKE in this
+//                            engine; a REAL boxing uppercut, feet STAY
+//                            PLANTED, AA invuln 1-10f vs AIRBORNE ONLY,
+//                            -20 block, soft KD — the combo-arc rule's
+//                            uppercut exception applies here)
+//   cyclone slot (<-+L)    -> S2 Bull Guard (kind 'armour' — NEW, the
+//                            Mei-Lin parry / Sora evade precedent: 8f
+//                            startup, 12f active, 24f recovery, 0 dmg.
+//                            During the window he WALKS forward at walk
+//                            speed (145 px/s, the numeric 'advance'
+//                            field, mirror of rush/retreat) and ONE
+//                            high/mid melee hit is absorbed — no damage,
+//                            no hitstun, 7px pushback — then the armour
+//                            is spent (armourSpent, reset in startMove).
+//                            Lows connect fully (he cannot block low
+//                            while it is active); throws/projectiles
+//                            resolve on their own paths. It is NOT a
+//                            parry: no catch, no attacker stun, no
+//                            cancel — the defender keeps walking)
+//   slam slot (v+L)        -> S3 Andari Sweep (a LOW STRIKE, kind
+//                            'special' — two quick leg hooks at ankle
+//                            height, 13f startup, dmg 12, hard KD, -13
+//                            block; NOT a command grab)
+//   blast slots (->+L)     -> S1 Deulbaejigi COMMAND GRAB, BOTH slots
+//                            the same single-form grab (14f startup,
+//                            dmg 14, reach 85, hard KD, 8f tech window,
+//                            unblockable — S1 has one form, so there is
+//                            no light/heavy distinction; recorded
+//                            plainly in MECHANICS.md §1.12)
+//   A3/A4 are atlas-only, as with Sora/Akira/Kenji/Min-jun/Hana. The
+//   A3 chain's knockdown-on-hit-3 is atlas-only too: the ↓+K sweep is
+//   the real hard KD. Damage-0 chain/finisher openers (v0.7.7 non-hit
+//   rule): A2 hit 1 (collar grip) is dmg 0 — it connects, deals
+//   nothing, no stun, and the chain continues; B1 hits 1-2 (parry,
+//   grip) and B4 hit 1 (pivot + grip) are dmg 0 in the atlas the same
+//   way (the finisher path already skips 0-damage frames, the Kenji
+//   B1 precedent). A2 hit 3 (baedjigi) is a REAL kind-'throw' chain
+//   hit (Yuki A-string precedent — the player holds D between hits
+//   to stay in the 85px grab range); A2 hit 4 (stomping forearm)
+//   WHIFFS because the foe is already down (downed invulnerability,
+//   the Yuki-B1 pattern), so A2 deals 22 HP, not 30. B1 hits 3-4,
+//   B2 hit 4 and B3 hit 4 are REAL kind-'throw' finisher frames
+//   (v0.7.6); only the first throw of a finisher ever connects —
+//   B1 hit 4 whiffs (foe down after hit 3), so B1 deals 16 HP, not
+//   32. B2/B3 hit-3 strike hitstun is tuned 20f -> 10f in the atlas
+//   so the stun ends inside the hit-4 throw frame (the Yuki-B2
+//   pattern). B4 is ALL STRIKES — its hit-3 baedjigi makes the
+//   opponent "stagger sideways" per the bible, a stagger not a
+//   knockdown, so it resolves as a 7-damage strike and the hit-4
+//   hook connects. The overhead →+J uses the uppercut (A1 hit 4,
+//   01-1-4), tagged high; the step kick →+K uses the jab stepping
+//   in (B3 frame 1, 02-3-1), reach 125. The throw uses the S1
+//   collar-grip pose (03-1-2) — flagged: needs a drawn throw frame
+//   later, as with Daichi/Sora/Kenji/Min-jun/Hana.
+//   Wiring (main.js): chainAnim() and the trySpecial finisher branch
+//   both key on the fighter — Tae needed his own cases in each
+//   (bull_rush / satba_grip chains; deulbaejigi_chain /
+//   hook_hip_exchange / bull_charge / wrestlers_turn finishers).
+// Pipeline notes landed with him (build_tae.py): the fit box is
+// 360px (the Mei-Lin box — the 460px Daichi box would oversize him
+// ~24%); BAND_PAD is 120px; is_fx excludes ALL near-white
+// (R>200 & G>200 & B>200, Hana's rule — he has no FX in the sheets
+// and nothing on his body is near-white); the vertical split cuts at
+// the FIRST row starting a sustained dark run (Min-jun's rule).
+// Post-F2 audit found ONE foreign fragment: a 37x5px sliver floating
+// 2px above the raised glove in 02-3-3 (B3 hit 3) — F2's 5px rule
+// kept it — fix_tae_fragments.py erased exactly those 146px.
+// Sheet history: 01 FIXED (the v1 hook artifact in R1C3 replaced
+// with a glove by targeted edit), 03 v2 and 04 v2 are keepers after
+// v1 rejections (bare feet/open jacket/ground lines; landscape
+// stagger). See the atlas known_flaws for the reads.
 // v0.7.13 — HANA JOINS AS A REAL FIGHTER. Her 5 sheets (assets/hana/)
 // load as real assets (55 sheets + 4 stages = 59). HANA_MOVES is her
 // bible's game mapping (characters/hana-lee.md): MIX-UP, HP 92,
@@ -585,7 +665,7 @@
     // 3. NIGHT DOGS
     { key: 'min-jun', name: 'MIN-JUN', nick: '"Wolf" Park', faction: 2, style: 'Taekwondo', weapon: 'spinning kicks', archetype: 'rushdown', color: '#39ff6a', accent: '#111111', build: 'normal', sprite: 'real', dir: 'assets/min-jun/', atlas: window.MINJUN_ATLAS, desc: 'Tracksuit and sneakers, bleached hair. Kicks from everywhere.' },
     { key: 'hana', name: 'HANA', nick: '"Viper" Lee', faction: 2, style: 'Hapkido', weapon: 'knives', archetype: 'mixup', color: '#2ecc71', accent: '#111111', build: 'slim', sprite: 'real', dir: 'assets/hana/', atlas: window.HANA_ATLAS, desc: 'Crop top and cargo pants, joint locks, snake tattoo. Bends you wrong.' },
-    { key: 'tae', name: 'TAE', nick: '"Bull" Kim', faction: 2, style: 'Ssireum / boxing', weapon: 'weighted gloves', archetype: 'grappler', color: '#27ae60', accent: '#f9d733', build: 'wide', sprite: 'standin', desc: 'Bomber jacket, thick neck, buzz cut. Picks you up and puts you down.' },
+    { key: 'tae', name: 'TAE', nick: '"Bull" Kim', faction: 2, style: 'Ssireum / boxing', weapon: 'weighted gloves', archetype: 'grappler', color: '#27ae60', accent: '#f9d733', build: 'wide', sprite: 'real', dir: 'assets/tae/', atlas: window.TAE_ATLAS, desc: 'Bomber jacket, thick neck, buzz cut. Picks you up and puts you down.' },
     { key: 'soo-ah', name: 'SOO-AH', nick: '"Mute" Choi', faction: 2, style: 'Jeet Kune Do', weapon: 'nunchaku', archetype: 'rushdown', color: '#111111', accent: '#39ff6a', build: 'slim', sprite: 'standin', desc: 'Hoodie up, quiet, fast hands. You hear the nunchaku too late.' },
     { key: 'jae', name: 'JAE', nick: '"Shadow" Shin', faction: 2, style: 'Muay Thai', weapon: 'elbows and knees', archetype: 'brawler', color: '#e67e22', accent: '#111111', build: 'normal', sprite: 'standin', desc: 'Bare chest, sak yant tattoos, shorts. Eight limbs, all of them hurt.' },
     { key: 'eun', name: 'EUN', nick: '"Spider" Jung', faction: 2, style: 'Silat', weapon: 'kerambit knives', archetype: 'assassin', color: '#111111', accent: '#9b59b6', build: 'slim', sprite: 'standin', desc: 'Dark streetwear, hood, low crouching stance. Strikes from the floor.' },
@@ -1086,6 +1166,57 @@
     airKick: mv({ startup: 6, active: 99, recovery: 0, hitstun: 17, blockstun: 13, dmg: 8, height: 'high', reach: 120, kind: 'air', strength: 'medium' }), // active until landing; deep = more advantage, capped +8 on block; NO cross-up
     throw: mv({ startup: 5, active: 3, recovery: 20, hitstun: 0, blockstun: 0, dmg: 8, height: 'throw', reach: 70, kind: 'throw', strength: 'medium', knockdown: 'hard', unblockable: true }),
   };
+  // Tae — grappler, Ssireum / boxing, weighted gloves
+  // (characters/tae-kim.md). GRAPPLER, HP 115, walk 145, dmg x1.15,
+  // jab 6f class. Slot mapping (MECHANICS.md §1.12):
+  //   uppercut slot (L)      -> S4 Bull Uppercut (DP STRIKE, a real
+  //                            boxing uppercut, feet planted, AA invuln
+  //                            1-10f vs AIRBORNE ONLY, -20 block, soft KD)
+  //   cyclone slot (<-+L)    -> S2 Bull Guard (kind 'armour' — NEW:
+  //                            8f startup, 12f active, 24f recovery, 0
+  //                            dmg; advances at walk speed 145 px/s
+  //                            during the window, absorbs ONE high/mid
+  //                            melee hit, then spent; NOT a parry)
+  //   slam slot (v+L)        -> S3 Andari Sweep (LOW STRIKE, kind
+  //                            'special': 13f startup, dmg 12, hard KD,
+  //                            -13 block)
+  //   blast slots (->+L)     -> S1 Deulbaejigi COMMAND GRAB, BOTH slots
+  //                            the same single-form grab (14f startup,
+  //                            dmg 14, reach 85, hard KD, 8f tech window)
+  //   A3/A4 are atlas-only. The A3 chain's knockdown-on-hit-3 is
+  //   atlas-only too: the ↓+K sweep is the real hard KD. Damage-0
+  //   chain openers (v0.7.7 non-hit rule): A2 hit 1 (collar grip) is
+  //   dmg 0 — it connects, deals nothing, no stun, and the chain
+  //   continues. A2 hit 3 (baedjigi) is a REAL kind-'throw' chain hit
+  //   (Yuki A-string precedent); hit 4 WHIFFS (foe down after the
+  //   throw), so A2 deals 22 HP. B1 hits 3-4, B2 hit 4, B3 hit 4 are
+  //   REAL kind-'throw' finisher frames (v0.7.6); B1 hit 4 whiffs
+  //   (foe down after hit 3), so B1 deals 16 HP. B4 is ALL STRIKES
+  //   (its hit-3 baedjigi staggers, it does not throw down).
+  const TAE_MOVES = {
+    jab1: mv({ startup: 6, active: 2, recovery: 9, hitstun: 12, blockstun: 8, dmg: 4, height: 'mid', reach: 100, kind: 'normal', strength: 'light' }), // Bull Rush hit 1 (A1): jab, lead glove (opener, fastest, half-step in)
+    jab2: mv({ startup: 6, active: 2, recovery: 10, hitstun: 13, blockstun: 9, dmg: 5, height: 'mid', reach: 100, kind: 'normal', strength: 'light' }), // Bull Rush hit 2 (A1): cross, rear glove (link, straight punch)
+    jab3: mv({ startup: 7, active: 2, recovery: 10, hitstun: 13, blockstun: 9, dmg: 6, height: 'mid', reach: 100, kind: 'normal', strength: 'light' }), // Bull Rush hit 3 (A1): hook, lead glove (link, hooks around the guard)
+    jab4: mv({ startup: 7, active: 3, recovery: 11, hitstun: 16, blockstun: 11, dmg: 7, height: 'mid', reach: 105, kind: 'normal', strength: 'medium' }), // Bull Rush hit 4 (A1): uppercut, rear glove (finisher, rising punch to the chin, ends in guard)
+    jab5: mv({ startup: 7, active: 3, recovery: 12, hitstun: 14, blockstun: 10, dmg: 8, height: 'mid', reach: 105, kind: 'normal', strength: 'medium' }), // unreachable in the 4-hit string; defined for completeness
+    kick1: mv({ startup: 6, active: 3, recovery: 12, hitstun: 0, blockstun: 0, dmg: 0, height: 'mid', reach: 100, kind: 'normal', strength: 'light' }), // Satba Grip hit 1 (A2): collar grip, dmg 0 — the v0.7.7 non-hit rule: it connects, deals nothing, no stun, and the chain continues
+    kick2: mv({ startup: 8, active: 3, recovery: 13, hitstun: 17, blockstun: 13, dmg: 5, height: 'mid', reach: 100, kind: 'normal', strength: 'medium' }), // Satba Grip hit 2 (A2): jab, free glove while holding the collar (link)
+    kick3: mv({ startup: 5, active: 3, recovery: 20, hitstun: 0, blockstun: 0, dmg: 14, height: 'throw', reach: 85, kind: 'throw', strength: 'medium', knockdown: 'hard', unblockable: true }), // Satba Grip hit 3 (A2): baedjigi, hip lift-and-throw — a REAL kind-'throw' chain hit (Yuki A-string precedent: hold D between hits to stay in the 85px grab range)
+    kick4: mv({ startup: 9, active: 3, recovery: 15, hitstun: 19, blockstun: 12, dmg: 8, height: 'mid', reach: 100, kind: 'normal', strength: 'medium' }), // Satba Grip hit 4 (A2): stomping forearm — WHIFFS by design (foe down after the hit-3 throw, downed invulnerability, the Yuki-B1 pattern)
+    kick5: mv({ startup: 10, active: 4, recovery: 16, hitstun: 20, blockstun: 13, dmg: 10, height: 'mid', reach: 100, kind: 'normal', strength: 'heavy' }), // unreachable in the 4-hit string; defined for completeness
+    crouchPunch: mv({ startup: 9, active: 3, recovery: 14, hitstun: 22, blockstun: 13, dmg: 9, height: 'mid', reach: 105, kind: 'normal', strength: 'medium', antiAir: true }), // S4 dip frame (03-4-1) as the cr. attack: a deep knee dip, anti-air
+    sweep: mv({ startup: 10, active: 3, recovery: 22, hitstun: 0, blockstun: 12, dmg: 9, height: 'low', reach: 115, kind: 'normal', strength: 'medium', knockdown: 'hard' }), // low sweep to the ankle (A3 frame 1, 01-3-1): -12 on block, hard KD — the real knockdown
+    overhead: mv({ startup: 20, active: 3, recovery: 15, hitstun: 19, blockstun: 13, dmg: 9, height: 'high', reach: 105, kind: 'normal', strength: 'medium' }), // uppercut (A1 hit 4, 01-1-4), a REAL boxing uppercut, TAGGED high, +2/-4
+    stepKick: mv({ startup: 9, active: 3, recovery: 12, hitstun: 17, blockstun: 11, dmg: 8, height: 'mid', reach: 125, kind: 'normal', strength: 'medium' }), // jab stepping in (B3 frame 1, 02-3-1): +3/-3, the advancing normal
+    uppercut: mv({ startup: 6, active: 3, recovery: 29, hitstun: 28, blockstun: 11, dmg: 12, height: 'high', reach: 120, kind: 'special', strength: 'special', chip: true, antiAir: true, knockdown: 'soft', invuln: { vs: 'air', from: 0, to: 9 } }), // S4 Bull Uppercut as the DP STRIKE: -20 on block, AA invuln 1-10f vs AIRBORNE ONLY, feet stay planted (rises on toes, does not jump)
+    cyclone: mv({ startup: 8, active: 12, recovery: 24, hitstun: 0, blockstun: 0, dmg: 0, height: 'mid', reach: 0, kind: 'armour', strength: 'light', advance: 145 }), // S2 Bull Guard: 12f active window, advances at walk speed (145 px/s) and absorbs ONE high/mid melee hit (no damage, no hitstun, 7px pushback), then spent; NOT a parry (see tryMeleeHit)
+    slam: mv({ startup: 13, active: 4, recovery: 24, hitstun: 24, blockstun: 14, dmg: 12, height: 'low', reach: 150, kind: 'special', strength: 'special', chip: true, knockdown: 'hard' }), // S3 Andari Sweep as the LOW STRIKE: two quick leg hooks at ankle height, -13 on block, HARD KD (the Min-jun S3 low-strike precedent — a strike, NOT a command grab)
+    blastLight: mv({ startup: 14, active: 3, recovery: 24, hitstun: 0, blockstun: 0, dmg: 14, height: 'throw', reach: 85, kind: 'throw', strength: 'medium', knockdown: 'hard', unblockable: true }), // S1 Deulbaejigi as the COMMAND GRAB: 14f startup, dmg 14 (grappler archetype), reach 85, hard KD, 8f tech window
+    blastHeavy: mv({ startup: 14, active: 3, recovery: 24, hitstun: 0, blockstun: 0, dmg: 14, height: 'throw', reach: 85, kind: 'throw', strength: 'medium', knockdown: 'hard', unblockable: true }), // S1 Deulbaejigi, heavy slot — IDENTICAL to blastLight: S1 has a single form, so there is no light/heavy distinction (recorded in MECHANICS.md §1.12)
+    airJab: mv({ startup: 5, active: 6, recovery: 0, hitstun: 14, blockstun: 10, dmg: 5, height: 'high', reach: 105, kind: 'air', strength: 'light', antiAir: true }),
+    airKick: mv({ startup: 7, active: 99, recovery: 0, hitstun: 18, blockstun: 14, dmg: 9, height: 'high', reach: 115, kind: 'air', strength: 'medium' }), // active until landing; the downward elbow drop at the apex; NO cross-up
+    throw: mv({ startup: 5, active: 3, recovery: 20, hitstun: 0, blockstun: 0, dmg: 14, height: 'throw', reach: 85, kind: 'throw', strength: 'medium', knockdown: 'hard', unblockable: true }),
+  };
   // structure, numbers from the archetype (jab/kick/sweep/overhead/DP
   // startups) with the standard advantage targets. A fighter's blast slot
   // is a projectile ('proj') or an advancing rush strike ('rush') per
@@ -1135,6 +1266,7 @@
     if (def.key === 'kenji') return { hp: 90, walk: 165, jumpV: -660, dmgMul: 0.90, airDash: false, crossup: false };
     if (def.key === 'min-jun') return { hp: 88, walk: 215, jumpV: -680, dmgMul: 0.85, airDash: false, crossup: false };
     if (def.key === 'hana') return { hp: 92, walk: 190, jumpV: -660, dmgMul: 0.90, airDash: false, crossup: false };
+    if (def.key === 'tae') return { hp: 115, walk: 145, jumpV: -660, dmgMul: 1.15, airDash: false, crossup: false };
     const a = ARCHETYPES[def.archetype] || ARCHETYPES.balanced;
     return { hp: a.hp, walk: a.walk, jumpV: -660, dmgMul: a.dmgMul, airDash: !!a.airDash, crossup: !!a.crossup };
   }
@@ -1150,13 +1282,14 @@
     if (def.key === 'kenji') return KENJI_MOVES;
     if (def.key === 'min-jun') return MINJUN_MOVES;
     if (def.key === 'hana') return HANA_MOVES;
+    if (def.key === 'tae') return TAE_MOVES;
     return buildArchetypeMoves(def);
   }
   // Test hooks (headless verification reads these, never the UI).
   window.FG_ROSTER = ROSTER;
   window.FG_FACTIONS = FACTIONS;
   window.FG_ARCHETYPES = ARCHETYPES;
-  window.FG_MOVES = { ember: EMBER_MOVES, kage: KAGE_MOVES, 'mei-lin': MEILIN_MOVES, renji: RENJI_MOVES, akira: AKIRA_MOVES, yuki: YUKI_MOVES, daichi: DAICHI_MOVES, sora: SORA_MOVES, kenji: KENJI_MOVES, 'min-jun': MINJUN_MOVES, hana: HANA_MOVES };
+  window.FG_MOVES = { ember: EMBER_MOVES, kage: KAGE_MOVES, 'mei-lin': MEILIN_MOVES, renji: RENJI_MOVES, akira: AKIRA_MOVES, yuki: YUKI_MOVES, daichi: DAICHI_MOVES, sora: SORA_MOVES, kenji: KENJI_MOVES, 'min-jun': MINJUN_MOVES, hana: HANA_MOVES, tae: TAE_MOVES };
   window.FG_MOVES_FOR = (key) => fighterMoves(FIGHTERS[key]);
   window.FG_STATS_FOR = (key) => fighterStats(FIGHTERS[key]);
   window.FG_ADV = adv;
@@ -1166,8 +1299,8 @@
   const TEX = {};
   let assetsLoaded = false, assetsLoading = false;
   // v0.7.1 — startup loading screen: REAL progress, not a fake timer.
-  // loadState tracks the actual files being fetched: 50 sprite sheets
-  // (Ember + Kage + Mei-Lin + Renji + Akira + Yuki + Daichi + Sora + Kenji + Min-jun + Hana × 5) + 4 stage images = 59 assets. The 31
+  // loadState tracks the actual files being fetched: 60 sprite sheets
+  // (Ember + Kage + Mei-Lin + Renji + Akira + Yuki + Daichi + Sora + Kenji + Min-jun + Hana + Tae × 5) + 4 stage images = 64 assets. The 30
   // stand-in fighters are canvas-drawn at runtime — they are NOT loading
   // assets and never count toward the bar. Test hook: window.FG_LOAD.
   const loadState = { total: 0, done: 0, failed: [], current: '' };
@@ -1191,8 +1324,8 @@
     if (assetsLoading) { const t = setInterval(() => { if (assetsLoaded) { clearInterval(t); cb(); } }, 100); return; }
     assetsLoading = true;
     const jobs = [];
-    const LOAD_LABELS = { ember: 'Ember', kage: 'Kage', 'mei-lin': 'Mei-Lin', renji: 'Renji', akira: 'Akira', yuki: 'Yuki', daichi: 'Daichi', sora: 'Sora', kenji: 'Kenji', 'min-jun': 'Min-jun', hana: 'Hana' };
-    ['ember', 'kage', 'mei-lin', 'renji', 'akira', 'yuki', 'daichi', 'sora', 'kenji', 'min-jun', 'hana'].forEach((k) => ['01-simple-combos', '02-special-combos', '03-special-moves', '04-movement-defense', '05-walk']
+    const LOAD_LABELS = { ember: 'Ember', kage: 'Kage', 'mei-lin': 'Mei-Lin', renji: 'Renji', akira: 'Akira', yuki: 'Yuki', daichi: 'Daichi', sora: 'Sora', kenji: 'Kenji', 'min-jun': 'Min-jun', hana: 'Hana', tae: 'Tae' };
+    ['ember', 'kage', 'mei-lin', 'renji', 'akira', 'yuki', 'daichi', 'sora', 'kenji', 'min-jun', 'hana', 'tae'].forEach((k) => ['01-simple-combos', '02-special-combos', '03-special-moves', '04-movement-defense', '05-walk']
       .forEach((s) => jobs.push({ name: k + '_' + s, url: FIGHTERS[k].dir + s + '.png', label: LOAD_LABELS[k] + ' ' + s + ' sprites' })));
     STAGES.forEach((s, i) => jobs.push({ name: 'stage_' + i, url: s.file, label: s.name + ' stage' }));
     loadState.total = jobs.length; loadState.done = 0; loadState.failed = [];
@@ -1460,7 +1593,7 @@
       // 'away' / 0), _downStartF = frame the current knockdown began,
       // _evadedName = moveName of a move already logged as evaded (so
       // its move-end whiff is not double-logged).
-      this._walkDir = 0; this._downStartF = 0; this._evadedName = null;
+      this._walkDir = 0; this._downStartF = 0; this._evadedName = null; this.armourSpent = false; // v0.7.14 — Bull Guard: one absorb per use, reset in startMove
       this.anims = def.sprite === 'real' ? buildAnims(def) : null;
       this.input = { left: false, right: false, down: false, up: false, punch: false, kick: false, special: false, block: false, dash: false, throw: false };
       this.prev = { up: false, punch: false, kick: false, special: false, dash: false, throw: false };
@@ -1504,6 +1637,30 @@
       const a = this.anims;
       if (!a) return null;
       const k = this.def.key;
+      if (k === 'tae') {
+        // Tae (characters/tae-kim.md): the four special slots map onto
+        // his bible's S1-S4, NOT onto the generic uppercut/cyclone/slam/
+        // blast shapes. See TAE_MOVES for the slot mapping — the blast
+        // pair is NOT split (light + heavy are both the S1 Deulbaejigi
+        // command grab) and the DP slot (S4 Bull Uppercut) is a STRIKE,
+        // not a grab; the cyclone slot (S2 Bull Guard) is ARMOUR, not a
+        // parry or a strike; the slam slot (S3 Andari Sweep) is a LOW
+        // STRIKE, not a command grab.
+        switch (name) {
+          case 'uppercut': return { anim: a.special_4_tae_bull_uppercut, phase: true }; // S4 Bull Uppercut as the DP STRIKE (AA, feet planted — a real boxing uppercut, NOT a dragon punch)
+          case 'cyclone': return { anim: a.special_2_tae_bull_guard, phase: true }; // S2 Bull Guard (kind 'armour' — an armoured walk, NOT a parry)
+          case 'slam': return { anim: a.special_3_tae_andari_sweep, phase: true }; // S3 Andari Sweep (low leg-hook string, grounded, HARD KD — a low strike, NOT a grab)
+          case 'blastLight': case 'blastHeavy': return { anim: a.special_1_tae_deulbaejigi, phase: true }; // S1 Deulbaejigi (command grab, kind 'throw', 85px reach, hard KD — BOTH slots the same single-form grab)
+          case 'crouchPunch': return { anim: a.special_4_tae_bull_uppercut, idx: 0 }; // S4 dip frame as the cr. attack
+          case 'sweep': return { anim: a.simple_combo_3_tae_andari_trip, idx: 0 }; // the low inside-leg hook IS frame 0 of Andari Trip
+          case 'overhead': return { anim: a.simple_combo_1_tae_bull_rush, idx: 3 }; // uppercut (A1 hit 4), real boxing, tagged high
+          case 'stepKick': return { anim: a.special_combo_3_tae_bull_charge, idx: 0 }; // jab stepping in (B3 frame 1)
+          case 'airJab': return { anim: a.jump, idx: 1 };
+          case 'airKick': return { anim: a.jump, idx: 2 };
+          case 'throw': return { anim: a.special_1_tae_deulbaejigi, idx: 1 }; // S1 grip pose as the grab pose — flagged: needs a drawn throw frame later
+          default: return null;
+        }
+      }
       if (k === 'hana') {
         // Hana (characters/hana-lee.md): the four special slots map onto
         // her bible's S1-S4, NOT onto the generic uppercut/cyclone/slam/
@@ -1717,6 +1874,7 @@
       if (!m) return false;
       this.resetChain(); // a special / normal ends any simple chain
       this._evadedName = null; // v0.7.13 FIGHT LOG — new move, new evade record
+      this.armourSpent = false; // v0.7.14 — new move, new Bull Guard absorb
       this.state = 'attack'; this.move = m; this.moveName = name; this.moveF = 0; this.moveHitDone = false;
       this.finisher = false;
       this.attackSingle = false;
@@ -1795,6 +1953,7 @@
         if (k === 'kenji') return 'simple_combo_1_kenji_long_line';
         if (k === 'min-jun') return 'simple_combo_1_minjun_bandal_barrage';
         if (k === 'hana') return 'simple_combo_1_hana_viper_bite';
+        if (k === 'tae') return 'simple_combo_1_tae_bull_rush';
         return null;
       }
       if (k === 'ember') return 'simple_combo_2_hook_kick';
@@ -1808,6 +1967,7 @@
       if (k === 'kenji') return 'simple_combo_2_kenji_wrap_pull';
       if (k === 'min-jun') return 'simple_combo_2_minjun_mireo_push';
       if (k === 'hana') return 'simple_combo_2_hana_kul_nut_key';
+      if (k === 'tae') return 'simple_combo_2_tae_satba_grip';
       return null;
     }
     tryPunch() {
@@ -1851,6 +2011,7 @@
         else if (k === 'kenji') { pre = 'special_combo_' + n + '_kenji_'; names = { 1: 'meteor_circle', 2: 'chain_exchange', 3: 'long_pull', 4: 'coat_turn' }; }
         else if (k === 'min-jun') { pre = 'special_combo_' + n + '_minjun_'; names = { 1: 'machine_gun', 2: 'switch_step', 3: 'back_kick', 4: 'chamber_feint' }; }
         else if (k === 'hana') { pre = 'special_combo_' + n + '_hana_'; names = { 1: 'won_circle', 2: 'hwa_blend', 3: 'twin_fang', 4: 'yu_flow_turn' }; }
+        else if (k === 'tae') { pre = 'special_combo_' + n + '_tae_'; names = { 1: 'deulbaejigi_chain', 2: 'hook_hip_exchange', 3: 'bull_charge', 4: 'wrestlers_turn' }; }
         else { pre = 'special_combo_' + n + '_shadow_'; names = { 1: 'rush', 2: 'cyclone', 3: 'slam', 4: 'flurry' }; }
         if (this.startAttack(pre + names[n])) { this.spCdF = Math.round(1.2 * 60); return true; }
       }
@@ -2236,13 +2397,21 @@
         if (m.retreat && this.moveF >= m.startup && this.moveF < m.startup + m.active) {
           this.x -= this.facing * 260 * dt; this.clampX();
         }
+        // Armour advances during its active frames (mirror of rush:
+        // Bull Guard walks forward at the move's numeric 'advance'
+        // speed — walk speed, 145 px/s, NOT the 260 px/s rush speed;
+        // the walk IS the armour, see the kind-'armour' absorb in
+        // tryMeleeHit).
+        if (m.advance && this.moveF >= m.startup && this.moveF < m.startup + m.active) {
+          this.x += this.facing * m.advance * dt; this.clampX();
+        }
         // Hit attempt on each active frame until it connects.
         // Throws are NOT melee hits — they resolve only in tryThrowHit
         // below (a throw going through tryMeleeHit dealt counter-hit
         // damage and skipped the tech window entirely). A parry has no
         // hitbox of its own — it catches the foe's strike inside
         // tryMeleeHit instead. An evade has no hitbox either.
-        if (m.kind !== 'projectile' && m.kind !== 'throw' && m.kind !== 'parry' && m.kind !== 'evade' && this.moveF >= m.startup && this.moveF < m.startup + m.active && !this.moveHitDone) {
+        if (m.kind !== 'projectile' && m.kind !== 'throw' && m.kind !== 'parry' && m.kind !== 'evade' && m.kind !== 'armour' && this.moveF >= m.startup && this.moveF < m.startup + m.active && !this.moveHitDone) {
           if (scene.tryMeleeHit(this, foe, m)) this.moveHitDone = true;
         }
         // Throw resolution: active frames, tech window, strike-beats-throw.
@@ -2253,11 +2422,11 @@
           // v0.7.13 FIGHT LOG — move end (observation only): the
           // animation finished, and a hit that never connected is one
           // whiff (or one dmg-0 non-hit link) — logged once here, not
-          // once per active frame. Projectile / parry / evade / throw
-          // moves resolve on their own paths and never whiff here; a
-          // move already logged as evaded is not double-logged.
+          // once per active frame. Projectile / parry / evade / armour /
+          // throw moves resolve on their own paths and never whiff here;
+          // a move already logged as evaded is not double-logged.
           scene.log('anim_end', { fighter: this.def.key, move: this.moveName, anim: this.anim ? this.anim.name : null, why: 'done' });
-          if (!this.moveHitDone && m.kind !== 'projectile' && m.kind !== 'parry' && m.kind !== 'evade' && m.kind !== 'throw') {
+          if (!this.moveHitDone && m.kind !== 'projectile' && m.kind !== 'parry' && m.kind !== 'evade' && m.kind !== 'armour' && m.kind !== 'throw') {
             if (this._evadedName === this.moveName) this._evadedName = null;
             else {
               const dist = Math.abs(foe.x - this.x);
@@ -2597,6 +2766,7 @@
       case 'throw': return f + ' — ' + fightLogName(ev.att) + ' ' + fightLogMove(ev) + ' grabs ' + fightLogName(ev.def) + ' for ' + ev.dmg + ' (' + ev.hpBefore + '→' + ev.hpAfter + ' HP) · knocks down (' + ev.knockdown + ')';
       case 'parry': return f + ' — ' + fightLogName(ev.def) + ' parries ' + fightLogName(ev.att) + ' ' + ev.move + ' (' + fightLogName(ev.att) + ' stunned ' + ev.stun + 'f)';
       case 'evade': return f + ' — ' + fightLogName(ev.def) + ' evades ' + fightLogName(ev.att) + ' ' + ev.move;
+      case 'armour': return f + ' — ' + fightLogName(ev.def) + ' absorbs ' + fightLogName(ev.att) + ' ' + ev.move + ' on the Bull Guard (no damage, keeps walking)';
       case 'knockdown': return f + ' — ' + fightLogName(ev.fighter) + ' knocked down (' + ev.kind + ', ' + ev.downF + 'f)';
       case 'wakeup': return f + ' — ' + fightLogName(ev.fighter) + ' gets up after ' + ev.downF + 'f down';
       case 'ko': return f + ' — ' + fightLogName(ev.fighter) + ' is KO’d';
@@ -2805,6 +2975,35 @@
           this.log('evade', { att: att.def.key, def: def.def.key, move: att.moveName, attAnim: att.anim ? att.anim.name : null });
         }
         return false;
+      }
+      // v0.7.14 — Bull Guard armour (Tae S2, kind 'armour'): while the
+      // defender is inside the armour move's active window, ONE high/mid
+      // melee strike that WOULD have connected is absorbed instead — no
+      // damage, no hitstun, reduced pushback (7px instead of 22/45),
+      // and the defender keeps walking forward (the 'advance' flag, in
+      // the attack update). NOT a parry: no catch, no stun on the
+      // attacker, no cancel to neutral — the attacker's strike is spent
+      // (moveHitDone, so it does not retry on later active frames) and
+      // their move keeps going to recovery, so a chain can continue.
+      // Lows connect fully (he cannot block low while it is active).
+      // Throws and projectiles resolve on their own paths and are
+      // unaffected. A second hit inside the window connects normally
+      // (the armour is spent — armourSpent, reset in startMove).
+      if (def.state === 'attack' && def.move && def.move.kind === 'armour' &&
+          !def.armourSpent &&
+          def.moveF >= def.move.startup && def.moveF < def.move.startup + def.move.active &&
+          (move.height === 'high' || move.height === 'mid') &&
+          move.kind !== 'projectile' && move.kind !== 'throw') {
+        def.armourSpent = true;
+        const attAnim = att.anim ? att.anim.name : null;
+        const attMoveName = att.moveName;
+        att.moveHitDone = true; // the strike is spent — it does not retry
+        def.x += (def.x < att.x ? -1 : 1) * 7; def.clampX(); // reduced pushback, 7px
+        this.addSpark((att.x + def.x) / 2, def.feetY - 110, '#f9d733', 6);
+        beep(this.game, 300, 0.08, 'square', 0, 0.1);
+        // v0.7.14 FIGHT LOG — armour absorb (observation only).
+        this.log('armour', { att: att.def.key, def: def.def.key, move: attMoveName, attAnim: attAnim });
+        return true;
       }
       return def.takeHit(m, att, this);
     }

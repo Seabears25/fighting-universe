@@ -52,10 +52,10 @@ Kenji-specific driving notes (see MECHANICS.md §1.9):
   apex (a game invention, flagged in the bible).
 
 Checks:
-  A. load bar — 54 assets (50 sheets + 4 stages), 54/54 done, 0 failed,
+  A. load bar — 64 assets (60 sheets + 4 stages), 64/64 done, 0 failed,
      menu opens.
-  B. roster — 42 cards, 10 REAL SPRITES (Ember, Kage, Mei-Lin, Renji,
-     Akira, Yuki, Daichi, Sora, Kenji, Min-jun), 32 SPRITE COMING, Kenji's card
+  B. roster — 42 cards, 11 REAL SPRITES (Ember, Kage, Mei-Lin, Renji,
+     Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana), 30 SPRITE COMING, Kenji's card
      says REAL SPRITES.
   C. data — KENJI_MOVES frame data (jab1 5f +2/-2, jab3 6f +2/-2,
      jab4 strike dmg 7 NOT a throw, kick1 8f dmg 0 hitstun 0 blockstun 0,
@@ -234,7 +234,7 @@ def win_match_by_hp(pg):
 
 # ---------------------------------------------------------------- A: load bar
 def section_load(pg):
-    print("\n== A. load bar (54 assets) ==")
+    print("\n== A. load bar (64 assets) ==")
     pg.goto(BASE)
     t0 = time.time()
     load = None
@@ -243,8 +243,8 @@ def section_load(pg):
         if load and load["total"] and load["done"] == load["total"]:
             break
         pg.wait_for_timeout(200)
-    check("load bar counts 54 assets (50 sheets + 4 stages)", load and load["total"] == 54, load)
-    check("load bar reaches 54/54", load and load["done"] == 54, load)
+    check("load bar counts 64 assets (60 sheets + 4 stages)", load and load["total"] == 64, load)
+    check("load bar reaches 64/64", load and load["done"] == 64, load)
     check("zero failed assets", load and load["failed"] == [], load and load["failed"])
     pg.wait_for_timeout(800)
     check("menu opens after load (kind menu)", phase(pg) == "menu", phase(pg))
@@ -265,8 +265,8 @@ def section_menu(pg):
     })""")
     check("42 fighter cards on select screen", menu["cards"] == 42, menu["cards"])
     check("6 faction blocks", menu["factions"] == 6, menu["factions"])
-    check("exactly 10 REAL SPRITES (Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun)", menu["real"] == 10, menu["real"])
-    check("32 SPRITE COMING stand-ins", menu["coming"] == 32, menu["coming"])
+    check("exactly 12 REAL SPRITES (Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana, Tae)", menu["real"] == 12, menu["real"])
+    check("30 SPRITE COMING stand-ins", menu["coming"] == 30, menu["coming"])
     check("Kenji's card says REAL SPRITES", "REAL SPRITES" in menu["kenji"], menu["kenji"][:120])
     shot(pg, "b1-select-kenji-real")
 
