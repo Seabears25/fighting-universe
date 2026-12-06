@@ -1669,7 +1669,7 @@ fighting-game-spritesheet/
   64, Daichi 80, Sora 70, Kenji 89, Min-jun 76, Hana 80, Tae 84,
   dmg0 19, gamepad 28, loadbar 12 — **849 total, 0 failed, 0
   console/page errors** (verify/regression_v0714.log). Pushed live
-  to GitHub Pages (commit PENDING; index.html, main.js, his atlas
+  to GitHub Pages (commit 5b5e684; index.html, main.js, his atlas
   and all 5 sheets return 200).
 - **v0.7.13 (Dec 5):** HANA "VIPER" LEE JOINS AS A REAL FIGHTER —
   the ninth Mei-Lin-pipeline fighter (eleventh real sprite overall,
