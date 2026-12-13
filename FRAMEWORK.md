@@ -1737,6 +1737,8 @@ fighting-game-spritesheet/
   remaining 6 suites were run immediately after on the same
   code and appended to the same log — all 18 green, but not
   one uninterrupted process).
+  Pushed live to GitHub Pages (commit f48100b; index.html,
+  main.js v0.7.18, his atlas and all 5 sheets return 200).
 - **v0.7.17 (Dec 13):** EUN "SPIDER" JUNG JOINS AS A REAL
   FIGHTER + THE HEIGHT-GATED EVADE — the thirteenth
   Mei-Lin-pipeline fighter (fifteenth real sprite overall,
