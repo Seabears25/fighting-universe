@@ -1633,6 +1633,109 @@ fighting-game-spritesheet/
   1st card, nth=14; Kenji is real since v0.7.11). Pushed live to
   GitHub Pages (commit 91f85d1; index.html, main.js, his atlas and all 5
   sheets return 200).
+- **v0.7.19 (Dec 13):** REI "UNIT-7" AMAMIYA JOINS AS A REAL
+  FIGHTER — the fifteenth Mei-Lin-pipeline fighter
+  (seventeenth real sprite overall, after Ember, Kage, Mei-Lin,
+  Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana, Tae,
+  Soo-ah, Jae, Eun and Dong-hyuk). Her 5 sheets (`assets/rei/`,
+  68 frames, 20 animations, idle robust height 353px) were
+  drawn from her bible (`characters/rei-amamiya.md`) and
+  clean-gridded with
+  `fighting-game-spritesheet/rei/build_rei.py`. Bible and
+  roster agree exactly (Soryu Corporation, corporate cyborg,
+  laser sword, white armour suit, glowing seams, no
+  expression, shoto). NO new engine kind and NO engine change
+  at all: every move is expressible with existing kinds. The
+  laser sword is staged as a katana — blade OFF in idle/walk,
+  ignites on the draw, BOTH hands on the hilt whenever
+  ignited, same katana length every frame, NEVER a projectile
+  (the bible's MECHANICS §1.3 OVERRIDE: the shoto blast slot
+  becomes an advancing nukitsuke cut, 12f/4f/20f, −8, soft
+  KD). Sheets on pure BLACK (facing right throughout), stage
+  A keys only if the border median is bright (all five
+  medians (0,0,0) — nothing keyed). **One uniform scale per
+  sheet** anchored to a reference upright pose at 360px (01
+  shomen 365, 02 shomen 370, 03 S2 guard 400, 04 idle 307);
+  `is_fx` excludes saturated cyan only (her armour is
+  near-white — a near-white rule would erase her body, Yuki
+  precedent). Stage-D SKIP = duck (04-1-1..1-3), S4 dip
+  (03-4-1), jump (04-3-1..3-3), overhead-blade kiriage
+  (02-2-3, 02-3-3, 03-4-2, 03-4-3 — blade + raised arms
+  inflate robustH to 1.10–1.16× idle, shrinking would morph
+  the body, §2.12). Stage D rescaled 0; stage E planted 0
+  (body bottoms 470–477); stage F scaled 0, dropped 2
+  fragments, emitted **2 ext rects** (02-3-3 B3 kiriage
+  `{w:512,h:526,dx:0,dy:-14}`, 03-1-2 S1 draw cut
+  `{w:519,h:512,dx:-3,dy:0}`; rects overlap only transparent
+  neighbour margin, asserted at build); F2 erased 17 foreign
+  fragments. Sheet 03 v1 drew an elliptical slash ring on S1
+  (spin/projectile read) and a one-handed S4 — fixed by one
+  targeted edit; sheet 02 B3-1 short ignition blade + B4-3
+  stomp foot high fixed likewise; B1-4/B3-4 thrusts drawn
+  wider than the 512 cell at sheet scale (551px) and sheet
+  03 S4 active too tall (512px, clipped) fixed by compacting
+  / lowering the blade angle — never a shrink. Known flaws
+  (atlas `known_flaws`): nukitsuke reads somewhat thrust-like;
+  parry/block blade angles more up-forward than laid across
+  the body; some yokogiri read close to thrusts, A4 hit 2
+  partly front-on; blade length/curvature varies somewhat;
+  B4 stomp foot at shin height, not ankle; hip housing reads
+  long like a saya in several frames; jump takeoff drawn
+  tucked/airborne rather than coiling; dash forward reads
+  run-like/airborne rather than low sliding steps; dash back
+  near-identical small steps; B2 hit 4 drawn two-handed (the
+  bible text says one-handed thrust, the absolute both-hands
+  sprite rule/Flags win — recorded, bible not edited); throw
+  uses the S3 hilt-reach pose (03-3-1, no drawn throw frame
+  yet). Moves (MECHANICS.md §1.17): shoto HP 100, walk 175,
+  ×1.00, jab 4f, sword-reach normals 115–130, no projectile,
+  no air dash, no cross-up; one low fumikomi stomp in the
+  whole kit; weak up close, against lows, and after a
+  whiffed heavy cut. Chip on blocked laser cuts (S1 pair and
+  S4). Slot mapping: uppercut → S4 Kiriage DP strike (rising
+  cut, feet PLANTED, AA invuln 1–10f vs airborne only, −21,
+  soft KD, chip — NOT a dragon punch); cyclone → S2 Uke
+  Nagashi PARRY (kind 'parry', 8f/12f/24f, high/mid only,
+  never a projectile reflect); slam → S3 Tsuka Ate COMMAND
+  GRAB (kind 'throw', blade OFF, 12f, dmg 12, reach 80, hard
+  KD); blast pair → S1 Nukitsuke Rekka RUSH STRIKES (light
+  −8 / heavy −10, soft KD, chip, not split, not a
+  projectile). Dmg-0 openers A2/A3/B4 hit 1. B finishers ALL
+  STRIKES — no `kinds`, no `knockdowns` (knockdowns still
+  ride ONLY on Soo-ah's B2; ext now Soo-ah A1/S4 + Rei B3/S1,
+  asserted across all 17 atlases). A3/A4 atlas-only; A3
+  knockdown atlas-only, the ↓+K sweep (A3 gedan kesagiri
+  frame) is the real hard KD. Verified headless
+  (`verify_rei.py`, 99 checks, 0 errors): load bar 89/89, 17
+  REAL / 25 COMING, move data + advantages, knockdowns/ext
+  additivity across all atlases, A1 22 / A2 21 HP (dmg-0
+  opener proven), sweep/step-kick/crouch/overhead 9/7/9/9,
+  S4 12 grounded + 12 anti-air, S2 parry three ways (mid jab
+  caught — attacker stunned, no damage, 'parry' logged; low
+  sweep connects outright; post-window jab connects), S1
+  12/14 + whiff, S3 12 + whiff, blocked S1 chips 2 / blocked
+  S4 chips 2, throw 8, air kesagiri 9, E2 sweep hard downF
+  51 vs S4 soft 39, E3 B1–B4 28/27/28/20 HP proven from the
+  fight log (all kind 'special', attIdx [0,1,2,3] / B4
+  [1,2,3], zero knockdown/tech/throw events, foe never
+  down), E4 ext renderer math both facings + up-extension
+  pivot + plain idle, F fight to KO + REMATCH, G zero
+  magenta/blue (cyan blade excluded), walk frame 1
+  pixel-identical to idle, body-scale consistency (S1 ext
+  frame robustH 319 vs idle 353; named overhead-blade
+  kiriage ≤1.15× and gedan-low ≥0.70× idle, all other A/B
+  frames 0.80–1.10×).
+  Test maintenance in this pass: the older suites' counts
+  updated (84 → 89 assets, 85 sheets + 4 stages; 16 → 17
+  REAL, 26 → 25 COMING), the v0.7 suite's stand-in pick moved
+  Rei → Kazuo "Director" Soryu (faction 3 2nd card, nth=22).
+  Full regression green in ONE uninterrupted run: v0.7 96,
+  Mei-Lin 49, Renji 50, Akira 52, Yuki 64, Daichi 80, Sora
+  70, Kenji 89, Min-jun 76, Hana 80, Tae 84, Soo-ah 96, Jae
+  95, Eun 96, Dong-hyuk 98, Rei 99, dmg0 19, gamepad 28,
+  loadbar 12 — **1333 total, 0 failed, 0 console/page
+  errors** (verify/regression_v0719.log).
+  Pushed live to GitHub Pages (LIVE_PLACEHOLDER).
 - **v0.7.18 (Dec 13):** DONG-HYUK "PREACHER" BAE JOINS AS A
   REAL FIGHTER — the fourteenth Mei-Lin-pipeline fighter
   (sixteenth real sprite overall, after Ember, Kage, Mei-Lin,

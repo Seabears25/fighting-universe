@@ -1880,7 +1880,132 @@ down-forward across the legs rather than pointing back; dash
 back near-identical small steps; coat length/hair parting
 vary slightly; throw uses S3 collar-reach pose.
 
-### 1.17 Stand-in fighters (the other 26)
+### 1.17 Rei "Unit-7" Amamiya — shoto, kenjutsu / iaido, laser sword (HP 100, walk 175 px/s, damage ×1.00)
+
+Fifteenth Mei-Lin-pipeline fighter, seventeenth real sprite
+overall after Dong-hyuk (v0.7.19). Bible:
+`characters/rei-amamiya.md`. Corporate cyborg of the Soryu
+Corporation private army: white segmented armour suit over a
+black undersuit, thin glowing cyan seams, sleek black bob,
+**expressionless face in every frame** — she does not react,
+taunt or celebrate. The laser sword is a flagged invention
+staged exactly as a **katana**: **blade OFF in idle/walk**,
+hilt at the left hip, hand resting on it; it **ignites on the
+draw** and once drawn is in **BOTH hands** in every frame —
+no one-handed flourishes, no tossing, no length change, no
+spin, no teleport, no thrown blade, and **never a projectile**
+(the laser sword is not a licence for a fireball; she loses
+the fireball war outright and walks it down behind her
+parry). Chudan no kamae neutral, blade on the centreline;
+duck is gedan no kamae (blade low across the shins); stand
+block uke nagashi (diagonal guard), crouch block gedan uke
+(blade low and horizontal). Dash forward is okuri-ashi
+sliding steps with the blade on the centreline; dash back is
+a shorter, slower pivoting step — a deliberate weakness.
+**No kicks above the knee; ONE low fumikomi stomp in the
+whole kit** (foot at ankle height). The jump is a small hop,
+knees tucked, with ONE diagonal kesagiri at the apex (flagged
+game invention); no cross-up, no air dash. Draw, cut once,
+resheathe: mid-range control is the sword's reach (normals
+115–130) and the draw-cut; **weak up close** (the draw needs
+room), **weak against lows**, and very punishable after a
+whiffed heavy cut. **No new engine kind and no engine
+change** — every move is expressible with existing kinds.
+
+| Move | Input | Startup | Active | Recovery | Hitstun | Blockstun | Dmg | Height | Reach | Adv hit | Adv block | Notes |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Jab 1 | J | 4 | 2 | 9 | 13 | 9 | 4 | mid | 120 | +3 | −1 | Nukitsuke hit 1 (A1): draw cut, half-step in, blade ignites, 4f shoto class |
+| Jab 2 | J | 5 | 2 | 10 | 14 | 10 | 5 | mid | 125 | +3 | −1 | Nukitsuke hit 2 (A1): kesagiri diagonal down, the other line |
+| Jab 3 | J | 6 | 3 | 11 | 16 | 11 | 6 | mid | 120 | +3 | −2 | Nukitsuke hit 3 (A1): kiriage rising cut, launcher, feet planted |
+| Jab 4 | J | 7 | 3 | 13 | 18 | 12 | 7 | mid | 125 | +3 | −3 | Nukitsuke hit 4 (A1): shomen giri vertical centre cut finisher, ends in chudan — NO knockdown |
+| Jab 5 | J | 8 | 3 | 15 | 19 | 12 | 8 | mid | 125 | +2 | −5 | chain hit 5 (unreachable in the 4-hit string; defined for completeness) |
+| Kick 1 | K | 5 | 2 | 10 | 0 | 0 | 0 | mid | 115 | — | — | Uke Nagashi hit 1 (A2): receiving parry, **dmg 0** — deflect, no hit yet, chain continues |
+| Kick 2 | K | 6 | 2 | 11 | 15 | 10 | 6 | mid | 130 | +3 | −2 | Uke Nagashi hit 2 (A2): tsuki two-handed thrust, the simultaneous strike |
+| Kick 3 | K | 7 | 3 | 12 | 17 | 11 | 7 | mid | 125 | +3 | −3 | Uke Nagashi hit 3 (A2): gyaku kesagiri reverse diagonal, launcher |
+| Kick 4 | K | 9 | 3 | 15 | 19 | 12 | 8 | mid | 130 | +2 | −5 | Uke Nagashi hit 4 (A2): yokogiri horizontal cut finisher, blade low — whiffed heavy very punishable, NO knockdown |
+| Kick 5 | K | 10 | 3 | 17 | 20 | 12 | 9 | mid | 130 | +1 | −7 | chain hit 5 (unreachable in the 4-hit string; defined for completeness) |
+| Crouch HP | ↓+J | 9 | 4 | 14 | 23 | 13 | 9 | mid | 120 | +6 | −4 | kiriage dip frame (03-4-1) as the cr. attack: blade low and crossed, antiAir |
+| Sweep | ↓+K | 10 | 3 | 22 | 0 | 12 | 9 | low | 130 | KD | −12 | gedan kesagiri (A3 hit 3, 01-3-3): blade sweeps the legs, hard knockdown — the real knockdown |
+| Overhead | →+J | 20 | 3 | 15 | 19 | 13 | 9 | high | 125 | +2 | −4 | reactable (20f), shomen giri vertical centre cut (A1 hit 4, 01-1-4), TAGGED high |
+| Step kick | →+K | 9 | 3 | 12 | 16 | 11 | 7 | low | 115 | +2 | −3 | fumikomi stomp stepping in (B4 hit 3, 02-4-3) — K is low only, foot at ankle height, NO knockdown |
+| Kiriage (DP) | L | 6 | 3 | 30 | 28 | 11 | 12 | high | 125 | KD | −21 | S4 as the DP **STRIKE** — rising cut, feet STAY PLANTED, AA invuln 1–10f vs AIRBORNE ONLY, soft KD, chip, −21 on block (bible: −20 or worse). NOT a dragon punch, never a meterless invincible reversal |
+| Uke Nagashi | ←+L | 8 | 12 | 24 | 0 | 0 | 0 | — | 0 | — | — | S2 as a **PARRY** (kind 'parry') — 12f catch window, high/mid only, success stuns the attacker 30f; LOWS, throws and projectiles connect outright; never a projectile reflect |
+| Tsuka Ate | ↓+L | 12 | 3 | 26 | 0 | 0 | 12 | throw | 80 | KD | — | S3 as a **COMMAND GRAB** (kind 'throw') — hilt strike and drag, **blade OFF the whole move**, close range only (reach 80), hard KD, unblockable; the re-sheathe is the whiff recovery |
+| Nukitsuke Rekka (light) | →+L | 12 | 4 | 20 | 23 | 15 | 12 | mid | 140 | KD | −8 | S1 as a **RUSH STRIKE** per the bible's **MECHANICS §1.3 OVERRIDE**: the shoto blast slot becomes an advancing nukitsuke cut (12f/4f/20f, −8, soft KD, chip) — NOT a projectile under any name |
+| Nukitsuke Rekka (heavy) | ↓→+L | 14 | 4 | 26 | 24 | 19 | 14 | mid | 145 | KD | −10 | S1 heavy, rush strike, chip — NOT a projectile |
+| Air jab | air J | 5 | 6 | — | 14 | 10 | 5 | high | 120 | — | — | air-to-air capable |
+| Air kick | air K | 7 | 99 | — | 18 | 14 | 9 | high | 125 | — | — | the ONE diagonal kesagiri at the apex (flagged game invention); active until landing, NO cross-up |
+| Throw | J+K | 5 | 3 | 20 | 0 | 0 | 8 | throw | 70 | KD | — | S3 hilt-reach pose as the grab pose — flagged: needs a drawn throw frame later |
+
+Slot mapping (the four special slots onto her bible's S1–S4):
+**L** → S4 Kiriage (DP strike); **←+L** → S2 Uke Nagashi
+(parry); **↓+L** → S3 Tsuka Ate (command grab, blade off);
+**→+L / ↓→+L** → S1 Nukitsuke Rekka light/heavy rush strikes
+(the blast pair is **not split** and **not a projectile** —
+bible §1.3 override). A3 Suriage and A4 Sanpo Giri are
+atlas-only (A3's knockdown-on-hit-3 likewise; the ↓+K sweep
+reuses A3's gedan kesagiri frame as the real hard KD).
+**Dmg-0 openers**: A2 hit 1 (uke nagashi parry), A3 hit 1
+(suriage deflection), B4 hit 1 (pivot + uke nagashi) — the
+v0.7.7 non-hit rule, chain continues. B finishers are **all
+strikes** (no `kinds`, no `knockdowns`): B1 So Giri 28 HP,
+B2 Shiho Giri 27, B3 Nukiuchi 28, B4 Kiriage Turn 20 (dmg-0
+opener), none knocks down (fight log, verify_rei E3). Chip
+on blocked laser cuts (S1 pair and S4). One bible tension,
+recorded not edited: B2 hit 4's text says "one-handed
+thrust", but the sprite rules/Flags say the blade is always
+in both hands once drawn — the absolute rule wins, the frame
+is drawn two-handed.
+
+Extension Rule (§2.12): two frames extend past the 512 cell
+at full body scale and carry atlas `ext` rects — 02-3-3 (B3
+kiriage, content y0, `{w:512,h:526,dx:0,dy:-14}`) and 03-1-2
+(S1 draw cut, content x11–501, `{w:519,h:512,dx:-3,dy:0}`);
+the rects overlap only transparent neighbour margin
+(asserted at build). Every other frame fits [14,498] (min
+trimmed margin 11px on 03-1-2 itself). The extended S1 frame
+robustH 319 vs idle 353 (≥90%) proves the extended blade did
+not shrink the body (§G). The overhead-blade kiriage frames
+(02-2-3, 02-3-3) read robustH 1.10–1.13× idle because blade
++ raised arms extend above the head; shrinking them would
+morph the body to fit the blade, so they skip stage D and §G
+asserts a named ≤1.15× bound; the gedan-low frames (01-3-3,
+01-4-1) read 0.74–0.81× (deep crouch, body folded not
+shrunk) with a named ≥0.70× bound.
+
+Pipeline note (build_rei.py): her sheets are on pure BLACK,
+so stage A keys the background ONLY if the border median is
+bright (all five medians (0,0,0) — nothing keyed). **One
+uniform scale per sheet** anchored to a reference upright
+pose at 360px (01 shomen 365, 02 shomen 370, 03 S2 guard
+400, 04 idle 307). `is_fx` excludes saturated cyan only —
+her armour is near-white, so a near-white rule would erase
+her body from the robust-height measure (Yuki precedent).
+Stage-D SKIP = duck (04-1-1..1-3), S4 dip (03-4-1), jump
+(04-3-1..3-3), overhead-blade kiriage (02-2-3, 02-3-3,
+03-4-2, 03-4-3). Idle robustH 353; stage D rescaled 0;
+stage E planted 0 (body bottoms 470–477); stage F scaled 0,
+dropped 2 fragments, emitted 2 ext rects; F2 erased 17
+foreign fragments. Sheet 03 v1 drew an elliptical slash ring
+on S1 (spin/projectile read) and a one-handed S4 — fixed by
+one targeted edit; sheet 02 B3-1 short ignition blade + B4-3
+stomp foot high fixed likewise; B1-4/B3-4 thrusts drawn
+wider than the cell at sheet scale (551px) and sheet 03 S4
+active too tall (512px, clipped) fixed by compacting /
+lowering the blade angle — never a shrink. Facing RIGHT
+throughout. Known flaws (atlas `known_flaws`): nukitsuke
+reads somewhat thrust-like; parry/block blade angles more
+up-forward than laid across the body; some yokogiri read
+close to thrusts, A4 hit 2 partly front-on; blade
+length/curvature varies somewhat; B4 stomp foot at shin
+height, not ankle; hip housing reads long like a saya in
+several frames; jump takeoff drawn tucked/airborne rather
+than coiling; dash forward reads run-like/airborne rather
+than low sliding steps; dash back near-identical small
+steps; B2 hit 4 drawn two-handed (see above); throw uses S3
+hilt-reach pose.
+
+### 1.18 Stand-in fighters (the other 25)
 
 
 
@@ -2150,9 +2275,9 @@ frame and is flagged here as needing a drawn frame later.
 
 ---
 
-## 11. Stand-in fighters (the other 26)
+## 11. Stand-in fighters (the other 25)
 
-Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana, Tae, Soo-ah, Jae, Eun and Dong-hyuk use their real sprite sheets. The other 26 are TEMPORARY
+Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana, Tae, Soo-ah, Jae, Eun, Dong-hyuk and Rei use their real sprite sheets. The other 25 are TEMPORARY
 canvas-drawn stand-ins matched to their ROSTER.md style / weapon / colours /
 silhouette (laser sword glows, butterfly knives, tonfa, war
 fans, and so on). The select screen says "SPRITE COMING" on every stand-in

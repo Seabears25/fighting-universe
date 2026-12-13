@@ -218,6 +218,57 @@
 // 0.872, so the recovery reads ~13% smaller than the other S4 frames;
 // see fix_sora_fragments.py. The R3C3 cell keeps the severed head+arms
 // half and is unreferenced.
+// v0.7.19 — REI "UNIT-7" AMAMIYA JOINS AS A REAL FIGHTER. Her 5
+// sheets (assets/rei/) load as real assets (85 sheets + 4 stages
+// = 89). REI_MOVES is her bible's game mapping
+// (characters/rei-amamiya.md): SHOTO, HP 100, walk 175, dmg x1.00,
+// jab 4f, kenjutsu/iaido with a laser sword staged as a katana —
+// blade OFF in idle/walk, BOTH hands on the hilt whenever ignited,
+// NO projectile anywhere (the laser sword is not a licence for a
+// fireball; she loses the fireball war and walks it down behind
+// her parry). NO new engine kind and NO engine change at all:
+// every move is expressible with existing kinds. Slot mapping
+// (MECHANICS.md §1.17):
+//   uppercut slot (L)      -> S4 Kiriage (DP — a STRIKE; rising cut,
+//                            feet STAY PLANTED, AA invuln 1-10f vs
+//                            AIRBORNE ONLY, -21, soft KD, chip;
+//                            NOT a dragon punch)
+//   cyclone slot (<-+L)    -> S2 Uke Nagashi PARRY (kind 'parry',
+//                            8f/12f/24f, high/mid only, never a
+//                            projectile reflect)
+//   slam slot (v+L)        -> S3 Tsuka Ate (a COMMAND GRAB, kind
+//                            'throw' — hilt strike, blade OFF the
+//                            whole move, 12f, dmg 12, reach 80,
+//                            hard KD)
+//   blast slots (->+L)     -> S1 Nukitsuke Rekka RUSH STRIKES,
+//                            light + heavy (the bible's MECHANICS
+//                            §1.3 OVERRIDE: the shoto blast slot
+//                            becomes an advancing nukitsuke cut
+//                            12f/4f/20f -8 soft KD, NOT a
+//                            projectile under any name)
+//   A3/A4 are atlas-only; A3 knockdown-on-hit-3 atlas-only, the
+//   down+K sweep (A3 gedan kesagiri frame) is the real hard KD.
+//   Dmg-0 openers: A2 hit 1 (uke nagashi parry), A3 hit 1
+//   (suriage), B4 hit 1 (pivot + uke nagashi). No B kinds or
+//   knockdowns (all strikes; B4 stomp staggers sideways).
+//   Pipeline (build_rei.py, EXTENSION RULE §2.12): ONE uniform
+//   scale per sheet anchored to a reference upright pose at 360px
+//   (01 shomen 365, 02 shomen 370, 03 S2 guard 400, 04 idle 307);
+//   pure black sheets, stage A keys nothing; is_fx excludes
+//   saturated cyan only (her armour is near-white). Idle robustH
+//   353; stage D rescaled 0 (overhead-blade kiriage frames SKIP —
+//   shrinking them would morph the body to fit the blade); stage
+//   E planted 0; stage F scaled 0, emitted 2 ext rects (02-3-3
+//   B3 kiriage dy-14, 03-1-2 S1 draw cut dx-3); F2 erased 17
+//   foreign fragments. Sheet 03 v1 elliptical slash ring +
+//   one-handed S4, sheet 02 over-wide thrusts (551px at sheet
+//   scale) and sheet 03 too-tall S4 fixed by targeted edits —
+//   never a shrink. Facing RIGHT throughout. Throw uses the S3
+//   hilt-reach pose (03-3-1).
+//   Wiring (main.js): chainAnim() and the trySpecial finisher
+//   branch both key on the fighter — Rei needed her own cases in
+//   each (nukitsuke / uke_nagashi chains; so_giri / shiho_giri /
+//   nukiuchi / kiriage_turn finishers).
 // v0.7.18 — DONG-HYUK "PREACHER" BAE JOINS AS A REAL FIGHTER. His 5
 // sheets (assets/dong-hyuk/) load as real assets (80 sheets + 4 stages
 // = 84). DONGHYUK_MOVES is his bible's game mapping
@@ -865,7 +916,8 @@
   // ROSTER.md is the source of truth — this table mirrors it. Working
   // names only; the user names things himself. Ember, Kage, Mei-Lin,
   // Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana, Tae,
-  // Soo-ah, Jae and Eun are 'real' (existing sprite sheets); the other 27 are TEMPORARY
+  // Soo-ah, Jae, Eun, Dong-hyuk and Rei are 'real' (existing sprite
+  // sheets); the other 25 are TEMPORARY
   // canvas-drawn stand-ins matched to their style / weapon / colours /
   // silhouette — the select screen says so plainly, and real sheets are
   // drawn one fighter at a time later. Do NOT present stand-ins as
@@ -898,7 +950,7 @@
     { key: 'eun', name: 'EUN', nick: '"Spider" Jung', faction: 2, style: 'Silat', weapon: 'kerambit knives', archetype: 'assassin', color: '#111111', accent: '#39ff6a', build: 'slim', sprite: 'real', dir: 'assets/eun/', atlas: window.EUN_ATLAS, desc: 'Dark streetwear, hood, low crouching stance. Strikes from the floor.' },
     { key: 'dong-hyuk', name: 'DONG-HYUK', nick: '"Preacher" Bae', faction: 2, style: 'Street boxing', weapon: 'bat wrapped in barbed wire', archetype: 'brawler', color: '#1a1a1a', accent: '#f9d733', build: 'normal', sprite: 'real', dir: 'assets/dong-hyuk/', atlas: window.DONGHYUK_ATLAS, desc: 'Long coat, prayer beads, calm voice. Forgives you after the bat.' },
     // 4. SORYU CORPORATION
-    { key: 'rei', name: 'REI', nick: '"Unit-7" Amamiya', faction: 3, style: 'Corporate cyborg', weapon: 'laser sword', archetype: 'shoto', color: '#ffffff', accent: '#00e5ff', build: 'normal', sprite: 'standin', desc: 'White armour suit, glowing seams, no expression. Built to win.' },
+    { key: 'rei', name: 'REI', nick: '"Unit-7" Amamiya', faction: 3, style: 'Kenjutsu / Iaido', weapon: 'laser sword', archetype: 'shoto', color: '#ffffff', accent: '#00e5ff', build: 'normal', sprite: 'real', dir: 'assets/rei/', atlas: window.REI_ATLAS, desc: 'White armour suit, glowing seams, no expression. Built to win.' },
     { key: 'kazuo', name: 'KAZUO', nick: '"Director" Soryu', faction: 3, style: 'Karate and pistol', weapon: 'pistol', archetype: 'zoner', color: '#ffffff', accent: '#4a90ff', build: 'normal', sprite: 'standin', desc: 'Tailored suit, tie loose, pistol holstered at the hip. The boss fights.' },
     { key: 'mika', name: 'MIKA', nick: '"Circuit" Ito', faction: 3, style: 'Electric gloves', weapon: 'electric gloves', archetype: 'rushdown', color: '#4a90ff', accent: '#f9d733', build: 'slim', sprite: 'standin', desc: 'Bodysuit with cables, shaved side of the head, sparks on her fists.' },
     { key: 'takeshi', name: 'TAKESHI', nick: '"Wall" Ono', faction: 3, style: 'Ex-military', weapon: 'riot baton and staff', archetype: 'tank', color: '#2c3e50', accent: '#95a5a6', build: 'huge', sprite: 'standin', desc: 'Heavy armour vest, buzz cut, stands still. Good luck moving him.' },
@@ -1401,6 +1453,56 @@
     airKick: mv({ startup: 7, active: 99, recovery: 0, hitstun: 18, blockstun: 14, dmg: 9, height: 'high', reach: 115, kind: 'air', strength: 'medium' }), // the ONE downward rompida bat strike at the apex; NO cross-up
     throw: mv({ startup: 5, active: 3, recovery: 20, hitstun: 0, blockstun: 0, dmg: 10, height: 'throw', reach: 75, kind: 'throw', strength: 'medium', knockdown: 'hard', unblockable: true }),
   };
+  // Rei "Unit-7" Amamiya — shoto, kenjutsu/iaido, laser sword staged
+  // as a katana (characters/rei-amamiya.md). HP 100, walk 175,
+  // dmg x1.00, jab 4f. Draw, cut once, resheathe: blade OFF in
+  // idle/walk, ignites on the draw, BOTH hands on the hilt whenever
+  // ignited, same katana length every frame. NO projectile anywhere
+  // — her mid-range control is the sword's reach (normals 115-130)
+  // and the draw-cut; she loses the fireball war outright and walks
+  // it down behind the S2 parry. NO spin/teleport/thrown blade, NO
+  // kicks above the knee (one fumikomi stomp, low only), NO air
+  // dash/cross-up. Weak up close (the draw needs room) and after a
+  // whiffed heavy cut. Slot mapping (MECHANICS.md §1.17):
+  //   uppercut slot (L)      -> S4 Kiriage (DP STRIKE, feet planted,
+  //                            AA invuln 1-10f vs AIRBORNE ONLY,
+  //                            -21, soft KD, chip — NOT a Shoryuken)
+  //   cyclone slot (<-+L)    -> S2 Uke Nagashi PARRY (kind 'parry',
+  //                            12f window, high/mid only, never vs
+  //                            lows/throws/projectiles)
+  //   slam slot (v+L)        -> S3 Tsuka Ate (COMMAND GRAB, kind
+  //                            'throw', blade OFF, reach 80, hard KD)
+  //   blast slots (->+L)     -> S1 Nukitsuke Rekka RUSH STRIKES,
+  //                            light + heavy (bible §1.3 OVERRIDE:
+  //                            advancing nukitsuke cut, NOT a
+  //                            projectile, NOT split)
+  //   A3/A4 atlas-only; A3 knockdown-on-hit-3 atlas-only, the
+  //   down+K sweep (A3 gedan kesagiri) is the real hard KD.
+  //   Dmg-0 openers A2/A3/B4 hit 1; no B kinds/knockdowns.
+  const REI_MOVES = {
+    jab1: mv({ startup: 4, active: 2, recovery: 9, hitstun: 13, blockstun: 9, dmg: 4, height: 'mid', reach: 120, kind: 'normal', strength: 'light' }), // Nukitsuke hit 1 (A1): draw cut, opener, fastest, half-step in, blade ignites, 4f shoto class, +3/-1
+    jab2: mv({ startup: 5, active: 2, recovery: 10, hitstun: 14, blockstun: 10, dmg: 5, height: 'mid', reach: 125, kind: 'normal', strength: 'light' }), // Nukitsuke hit 2 (A1): kesagiri diagonal down, other line, +3/-1
+    jab3: mv({ startup: 6, active: 3, recovery: 11, hitstun: 16, blockstun: 11, dmg: 6, height: 'mid', reach: 120, kind: 'normal', strength: 'medium' }), // Nukitsuke hit 3 (A1): kiriage rising cut, launcher, feet planted, +3/-2
+    jab4: mv({ startup: 7, active: 3, recovery: 13, hitstun: 18, blockstun: 12, dmg: 7, height: 'mid', reach: 125, kind: 'normal', strength: 'medium' }), // Nukitsuke hit 4 (A1): shomen giri vertical centre cut finisher, ends in chudan, +3/-3, NO knockdown
+    jab5: mv({ startup: 8, active: 3, recovery: 15, hitstun: 19, blockstun: 12, dmg: 8, height: 'mid', reach: 125, kind: 'normal', strength: 'heavy' }), // chain hit 5 (unreachable in the 4-hit string; defined for completeness)
+    kick1: mv({ startup: 5, active: 2, recovery: 10, hitstun: 0, blockstun: 0, dmg: 0, height: 'mid', reach: 115, kind: 'normal', strength: 'light' }), // Uke Nagashi hit 1 (A2): receiving parry, dmg 0 — deflect, no hit yet, chain continues (v0.7.7 non-hit rule)
+    kick2: mv({ startup: 6, active: 2, recovery: 11, hitstun: 15, blockstun: 10, dmg: 6, height: 'mid', reach: 130, kind: 'normal', strength: 'medium' }), // Uke Nagashi hit 2 (A2): tsuki two-handed thrust, the simultaneous strike, +3/-2
+    kick3: mv({ startup: 7, active: 3, recovery: 12, hitstun: 17, blockstun: 11, dmg: 7, height: 'mid', reach: 125, kind: 'normal', strength: 'medium' }), // Uke Nagashi hit 3 (A2): gyaku kesagiri reverse diagonal, launcher, +3/-3
+    kick4: mv({ startup: 9, active: 3, recovery: 15, hitstun: 19, blockstun: 12, dmg: 8, height: 'mid', reach: 130, kind: 'normal', strength: 'heavy' }), // Uke Nagashi hit 4 (A2): yokogiri horizontal cut finisher, blade low, +2/-5 — whiffed heavy very punishable, NO knockdown
+    kick5: mv({ startup: 10, active: 3, recovery: 17, hitstun: 20, blockstun: 12, dmg: 9, height: 'mid', reach: 130, kind: 'normal', strength: 'heavy' }), // chain hit 5 (unreachable in the 4-hit string; defined for completeness)
+    crouchPunch: mv({ startup: 9, active: 4, recovery: 14, hitstun: 23, blockstun: 13, dmg: 9, height: 'mid', reach: 120, kind: 'normal', strength: 'medium', antiAir: true }), // kiriage dip frame (03-4-1) as the cr. attack: blade low and crossed, anti-air, +6/-4 (Renji pattern)
+    sweep: mv({ startup: 10, active: 3, recovery: 22, hitstun: 0, blockstun: 12, dmg: 9, height: 'low', reach: 130, kind: 'normal', strength: 'medium', knockdown: 'hard' }), // gedan kesagiri (A3 hit 3, 01-3-3): blade sweeps the legs, -12 on block, hard KD — the real knockdown
+    overhead: mv({ startup: 20, active: 3, recovery: 15, hitstun: 19, blockstun: 13, dmg: 9, height: 'high', reach: 125, kind: 'normal', strength: 'medium' }), // shomen giri vertical centre cut (A1 hit 4, 01-1-4), TAGGED high, reactable 20f, +2/-4
+    stepKick: mv({ startup: 9, active: 3, recovery: 12, hitstun: 16, blockstun: 11, dmg: 7, height: 'low', reach: 115, kind: 'normal', strength: 'medium' }), // fumikomi stomp stepping in (B4 hit 3, 02-4-3): K is low only, foot at ankle height, +2/-3, NO knockdown
+    uppercut: mv({ startup: 6, active: 3, recovery: 30, hitstun: 28, blockstun: 11, dmg: 12, height: 'high', reach: 125, kind: 'special', strength: 'special', chip: true, antiAir: true, knockdown: 'soft', invuln: { vs: 'air', from: 0, to: 9 } }), // S4 Kiriage as the DP STRIKE: rising cut, feet STAY PLANTED, AA invuln 1-10f vs AIRBORNE ONLY, -21 on block (bible: -20 or worse), soft KD, chip — NOT a dragon punch, never a meterless invincible reversal
+    cyclone: mv({ startup: 8, active: 12, recovery: 24, hitstun: 0, blockstun: 0, dmg: 0, height: 'mid', reach: 0, kind: 'parry', strength: 'light' }), // S2 Uke Nagashi PARRY: 12f catch window, high/mid only, never vs lows/throws/projectiles, never a projectile reflect; success stuns the attacker 30f (see tryMeleeHit)
+    slam: mv({ startup: 12, active: 3, recovery: 26, hitstun: 0, blockstun: 0, dmg: 12, height: 'throw', reach: 80, kind: 'throw', strength: 'medium', knockdown: 'hard', unblockable: true }), // S3 Tsuka Ate as a COMMAND GRAB: hilt strike and drag, blade OFF the whole move, close range only (reach 80), hard KD, 8f tech window, re-sheathe is the whiff recovery
+    blastLight: mv({ startup: 12, active: 4, recovery: 20, hitstun: 23, blockstun: 15, dmg: 12, height: 'mid', reach: 140, kind: 'special', strength: 'special', chip: true, knockdown: 'soft', rush: true }), // S1 Nukitsuke Rekka, light: advancing nukitsuke RUSH STRIKE per the bible §1.3 OVERRIDE (12f/4f/20f, -8 on block, soft KD, chip), NOT a projectile
+    blastHeavy: mv({ startup: 14, active: 4, recovery: 26, hitstun: 24, blockstun: 19, dmg: 14, height: 'mid', reach: 145, kind: 'special', strength: 'special', chip: true, knockdown: 'soft', rush: true }), // S1 Nukitsuke Rekka, heavy: RUSH STRIKE, chip, NOT a projectile (-10 on block)
+    airJab: mv({ startup: 5, active: 6, recovery: 0, hitstun: 14, blockstun: 10, dmg: 5, height: 'high', reach: 120, kind: 'air', strength: 'light', antiAir: true }),
+    airKick: mv({ startup: 7, active: 99, recovery: 0, hitstun: 18, blockstun: 14, dmg: 9, height: 'high', reach: 125, kind: 'air', strength: 'medium' }), // the ONE diagonal kesagiri at the apex (flagged game invention); NO cross-up
+    throw: mv({ startup: 5, active: 3, recovery: 20, hitstun: 0, blockstun: 0, dmg: 8, height: 'throw', reach: 70, kind: 'throw', strength: 'medium', knockdown: 'hard', unblockable: true }),
+  };
   // Sora — rushdown, Ninjutsu / twin kunai (characters/sora-hayashi.md).
   // HP 88, walk 215, dmg x0.85, 3f jab class, thrusts 3-5f +3 hit / -1
   // block, sweep 9f -13 hard KD, overhead 20f high tsuki, one air dash
@@ -1713,6 +1815,7 @@
     if (def.key === 'jae') return { hp: 105, walk: 170, jumpV: -660, dmgMul: 1.05, airDash: false, crossup: false };
     if (def.key === 'eun') return { hp: 85, walk: 220, jumpV: -680, dmgMul: 0.85, airDash: false, crossup: false }; // assassin stats, but NO air dash/cross-up (bible override)
     if (def.key === 'dong-hyuk') return { hp: 105, walk: 170, jumpV: -660, dmgMul: 1.05, airDash: false, crossup: false }; // brawler stats (Akira/Jae's); second-slowest walk in the faction after Tae
+    if (def.key === 'rei') return { hp: 100, walk: 175, jumpV: -660, dmgMul: 1.0, airDash: false, crossup: false }; // shoto stats (Renji's), but NO fireball — the bible §1.3 override
     const a = ARCHETYPES[def.archetype] || ARCHETYPES.balanced;
     return { hp: a.hp, walk: a.walk, jumpV: -660, dmgMul: a.dmgMul, airDash: !!a.airDash, crossup: !!a.crossup };
   }
@@ -1733,13 +1836,14 @@
     if (def.key === 'jae') return JAE_MOVES;
     if (def.key === 'eun') return EUN_MOVES;
     if (def.key === 'dong-hyuk') return DONGHYUK_MOVES;
+    if (def.key === 'rei') return REI_MOVES;
     return buildArchetypeMoves(def);
   }
   // Test hooks (headless verification reads these, never the UI).
   window.FG_ROSTER = ROSTER;
   window.FG_FACTIONS = FACTIONS;
   window.FG_ARCHETYPES = ARCHETYPES;
-  window.FG_MOVES = { ember: EMBER_MOVES, kage: KAGE_MOVES, 'mei-lin': MEILIN_MOVES, renji: RENJI_MOVES, akira: AKIRA_MOVES, yuki: YUKI_MOVES, daichi: DAICHI_MOVES, sora: SORA_MOVES, kenji: KENJI_MOVES, 'min-jun': MINJUN_MOVES, hana: HANA_MOVES, tae: TAE_MOVES, 'soo-ah': SOOAH_MOVES, jae: JAE_MOVES, eun: EUN_MOVES, 'dong-hyuk': DONGHYUK_MOVES };
+  window.FG_MOVES = { ember: EMBER_MOVES, kage: KAGE_MOVES, 'mei-lin': MEILIN_MOVES, renji: RENJI_MOVES, akira: AKIRA_MOVES, yuki: YUKI_MOVES, daichi: DAICHI_MOVES, sora: SORA_MOVES, kenji: KENJI_MOVES, 'min-jun': MINJUN_MOVES, hana: HANA_MOVES, tae: TAE_MOVES, 'soo-ah': SOOAH_MOVES, jae: JAE_MOVES, eun: EUN_MOVES, 'dong-hyuk': DONGHYUK_MOVES, rei: REI_MOVES };
   window.FG_MOVES_FOR = (key) => fighterMoves(FIGHTERS[key]);
   window.FG_STATS_FOR = (key) => fighterStats(FIGHTERS[key]);
   window.FG_ADV = adv;
@@ -1749,8 +1853,8 @@
   const TEX = {};
   let assetsLoaded = false, assetsLoading = false;
   // v0.7.1 — startup loading screen: REAL progress, not a fake timer.
-  // loadState tracks the actual files being fetched: 80 sprite sheets
-  // (Ember + Kage + Mei-Lin + Renji + Akira + Yuki + Daichi + Sora + Kenji + Min-jun + Hana + Tae + Soo-ah + Jae + Eun + Dong-hyuk × 5) + 4 stage images = 84 assets. The 26
+  // loadState tracks the actual files being fetched: 85 sprite sheets
+  // (Ember + Kage + Mei-Lin + Renji + Akira + Yuki + Daichi + Sora + Kenji + Min-jun + Hana + Tae + Soo-ah + Jae + Eun + Dong-hyuk + Rei × 5) + 4 stage images = 89 assets. The 25
   // stand-in fighters are canvas-drawn at runtime — they are NOT loading
   // assets and never count toward the bar. Test hook: window.FG_LOAD.
   const loadState = { total: 0, done: 0, failed: [], current: '' };
@@ -1774,8 +1878,8 @@
     if (assetsLoading) { const t = setInterval(() => { if (assetsLoaded) { clearInterval(t); cb(); } }, 100); return; }
     assetsLoading = true;
     const jobs = [];
-    const LOAD_LABELS = { ember: 'Ember', kage: 'Kage', 'mei-lin': 'Mei-Lin', renji: 'Renji', akira: 'Akira', yuki: 'Yuki', daichi: 'Daichi', sora: 'Sora', kenji: 'Kenji', 'min-jun': 'Min-jun', hana: 'Hana', tae: 'Tae', 'soo-ah': 'Soo-ah', jae: 'Jae', eun: 'Eun', 'dong-hyuk': 'Dong-hyuk' };
-    ['ember', 'kage', 'mei-lin', 'renji', 'akira', 'yuki', 'daichi', 'sora', 'kenji', 'min-jun', 'hana', 'tae', 'soo-ah', 'jae', 'eun', 'dong-hyuk'].forEach((k) => ['01-simple-combos', '02-special-combos', '03-special-moves', '04-movement-defense', '05-walk']
+    const LOAD_LABELS = { ember: 'Ember', kage: 'Kage', 'mei-lin': 'Mei-Lin', renji: 'Renji', akira: 'Akira', yuki: 'Yuki', daichi: 'Daichi', sora: 'Sora', kenji: 'Kenji', 'min-jun': 'Min-jun', hana: 'Hana', tae: 'Tae', 'soo-ah': 'Soo-ah', jae: 'Jae', eun: 'Eun', 'dong-hyuk': 'Dong-hyuk', rei: 'Rei' };
+    ['ember', 'kage', 'mei-lin', 'renji', 'akira', 'yuki', 'daichi', 'sora', 'kenji', 'min-jun', 'hana', 'tae', 'soo-ah', 'jae', 'eun', 'dong-hyuk', 'rei'].forEach((k) => ['01-simple-combos', '02-special-combos', '03-special-moves', '04-movement-defense', '05-walk']
       .forEach((s) => jobs.push({ name: k + '_' + s, url: FIGHTERS[k].dir + s + '.png', label: LOAD_LABELS[k] + ' ' + s + ' sprites' })));
     STAGES.forEach((s, i) => jobs.push({ name: 'stage_' + i, url: s.file, label: s.name + ' stage' }));
     loadState.total = jobs.length; loadState.done = 0; loadState.failed = [];
@@ -1961,7 +2065,7 @@
             h('p', {}, h('b', {}, 'Xbox controller: '), 'D-pad or left stick move · A jump · X punch · Y kick · RB special (hold a direction for slam / blast / cyclone) · LB dash (Kage and Sora: air dash) · B throw · LT block (hold) · Start pause. Right stick, RT and Back/View do nothing.'),
             h('p', {}, h('b', {}, 'The match: '), 'Best of 3 rounds, 99-second timer. Chip damage only from specials — and chip can never KO. Throws are unblockable but techable. Wake up blocking, delay-tech, backdash, jump, or eat the meaty.')),
           this.padLine(),
-          h('p', { className: 'foot' }, 'v0.7.18 · Fighting Universe · traditional 2D fighting — flat ground, no platforms, no stocks'));
+          h('p', { className: 'foot' }, 'v0.7.19 · Fighting Universe · traditional 2D fighting — flat ground, no platforms, no stocks'));
       } else if (this.step === 1) {
         // FIGHTER SELECT — all 42, grouped by faction
         body = h('div', { className: 'menu-card wide' },
@@ -2095,6 +2199,29 @@
       const a = this.anims;
       if (!a) return null;
       const k = this.def.key;
+      if (k === 'rei') {
+        // Rei (characters/rei-amamiya.md): the four special slots map
+        // onto her bible's S1-S4, NOT onto the generic shapes. See
+        // REI_MOVES — the blast pair is NOT split and NOT a projectile
+        // (bible §1.3 override: advancing nukitsuke rush strikes), the
+        // DP slot (S4 Kiriage) is a STRIKE with feet planted, the
+        // cyclone slot (S2 Uke Nagashi) is a PARRY, and the slam slot
+        // (S3 Tsuka Ate) is a COMMAND GRAB with the blade off.
+        switch (name) {
+          case 'uppercut': return { anim: a.special_4_rei_kiriage, phase: true }; // S4 Kiriage as the DP STRIKE (AA, feet planted — a rising cut, NOT a dragon punch)
+          case 'cyclone': return { anim: a.special_2_rei_uke_nagashi, phase: true }; // S2 Uke Nagashi (kind 'parry', high/mid only, never a projectile reflect)
+          case 'slam': return { anim: a.special_3_rei_tsuka_ate, phase: true }; // S3 Tsuka Ate (command grab, kind 'throw', blade OFF, 80px reach, hard KD)
+          case 'blastLight': case 'blastHeavy': return { anim: a.special_1_rei_nukitsuke_rekka, phase: true }; // S1 Nukitsuke Rekka (rush strikes, NOT a projectile)
+          case 'crouchPunch': return { anim: a.special_4_rei_kiriage, idx: 0 }; // kiriage dip frame (03-4-1) as the cr. attack
+          case 'sweep': return { anim: a.simple_combo_3_rei_suriage, idx: 2 }; // gedan kesagiri low IS frame 2 of Suriage (A3 hit 3)
+          case 'overhead': return { anim: a.simple_combo_1_rei_nukitsuke, idx: 3 }; // shomen giri vertical centre cut (A1 hit 4), tagged high
+          case 'stepKick': return { anim: a.special_combo_4_rei_kiriage_turn, idx: 2 }; // fumikomi stomp stepping in (B4 hit 3), K is low only
+          case 'airJab': return { anim: a.jump, idx: 2 };
+          case 'airKick': return { anim: a.jump, idx: 1 }; // the ONE diagonal kesagiri at the apex
+          case 'throw': return { anim: a.special_3_rei_tsuka_ate, idx: 0 }; // S3 hilt-reach pose as the grab pose — flagged: needs a drawn throw frame later
+          default: return null;
+        }
+      }
       if (k === 'dong-hyuk') {
         // Dong-hyuk (characters/dong-hyuk-bae.md): the four special
         // slots map onto his bible's S1-S4, NOT onto the generic
@@ -2512,6 +2639,7 @@
         if (k === 'jae') return 'simple_combo_1_jae_eight_limbs';
         if (k === 'eun') return 'simple_combo_1_eun_tiger_claw';
         if (k === 'dong-hyuk') return 'simple_combo_1_donghyuk_sermon';
+        if (k === 'rei') return 'simple_combo_1_rei_nukitsuke';
         return null;
       }
       if (k === 'ember') return 'simple_combo_2_hook_kick';
@@ -2530,6 +2658,7 @@
       if (k === 'jae') return 'simple_combo_2_jae_plum_clinch';
       if (k === 'eun') return 'simple_combo_2_eun_harimau_pounce';
       if (k === 'dong-hyuk') return 'simple_combo_2_donghyuk_confession';
+      if (k === 'rei') return 'simple_combo_2_rei_uke_nagashi';
       return null;
     }
     tryPunch() {
@@ -2578,6 +2707,7 @@
         else if (k === 'jae') { pre = 'special_combo_' + n + '_jae_'; names = { 1: 'clinch_flow', 2: 'sok_exchange', 3: 'khao_bomb', 4: 'clinch_turn' }; }
         else if (k === 'eun') { pre = 'special_combo_' + n + '_eun_'; names = { 1: 'pukulan_chain', 2: 'harimau_swap', 3: 'twin_claw_x', 4: 'tiger_turn' }; }
         else if (k === 'dong-hyuk') { pre = 'special_combo_' + n + '_donghyuk_'; names = { 1: 'litany', 2: 'two_hands', 3: 'long_coat', 4: 'turn_the_other_cheek' }; }
+        else if (k === 'rei') { pre = 'special_combo_' + n + '_rei_'; names = { 1: 'so_giri', 2: 'shiho_giri', 3: 'nukiuchi', 4: 'kiriage_turn' }; }
         else { pre = 'special_combo_' + n + '_shadow_'; names = { 1: 'rush', 2: 'cyclone', 3: 'slam', 4: 'flurry' }; }
         if (this.startAttack(pre + names[n])) { this.spCdF = Math.round(1.2 * 60); return true; }
       }
