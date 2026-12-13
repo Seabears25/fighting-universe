@@ -1633,6 +1633,99 @@ fighting-game-spritesheet/
   1st card, nth=14; Kenji is real since v0.7.11). Pushed live to
   GitHub Pages (commit 91f85d1; index.html, main.js, his atlas and all 5
   sheets return 200).
+- **v0.7.16 (Dec 13):** JAE "SHADOW" SHIN JOINS AS A REAL
+  FIGHTER — the twelfth Mei-Lin-pipeline fighter (fourteenth real
+  sprite overall, after Ember, Kage, Mei-Lin, Renji, Akira, Yuki,
+  Daichi, Sora, Kenji, Min-jun, Hana, Tae and Soo-ah). His 5
+  sheets (`assets/jae/`, 68 frames, 20 animations, idle robust
+  height 355px) were drawn from his bible
+  (`characters/jae-shin.md`) and clean-gridded with
+  `fighting-game-spritesheet/jae/build_jae.py`. Bible and roster
+  agree (Night Dogs, Muay Thai elbows and knees, bare chest, sak
+  yant tattoos, shorts, Brawler); every move is expressible with
+  existing kinds — **no new engine kind, no engine change at
+  all**. Sheets on pure BLACK (facing right throughout, no
+  mixed-facing flaw), so stage A keys the background ONLY if the
+  border median is bright (mean > 30) — keying black would eat
+  his black shorts and hair. **One uniform scale per sheet**
+  anchored to a reference upright pose at 360px (01 jab 321, 02
+  jab 312, 03 guard recovery 432, 04 idle 348) per the EXTENSION
+  RULE (§2.12); stage-D SKIP = duck (04-1-1..1-3), S1 dip
+  (03-1-1), takeoff (04-3-1), jump (04-3-2/3-3); AIRBORNE =
+  04-3-2, 04-3-3. 0 frames rescaled in stage D; stage E planted
+  11; stage F scaled 0, dropped 0, emitted **0 ext rects** —
+  every frame fits [14,498] at full body scale (minimum margin
+  33px), so Jae needed no extension; F2 erased 100 foreign
+  fragments. One pipeline anomaly caught in audit and fixed: the
+  first build dropped 03-3-1's teep support leg as "foreign"
+  (8.2px gap through the black shorts vs the 8px RULE-2
+  threshold; robustH 180 vs idle 355, a severed figure) — RULE-2
+  threshold 8→12px with an explanatory comment (the only
+  component that rule dropped on his sheets; F2 still cleans true
+  foreign bits); rebuilt, leg kept. Art fixes: elbows the
+  generator kept drawing as punches (01 R1C2/R3C4, 02 R2C1/R2C2,
+  03 R3C3) spliced from a dedicated 2-pose elbow sheet, and
+  02-4-1's uppercut elbow spliced into 03-1-2 (pure-black
+  backgrounds, seamless); 01 R2C1's second clinching figure
+  edited to a single figure (bible violation); 01 R4C1 low
+  roundhouse lowered by edit. Known flaws (atlas
+  `known_flaws`): spliced elbows' tattoo pattern differs
+  slightly; 03-1-3 S1 recovery elbow cocked behind the head;
+  01-3-2 low roundhouse at body height (01-4-1 lower, angled);
+  clinch grips grip empty air (01-2-1, 01-2-2, 03-2-2); 02-4-1
+  pivot reads arm-across-face; 02-2-3 hands reach to the knee;
+  B1 clinch knees ×2 one drawn frame, one engine hit; 03-4-1
+  step-back foot off the ground; 04-3-2 flying knee tucked/soft
+  read; dash forward run-like; dash back near-identical;
+  tattoo/shorts pattern varies slightly, tattoos never
+  disappear; throw uses the S2 open-arms pose (03-2-1, no drawn
+  throw frame yet).
+  Moves (MECHANICS.md §1.14): brawler HP 105, walk 170, ×1.05,
+  jab 5f class, no air dash, no cross-up, no projectile (no
+  Tiger Shot); every kick body height or below (no high
+  roundhouse, no spinning elbow sok klap — Min-jun keeps the
+  high kicks); his uppercut is an ELBOW (sok ngat). Slot mapping:
+  uppercut → S1 Sok Ngat Rising DP strike (feet planted, AA
+  invuln 1–10f vs airborne only, −19); cyclone → S4 Khao Yiap
+  advancing STRIKE (kind 'special', rush, −11 — the Min-jun
+  cyclone-strike precedent; no parry special); slam → S2 Chap
+  Kho Clinch COMMAND GRAB (kind 'throw', 12f, dmg 12, reach 85);
+  blast pair → S3 Teep Rekka RUSH STRIKES (light −8 / heavy
+  −10, soft KD, chip). Dmg-0 openers (v0.7.7): A2 hit 1 collar
+  tie, B1 hits 1–2 parry+tie, B4 hit 1 pivot+tie. B finishers
+  ALL STRIKES — no `kinds`, no `knockdowns` (knockdowns still
+  ride ONLY on Soo-ah's B2, ext ONLY on Soo-ah's A1/S4, asserted
+  across all 14 atlases). A3/A4 atlas-only; A3 knockdown
+  atlas-only, the ↓+K sweep is the real hard KD. Verified
+  headless (`verify_jae.py`, 95 checks, 0 errors): load bar
+  74/74, 14 REAL / 28 COMING, move data + advantages,
+  knockdowns/ext additivity across all atlases, A1 23 / A2 21
+  HP, sweep/teep/crouch/overhead 9/8/8/9, S1 14 grounded + 14
+  anti-air, S4 13 + advance + whiff, S3 13/15 + whiff, S2 13 +
+  whiff, throw 11, air flying knee 9, E2 sweep hard downF 51 vs
+  S1 soft 39, E3 B1–B4 15/28/27/21 HP proven from the fight log
+  (all kind 'special', attIdx skipping dmg-0 frames, zero
+  knockdown/tech/throw events, foe never down), E4 plain-frame
+  renderer math both facings (no ext frames), F fight to KO +
+  REMATCH, G zero magenta/blue, walk frame 1 pixel-identical to
+  idle, body-scale consistency (teep frame robustH 344 vs idle
+  355). One verify failure caught and fixed in the data, not
+  the check: atlas A1 damage [4,5,6,7] disagreed with the move
+  table (jab3 straight knee dmg 7) — atlas corrected to
+  [4,5,7,7], A1 deals 23.
+  Test maintenance in this pass: the older suites' counts
+  updated (69 → 74 assets, 70 sheets + 4 stages; 13 → 14 REAL,
+  29 → 28 COMING), the v0.7 suite's stand-in pick moved Jae →
+  Eun "Spider" Jung (faction 2 6th card, nth=19).
+  Full regression green in ONE uninterrupted run: v0.7 96,
+  Mei-Lin 49, Renji 50, Akira 52, Yuki
+  64, Daichi 80, Sora 70, Kenji 89,
+  Min-jun 76, Hana 80, Tae 84, Soo-ah
+  96, Jae 95, dmg0 19, gamepad 28, loadbar
+  12 — **1040 total, 0 failed, 0 console/page
+  errors** (verify/regression_v0716.log). Pushed live to GitHub
+  Pages (commit __COMMIT__; index.html, main.js v0.7.16, his
+  atlas and all 5 sheets return 200).
 - **v0.7.15 (Dec 13):** SOO-AH "MUTE" CHOI JOINS AS A REAL
   FIGHTER + KNOCKDOWN FINISHER STRIKES + THE EXTENSION RULE
   (§2.12) — the eleventh Mei-Lin-pipeline fighter (thirteenth real

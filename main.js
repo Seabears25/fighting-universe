@@ -218,6 +218,62 @@
 // 0.872, so the recovery reads ~13% smaller than the other S4 frames;
 // see fix_sora_fragments.py. The R3C3 cell keeps the severed head+arms
 // half and is unreferenced.
+// v0.7.16 — JAE JOINS AS A REAL FIGHTER. His 5 sheets (assets/jae/)
+// load as real assets (70 sheets + 4 stages = 74). JAE_MOVES is his
+// bible's game mapping (characters/jae-shin.md): BRAWLER, HP 105,
+// walk 170, dmg x1.05, jab 5f, Muay Thai — elbows (sok) and knees
+// (khao), clinch (chap kho), teep; bare chest, sak yant tattoos,
+// shorts. Every kick body height or below (the bible deliberately
+// excludes the high roundhouse and the spinning elbow sok klap —
+// Min-jun keeps the high kicks); his uppercut is an ELBOW (sok ngat),
+// never an uppercut punch. NO projectile anywhere (no Tiger Shot):
+// his ->+L is the S3 Teep Rekka rush strikes (the grappler/brawler
+// rule, MECHANICS.md §1.3). NO air dash, NO cross-up; the flying
+// knee (khao loi) is the jump attack only. Slot mapping
+// (MECHANICS.md §1.14):
+//   uppercut slot (L)      -> S1 Sok Ngat Rising (DP — a STRIKE in
+//                            this engine; a rising uppercut ELBOW,
+//                            feet STAY PLANTED, AA invuln 1-10f vs
+//                            AIRBORNE ONLY, -19 block, soft KD)
+//   cyclone slot (<-+L)    -> S4 Khao Yiap step-up knee (an advancing
+//                            STRIKE, kind 'special', rush: true — the
+//                            Min-jun cyclone-strike precedent; Jae
+//                            has no parry special, his forearm parry
+//                            is the B1 finisher opener)
+//   slam slot (v+L)        -> S2 Chap Kho Clinch (a COMMAND GRAB,
+//                            kind 'throw' — 12f startup, dmg 12,
+//                            reach 85, hard KD, 8f tech window,
+//                            unblockable; the clinch is his damage
+//                            engine)
+//   blast slots (->+L)     -> S3 Teep Rekka RUSH STRIKES, light +
+//                            heavy (teep, knee, elbow stages; NOT a
+//                            projectile, NOT split)
+//   A3/A4 are atlas-only, as with Sora/Akira/Kenji/Min-jun/Hana/Tae/
+//   Soo-ah. The A3 chain's knockdown-on-hit-3 is atlas-only too: the
+//   down+K sweep (A4 low roundhouse frame) is the real hard KD.
+//   Damage-0 openers (v0.7.7 non-hit rule): A2 hit 1 (collar tie),
+//   B1 hits 1-2 (forearm parry, tie) and B4 hit 1 (pivot + tie) are
+//   dmg 0 — the tie/parry deals nothing, the string continues. No B
+//   string carries kinds or knockdowns: every finisher frame is a
+//   strike (B1's alternating clinch knees x2 are one drawn knee
+//   frame, one engine hit). No new engine kind was needed.
+//   Pipeline (build_jae.py, EXTENSION RULE §2.12): ONE uniform scale
+//   per sheet anchored to a reference upright pose at 360px; sheets
+//   drawn on pure black as prompted (border median (0,0,0), so stage
+//   A keys nothing — keying black would eat his black shorts/hair).
+//   Idle robustH 355; 0 frames rescaled in stage D, 0 fit-scaled in
+//   stage F, NO ext rects needed (min margin 33px at full body
+//   scale). ELBOW SPLICES (splice_jae.py): the generator kept
+//   drawing horizontal/downward elbows as punches and S1/S3 elbows
+//   cocked backward; a dedicated folded-wing elbow sheet was spliced
+//   into 01-1-2/3-4, 02-2-1/2-2, 03-3-3 and 02-4-3's uppercut elbow
+//   into 03-1-2. Facing is RIGHT in every frame. The throw uses the
+//   S2 open-arms tie pose (03-2-1) — flagged: needs a drawn throw
+//   frame later, as with Daichi/Sora/Kenji/Min-jun/Hana/Tae/Soo-ah.
+//   Wiring (main.js): chainAnim() and the trySpecial finisher branch
+//   both key on the fighter — Jae needed his own cases in each
+//   (eight_limbs / plum_clinch chains; clinch_flow / sok_exchange /
+//   khao_bomb / clinch_turn finishers).
 // v0.7.15 — SOO-AH JOINS AS A REAL FIGHTER + KNOCKDOWN FINISHER
 // STRIKES + THE EXTENSION RULE. Her 5 sheets (assets/soo-ah/) load as
 // real assets (65 sheets + 4 stages = 69). SOOAH_MOVES is her bible's
@@ -708,8 +764,8 @@
   /* ------------------------------------------------------------ roster */
   // ROSTER.md is the source of truth — this table mirrors it. Working
   // names only; the user names things himself. Ember, Kage, Mei-Lin,
-  // Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana, Tae and
-  // Soo-ah are 'real' (existing sprite sheets); the other 29 are TEMPORARY
+  // Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana, Tae,
+  // Soo-ah and Jae are 'real' (existing sprite sheets); the other 28 are TEMPORARY
   // canvas-drawn stand-ins matched to their style / weapon / colours /
   // silhouette — the select screen says so plainly, and real sheets are
   // drawn one fighter at a time later. Do NOT present stand-ins as
@@ -738,7 +794,7 @@
     { key: 'hana', name: 'HANA', nick: '"Viper" Lee', faction: 2, style: 'Hapkido', weapon: 'knives', archetype: 'mixup', color: '#2ecc71', accent: '#111111', build: 'slim', sprite: 'real', dir: 'assets/hana/', atlas: window.HANA_ATLAS, desc: 'Crop top and cargo pants, joint locks, snake tattoo. Bends you wrong.' },
     { key: 'tae', name: 'TAE', nick: '"Bull" Kim', faction: 2, style: 'Ssireum / boxing', weapon: 'weighted gloves', archetype: 'grappler', color: '#27ae60', accent: '#f9d733', build: 'wide', sprite: 'real', dir: 'assets/tae/', atlas: window.TAE_ATLAS, desc: 'Bomber jacket, thick neck, buzz cut. Picks you up and puts you down.' },
     { key: 'soo-ah', name: 'SOO-AH', nick: '"Mute" Choi', faction: 2, style: 'Jeet Kune Do', weapon: 'nunchaku', archetype: 'rushdown', color: '#111111', accent: '#39ff6a', build: 'slim', sprite: 'real', dir: 'assets/soo-ah/', atlas: window.SOOAH_ATLAS, desc: 'Hoodie up, quiet, fast hands. You hear the nunchaku too late.' },
-    { key: 'jae', name: 'JAE', nick: '"Shadow" Shin', faction: 2, style: 'Muay Thai', weapon: 'elbows and knees', archetype: 'brawler', color: '#e67e22', accent: '#111111', build: 'normal', sprite: 'standin', desc: 'Bare chest, sak yant tattoos, shorts. Eight limbs, all of them hurt.' },
+    { key: 'jae', name: 'JAE', nick: '"Shadow" Shin', faction: 2, style: 'Muay Thai', weapon: 'elbows and knees', archetype: 'brawler', color: '#e67e22', accent: '#111111', build: 'normal', sprite: 'real', dir: 'assets/jae/', atlas: window.JAE_ATLAS, desc: 'Bare chest, sak yant tattoos, shorts. Eight limbs, all of them hurt.' },
     { key: 'eun', name: 'EUN', nick: '"Spider" Jung', faction: 2, style: 'Silat', weapon: 'kerambit knives', archetype: 'assassin', color: '#111111', accent: '#9b59b6', build: 'slim', sprite: 'standin', desc: 'Dark streetwear, hood, low crouching stance. Strikes from the floor.' },
     { key: 'dong-hyuk', name: 'DONG-HYUK', nick: '"Preacher" Bae', faction: 2, style: 'Street boxing', weapon: 'bat wrapped in barbed wire', archetype: 'brawler', color: '#1a1a1a', accent: '#f9d733', build: 'normal', sprite: 'standin', desc: 'Long coat, prayer beads, calm voice. Forgives you after the bat.' },
     // 4. SORYU CORPORATION
@@ -1083,6 +1139,62 @@
     airKick: mv({ startup: 6, active: 99, recovery: 0, hitstun: 17, blockstun: 13, dmg: 8, height: 'high', reach: 120, kind: 'air', strength: 'medium' }), // active until landing; the one downward nunchaku strike at the apex; NO cross-up
     throw: mv({ startup: 5, active: 3, recovery: 20, hitstun: 0, blockstun: 0, dmg: 8, height: 'throw', reach: 70, kind: 'throw', strength: 'medium', knockdown: 'hard', unblockable: true }),
   };
+  // Jae — brawler, Muay Thai / elbows and knees (characters/jae-shin.md).
+  // HP 105, walk 170, dmg x1.05, jab 5f class; elbows fast and
+  // short-range, knees slower with more damage, the clinch grab is
+  // his damage engine. Every kick body height or below (no high
+  // roundhouse, no spinning elbow — the bible's deliberate
+  // exclusions); his uppercut is an ELBOW (sok ngat). NO projectile
+  // anywhere: his ->+L is the advancing Teep Rekka (12f light / 14f
+  // heavy, rush strikes, soft KD — the grappler/brawler rule,
+  // MECHANICS.md §1.3). NO air dash, NO cross-up air kick; the flying
+  // knee (khao loi) is the jump attack only. Slot mapping
+  // (MECHANICS.md §1.14):
+  //   uppercut slot (L)      -> S1 Sok Ngat Rising (DP — a STRIKE in
+  //                            this engine; a rising uppercut elbow,
+  //                            feet STAY PLANTED, AA invuln 1-10f vs
+  //                            AIRBORNE ONLY, -19 block, soft KD)
+  //   cyclone slot (<-+L)    -> S4 Khao Yiap step-up knee (advancing
+  //                            STRIKE, kind 'special', rush: true,
+  //                            chip, soft KD, -11 block — the Min-jun
+  //                            cyclone-strike precedent; no parry
+  //                            special in his bible)
+  //   slam slot (v+L)        -> S2 Chap Kho Clinch (a COMMAND GRAB,
+  //                            kind 'throw' — 12f startup, dmg 12,
+  //                            reach 85, hard KD, 8f tech window,
+  //                            unblockable)
+  //   blast slots (->+L)     -> S3 Teep Rekka RUSH STRIKES, light +
+  //                            heavy (NOT a projectile, NOT split)
+  //   A3/A4 are atlas-only, as with Sora/Akira/Kenji/Min-jun/Hana/Tae/
+  //   Soo-ah. The A3 chain's knockdown-on-hit-3 is atlas-only too:
+  //   the down+K sweep (A4 low roundhouse frame) is the real hard KD.
+  //   Damage-0 openers (v0.7.7 non-hit rule): A2 hit 1 (collar tie)
+  //   is dmg 0 in the chain; B1 hits 1-2 (parry, tie) and B4 hit 1
+  //   (pivot + tie) are dmg 0 in the finisher atlas.
+  const JAE_MOVES = {
+    jab1: mv({ startup: 5, active: 2, recovery: 9, hitstun: 13, blockstun: 9, dmg: 4, height: 'mid', reach: 100, kind: 'normal', strength: 'light' }), // Eight Limbs hit 1 (A1): jab (mat na), lead fist, 5f brawler class, +3/-1
+    jab2: mv({ startup: 6, active: 2, recovery: 10, hitstun: 14, blockstun: 10, dmg: 5, height: 'mid', reach: 90, kind: 'normal', strength: 'light' }), // Eight Limbs hit 2 (A1): horizontal elbow (sok tat) — fast, SHORT range, +3/-1
+    jab3: mv({ startup: 8, active: 3, recovery: 13, hitstun: 17, blockstun: 12, dmg: 7, height: 'mid', reach: 95, kind: 'normal', strength: 'medium' }), // Eight Limbs hit 3 (A1): straight knee (khao trong) — slower, more damage, +2/-3
+    jab4: mv({ startup: 7, active: 3, recovery: 12, hitstun: 17, blockstun: 12, dmg: 7, height: 'mid', reach: 105, kind: 'normal', strength: 'medium' }), // Eight Limbs hit 4 (A1): cross (mat trong) finisher, +3/-2
+    jab5: mv({ startup: 8, active: 3, recovery: 14, hitstun: 19, blockstun: 13, dmg: 9, height: 'mid', reach: 105, kind: 'normal', strength: 'medium' }), // chain hit 5 (unreachable in the 4-hit string; defined for completeness)
+    kick1: mv({ startup: 8, active: 3, recovery: 12, hitstun: 0, blockstun: 0, dmg: 0, height: 'mid', reach: 85, kind: 'normal', strength: 'light' }), // Plum Clinch hit 1 (A2): double collar tie (chap kho), dmg 0 — the v0.7.7 non-hit rule: the tie deals nothing, the knees do
+    kick2: mv({ startup: 8, active: 3, recovery: 13, hitstun: 17, blockstun: 12, dmg: 6, height: 'mid', reach: 95, kind: 'normal', strength: 'medium' }), // Plum Clinch hit 2 (A2): diagonal knee (khao chiang) to the ribs, +2/-3
+    kick3: mv({ startup: 7, active: 3, recovery: 13, hitstun: 18, blockstun: 12, dmg: 7, height: 'mid', reach: 90, kind: 'normal', strength: 'medium' }), // Plum Clinch hit 3 (A2): uppercut elbow (sok ngat) launcher — an ELBOW, not a punch, +3/-3
+    kick4: mv({ startup: 10, active: 3, recovery: 16, hitstun: 20, blockstun: 13, dmg: 8, height: 'mid', reach: 120, kind: 'normal', strength: 'medium' }), // Plum Clinch hit 4 (A2): roundhouse (te tat) BODY height finisher, +2/-5 — never a high kick
+    kick5: mv({ startup: 11, active: 3, recovery: 18, hitstun: 21, blockstun: 14, dmg: 10, height: 'mid', reach: 120, kind: 'normal', strength: 'heavy' }), // chain hit 5 (unreachable in the 4-hit string; defined for completeness)
+    crouchPunch: mv({ startup: 8, active: 3, recovery: 13, hitstun: 20, blockstun: 12, dmg: 8, height: 'mid', reach: 95, kind: 'normal', strength: 'medium', antiAir: true, invuln: { vs: 'air', from: 0, to: 5 } }), // S1 dip frame (03-1-1) as the cr. attack: deep knee dip, anti-air, +5/-3
+    sweep: mv({ startup: 10, active: 3, recovery: 22, hitstun: 0, blockstun: 12, dmg: 9, height: 'low', reach: 115, kind: 'normal', strength: 'medium', knockdown: 'hard' }), // low roundhouse (te chiang, A4 frame 1, 01-4-1): -12 on block, hard KD — the real knockdown
+    overhead: mv({ startup: 20, active: 3, recovery: 15, hitstun: 19, blockstun: 13, dmg: 9, height: 'high', reach: 95, kind: 'normal', strength: 'medium' }), // uppercut elbow (sok ngat, A2 hit 3, 01-2-3), TAGGED high, reactable 20f, +2/-4
+    stepKick: mv({ startup: 9, active: 3, recovery: 13, hitstun: 17, blockstun: 11, dmg: 8, height: 'mid', reach: 130, kind: 'normal', strength: 'medium' }), // straight teep (thip trong, A3 hit 1, 01-3-1), the advancing normal — longest normal reach, +2/-4
+    uppercut: mv({ startup: 6, active: 3, recovery: 28, hitstun: 28, blockstun: 11, dmg: 13, height: 'high', reach: 100, kind: 'special', strength: 'special', chip: true, antiAir: true, knockdown: 'soft', invuln: { vs: 'air', from: 0, to: 9 } }), // S1 Sok Ngat Rising as the DP STRIKE: -19 on block, AA invuln 1-10f vs AIRBORNE ONLY, feet stay planted (rises on toes, NOT a dragon punch, NOT an uppercut punch)
+    cyclone: mv({ startup: 13, active: 4, recovery: 22, hitstun: 23, blockstun: 14, dmg: 12, height: 'mid', reach: 110, kind: 'special', strength: 'special', chip: true, knockdown: 'soft', rush: true }), // S4 Khao Yiap step-up knee as an advancing STRIKE: -11 on block, rush advance, soft KD — NOT a parry (his bible has no parry special)
+    slam: mv({ startup: 12, active: 3, recovery: 26, hitstun: 0, blockstun: 0, dmg: 12, height: 'throw', reach: 85, kind: 'throw', strength: 'medium', knockdown: 'hard', unblockable: true }), // S2 Chap Kho Clinch as a COMMAND GRAB: 12f startup, dmg 12 (the clinch is his damage engine), reach 85, hard KD, 8f tech window, unblockable, long whiff recovery (the open arms)
+    blastLight: mv({ startup: 12, active: 4, recovery: 20, hitstun: 23, blockstun: 15, dmg: 12, height: 'mid', reach: 130, kind: 'special', strength: 'special', chip: true, knockdown: 'soft', rush: true }), // S3 Teep Rekka, light: RUSH STRIKE (teep, knee, elbow), NOT a projectile (-8 on block)
+    blastHeavy: mv({ startup: 14, active: 4, recovery: 26, hitstun: 24, blockstun: 19, dmg: 14, height: 'mid', reach: 135, kind: 'special', strength: 'special', chip: true, knockdown: 'soft', rush: true }), // S3 Teep Rekka, heavy: RUSH STRIKE, NOT a projectile (-10 on block; blockstun 19 so adv() reports -10)
+    airJab: mv({ startup: 5, active: 6, recovery: 0, hitstun: 14, blockstun: 10, dmg: 5, height: 'high', reach: 100, kind: 'air', strength: 'light', antiAir: true }),
+    airKick: mv({ startup: 7, active: 99, recovery: 0, hitstun: 18, blockstun: 14, dmg: 9, height: 'high', reach: 110, kind: 'air', strength: 'medium' }), // the ONE flying knee (khao loi) at the apex; NO cross-up
+    throw: mv({ startup: 5, active: 3, recovery: 20, hitstun: 0, blockstun: 0, dmg: 10, height: 'throw', reach: 75, kind: 'throw', strength: 'medium', knockdown: 'hard', unblockable: true }),
+  };
   // Sora — rushdown, Ninjutsu / twin kunai (characters/sora-hayashi.md).
   // HP 88, walk 215, dmg x0.85, 3f jab class, thrusts 3-5f +3 hit / -1
   // block, sweep 9f -13 hard KD, overhead 20f high tsuki, one air dash
@@ -1392,6 +1504,7 @@
     if (def.key === 'hana') return { hp: 92, walk: 190, jumpV: -660, dmgMul: 0.90, airDash: false, crossup: false };
     if (def.key === 'tae') return { hp: 115, walk: 145, jumpV: -660, dmgMul: 1.15, airDash: false, crossup: false };
     if (def.key === 'soo-ah') return { hp: 88, walk: 215, jumpV: -680, dmgMul: 0.85, airDash: false, crossup: false };
+    if (def.key === 'jae') return { hp: 105, walk: 170, jumpV: -660, dmgMul: 1.05, airDash: false, crossup: false };
     const a = ARCHETYPES[def.archetype] || ARCHETYPES.balanced;
     return { hp: a.hp, walk: a.walk, jumpV: -660, dmgMul: a.dmgMul, airDash: !!a.airDash, crossup: !!a.crossup };
   }
@@ -1409,13 +1522,14 @@
     if (def.key === 'hana') return HANA_MOVES;
     if (def.key === 'tae') return TAE_MOVES;
     if (def.key === 'soo-ah') return SOOAH_MOVES;
+    if (def.key === 'jae') return JAE_MOVES;
     return buildArchetypeMoves(def);
   }
   // Test hooks (headless verification reads these, never the UI).
   window.FG_ROSTER = ROSTER;
   window.FG_FACTIONS = FACTIONS;
   window.FG_ARCHETYPES = ARCHETYPES;
-  window.FG_MOVES = { ember: EMBER_MOVES, kage: KAGE_MOVES, 'mei-lin': MEILIN_MOVES, renji: RENJI_MOVES, akira: AKIRA_MOVES, yuki: YUKI_MOVES, daichi: DAICHI_MOVES, sora: SORA_MOVES, kenji: KENJI_MOVES, 'min-jun': MINJUN_MOVES, hana: HANA_MOVES, tae: TAE_MOVES, 'soo-ah': SOOAH_MOVES };
+  window.FG_MOVES = { ember: EMBER_MOVES, kage: KAGE_MOVES, 'mei-lin': MEILIN_MOVES, renji: RENJI_MOVES, akira: AKIRA_MOVES, yuki: YUKI_MOVES, daichi: DAICHI_MOVES, sora: SORA_MOVES, kenji: KENJI_MOVES, 'min-jun': MINJUN_MOVES, hana: HANA_MOVES, tae: TAE_MOVES, 'soo-ah': SOOAH_MOVES, jae: JAE_MOVES };
   window.FG_MOVES_FOR = (key) => fighterMoves(FIGHTERS[key]);
   window.FG_STATS_FOR = (key) => fighterStats(FIGHTERS[key]);
   window.FG_ADV = adv;
@@ -1425,8 +1539,8 @@
   const TEX = {};
   let assetsLoaded = false, assetsLoading = false;
   // v0.7.1 — startup loading screen: REAL progress, not a fake timer.
-  // loadState tracks the actual files being fetched: 65 sprite sheets
-  // (Ember + Kage + Mei-Lin + Renji + Akira + Yuki + Daichi + Sora + Kenji + Min-jun + Hana + Tae + Soo-ah × 5) + 4 stage images = 69 assets. The 29
+  // loadState tracks the actual files being fetched: 70 sprite sheets
+  // (Ember + Kage + Mei-Lin + Renji + Akira + Yuki + Daichi + Sora + Kenji + Min-jun + Hana + Tae + Soo-ah + Jae × 5) + 4 stage images = 74 assets. The 28
   // stand-in fighters are canvas-drawn at runtime — they are NOT loading
   // assets and never count toward the bar. Test hook: window.FG_LOAD.
   const loadState = { total: 0, done: 0, failed: [], current: '' };
@@ -1450,8 +1564,8 @@
     if (assetsLoading) { const t = setInterval(() => { if (assetsLoaded) { clearInterval(t); cb(); } }, 100); return; }
     assetsLoading = true;
     const jobs = [];
-    const LOAD_LABELS = { ember: 'Ember', kage: 'Kage', 'mei-lin': 'Mei-Lin', renji: 'Renji', akira: 'Akira', yuki: 'Yuki', daichi: 'Daichi', sora: 'Sora', kenji: 'Kenji', 'min-jun': 'Min-jun', hana: 'Hana', tae: 'Tae', 'soo-ah': 'Soo-ah' };
-    ['ember', 'kage', 'mei-lin', 'renji', 'akira', 'yuki', 'daichi', 'sora', 'kenji', 'min-jun', 'hana', 'tae', 'soo-ah'].forEach((k) => ['01-simple-combos', '02-special-combos', '03-special-moves', '04-movement-defense', '05-walk']
+    const LOAD_LABELS = { ember: 'Ember', kage: 'Kage', 'mei-lin': 'Mei-Lin', renji: 'Renji', akira: 'Akira', yuki: 'Yuki', daichi: 'Daichi', sora: 'Sora', kenji: 'Kenji', 'min-jun': 'Min-jun', hana: 'Hana', tae: 'Tae', 'soo-ah': 'Soo-ah', jae: 'Jae' };
+    ['ember', 'kage', 'mei-lin', 'renji', 'akira', 'yuki', 'daichi', 'sora', 'kenji', 'min-jun', 'hana', 'tae', 'soo-ah', 'jae'].forEach((k) => ['01-simple-combos', '02-special-combos', '03-special-moves', '04-movement-defense', '05-walk']
       .forEach((s) => jobs.push({ name: k + '_' + s, url: FIGHTERS[k].dir + s + '.png', label: LOAD_LABELS[k] + ' ' + s + ' sprites' })));
     STAGES.forEach((s, i) => jobs.push({ name: 'stage_' + i, url: s.file, label: s.name + ' stage' }));
     loadState.total = jobs.length; loadState.done = 0; loadState.failed = [];
@@ -1637,12 +1751,12 @@
             h('p', {}, h('b', {}, 'Xbox controller: '), 'D-pad or left stick move · A jump · X punch · Y kick · RB special (hold a direction for slam / blast / cyclone) · LB dash (Kage and Sora: air dash) · B throw · LT block (hold) · Start pause. Right stick, RT and Back/View do nothing.'),
             h('p', {}, h('b', {}, 'The match: '), 'Best of 3 rounds, 99-second timer. Chip damage only from specials — and chip can never KO. Throws are unblockable but techable. Wake up blocking, delay-tech, backdash, jump, or eat the meaty.')),
           this.padLine(),
-          h('p', { className: 'foot' }, 'v0.7.15 · Fighting Universe · traditional 2D fighting — flat ground, no platforms, no stocks'));
+          h('p', { className: 'foot' }, 'v0.7.16 · Fighting Universe · traditional 2D fighting — flat ground, no platforms, no stocks'));
       } else if (this.step === 1) {
         // FIGHTER SELECT — all 42, grouped by faction
         body = h('div', { className: 'menu-card wide' },
           h('h1', {}, h('span', { className: 'ember' }, 'PICK'), ' ', h('span', { className: 'kage' }, 'YOUR FIGHTER')),
-          h('p', { className: 'tag' }, (this.mode === 'arcade' ? 'ARCADE TOURNAMENT · ' : 'VS CPU · ') + 'CPU: ' + DIFFS[this.dIdx].name + ' — tap ⚙ to change. Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana, Tae and Soo-ah have real sprite sheets; the other 29 are temporary stand-in drawings — real art comes one fighter at a time.'),
+          h('p', { className: 'tag' }, (this.mode === 'arcade' ? 'ARCADE TOURNAMENT · ' : 'VS CPU · ') + 'CPU: ' + DIFFS[this.dIdx].name + ' — tap ⚙ to change. Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana, Tae, Soo-ah and Jae have real sprite sheets; the other 28 are temporary stand-in drawings — real art comes one fighter at a time.'),
           FACTIONS.map((fac, fi) =>
             h('div', { className: 'faction-block' },
               h('h3', { style: { color: fac.color } }, fac.name + ' — ' + fac.sub),
@@ -1771,6 +1885,30 @@
       const a = this.anims;
       if (!a) return null;
       const k = this.def.key;
+      if (k === 'jae') {
+        // Jae (characters/jae-shin.md): the four special slots map onto
+        // his bible's S1-S4, NOT onto the generic uppercut/cyclone/slam/
+        // blast shapes. See JAE_MOVES for the slot mapping — the blast
+        // pair is NOT split (light + heavy are both S3 rush strikes),
+        // the DP slot (S1 Sok Ngat Rising) is a STRIKE (an uppercut
+        // ELBOW, feet planted), the cyclone slot (S4 Khao Yiap) is an
+        // advancing STRIKE, not a parry, and the slam slot (S2 Chap Kho
+        // Clinch) is a COMMAND GRAB, not a strike.
+        switch (name) {
+          case 'uppercut': return { anim: a.special_1_jae_sok_ngat_rising, phase: true }; // S1 Sok Ngat Rising as the DP STRIKE (AA, feet planted — a rising uppercut elbow, NOT a dragon punch)
+          case 'cyclone': return { anim: a.special_4_jae_khao_yiap, phase: true }; // S4 Khao Yiap step-up knee (advancing strike, rush)
+          case 'slam': return { anim: a.special_2_jae_chap_kho_clinch, phase: true }; // S2 Chap Kho Clinch (command grab, kind 'throw', 85px reach, hard KD)
+          case 'blastLight': case 'blastHeavy': return { anim: a.special_3_jae_teep_rekka, phase: true }; // S3 Teep Rekka (rush strikes, NOT a projectile)
+          case 'crouchPunch': return { anim: a.special_1_jae_sok_ngat_rising, idx: 0 }; // S1 dip frame as the cr. attack
+          case 'sweep': return { anim: a.simple_combo_4_jae_low_line, idx: 0 }; // the low roundhouse (te chiang) IS frame 0 of Low Line
+          case 'overhead': return { anim: a.simple_combo_2_jae_plum_clinch, idx: 2 }; // uppercut elbow (A2 hit 3), tagged high
+          case 'stepKick': return { anim: a.simple_combo_3_jae_teep_and_knee, idx: 0 }; // straight teep (A3 hit 1), the advancing normal
+          case 'airJab': return { anim: a.jump, idx: 2 };
+          case 'airKick': return { anim: a.jump, idx: 1 }; // the ONE flying knee (khao loi) at the apex
+          case 'throw': return { anim: a.special_2_jae_chap_kho_clinch, idx: 0 }; // S2 open-arms tie pose as the grab pose — flagged: needs a drawn throw frame later
+          default: return null;
+        }
+      }
       if (k === 'soo-ah') {
         // Soo-ah (characters/soo-ah-choi.md): the four special slots map
         // onto her bible's S1-S4, NOT onto the generic uppercut/cyclone/
@@ -2094,7 +2232,7 @@
       if (this.scene) this.scene.log('anim_start', { fighter: this.def.key, move: moveName, anim: a ? a.name : null, idx: step });
     }
     // One source of truth for which atlas animation a punch/kick chain
-    // plays: Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana, Tae and Soo-ah each have their own simple-combo
+    // plays: Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana, Tae, Soo-ah and Jae each have their own simple-combo
     // sheets; stand-ins pass null (no sprite animation, move data only).
     chainAnim(kind) {
       const k = this.def.key;
@@ -2112,6 +2250,7 @@
         if (k === 'hana') return 'simple_combo_1_hana_viper_bite';
         if (k === 'tae') return 'simple_combo_1_tae_bull_rush';
         if (k === 'soo-ah') return 'simple_combo_1_sooah_straight_lead';
+        if (k === 'jae') return 'simple_combo_1_jae_eight_limbs';
         return null;
       }
       if (k === 'ember') return 'simple_combo_2_hook_kick';
@@ -2127,6 +2266,7 @@
       if (k === 'hana') return 'simple_combo_2_hana_kul_nut_key';
       if (k === 'tae') return 'simple_combo_2_tae_satba_grip';
       if (k === 'soo-ah') return 'simple_combo_2_sooah_pak_sao_trap';
+      if (k === 'jae') return 'simple_combo_2_jae_plum_clinch';
       return null;
     }
     tryPunch() {
@@ -2172,6 +2312,7 @@
         else if (k === 'hana') { pre = 'special_combo_' + n + '_hana_'; names = { 1: 'won_circle', 2: 'hwa_blend', 3: 'twin_fang', 4: 'yu_flow_turn' }; }
         else if (k === 'tae') { pre = 'special_combo_' + n + '_tae_'; names = { 1: 'deulbaejigi_chain', 2: 'hook_hip_exchange', 3: 'bull_charge', 4: 'wrestlers_turn' }; }
         else if (k === 'soo-ah') { pre = 'special_combo_' + n + '_sooah_'; names = { 1: 'figure_eight_flow', 2: 'attack_by_drawing', 3: 'chain_wrap', 4: 'broken_rhythm' }; }
+        else if (k === 'jae') { pre = 'special_combo_' + n + '_jae_'; names = { 1: 'clinch_flow', 2: 'sok_exchange', 3: 'khao_bomb', 4: 'clinch_turn' }; }
         else { pre = 'special_combo_' + n + '_shadow_'; names = { 1: 'rush', 2: 'cyclone', 3: 'slam', 4: 'flurry' }; }
         if (this.startAttack(pre + names[n])) { this.spCdF = Math.round(1.2 * 60); return true; }
       }

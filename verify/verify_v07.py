@@ -459,12 +459,13 @@ def section_menu(pg):
     })""")
     check("42 fighter cards on select screen", menu["cards"] == 42, menu["cards"])
     check("6 faction blocks", menu["factions"] == 6, menu["factions"])
-    check("exactly 13 REAL SPRITES (Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana, Tae, Soo-ah — v0.7.15)", menu["real"] == 13, menu["real"])
-    check("29 SPRITE COMING stand-ins", menu["coming"] == 29, menu["coming"])
+    check("exactly 14 REAL SPRITES (Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana, Tae, Soo-ah, Jae — v0.7.16)", menu["real"] == 14, menu["real"])
+    check("28 SPRITE COMING stand-ins", menu["coming"] == 28, menu["coming"])
     check("'temporary stand-in' note is shown in-game", menu["note"])
     shot(pg, "b1-select-all-42")
-    # Pick Jae (19th card overall — faction 2, 5th card) -> CHOOSE STAGE -> FIGHT.
-    # (v0.7.15 picked Soo-ah here; she is a real fighter since v0.7.15.
+    # Pick Eun (20th card overall — faction 2, 6th card) -> CHOOSE STAGE -> FIGHT.
+    # (v0.7.16 picked Jae here; he is a real fighter since v0.7.16.
+    # v0.7.15 picked Soo-ah here; she is a real fighter since v0.7.15.
     # v0.7.14 picked Tae here; he is a real fighter since v0.7.14.
     # v0.7.13 picked Hana here; she is a real fighter since v0.7.13.
     # v0.7.12 picked Min-jun here; he is a real fighter since v0.7.12.
@@ -474,17 +475,17 @@ def section_menu(pg):
     # v0.7.4 picked Yuki; she is real since v0.7.5.
     # v0.7.3 picked Akira; he is real since v0.7.4.
     # v0.7.2 picked Renji; he is real since v0.7.3.)
-    pg.click(".fcard >> nth=18")
+    pg.click(".fcard >> nth=19")
     pg.wait_for_timeout(200)
     pg.click("text=CHOOSE STAGE")
     pg.wait_for_timeout(400)
     st = pg.evaluate("() => ({ kind: window.__FG.kind, tag: document.querySelector('.tag') && document.querySelector('.tag').textContent })")
-    check("stage select shows Jae as the fighter", st["kind"] == "menu" and "JAE" in (st["tag"] or "").upper(), st["tag"])
+    check("stage select shows Eun as the fighter", st["kind"] == "menu" and "EUN" in (st["tag"] or "").upper(), st["tag"])
     pg.click("text=/FIGHT ON/")
     wait_phase(pg, "fight", timeout=10000)
     pg.wait_for_timeout(300)
     st = pg.evaluate("() => ({ kind: window.__FG.kind, p1: window.__FG.p1.def.key, p2: window.__FG.p2.def.key, sprite: window.__FG.p1.def.sprite })")
-    check("stand-in fight starts (Jae vs someone)", st["kind"] == "fight" and st["p1"] == "jae", st)
+    check("stand-in fight starts (Eun vs someone)", st["kind"] == "fight" and st["p1"] == "eun", st)
     check("stand-in p1 is flagged standin", st["sprite"] == "standin", st["sprite"])
     shot(pg, "b2-standin-fight")
     return pg
@@ -978,12 +979,12 @@ def section_endgame(pg):
             check("ladder runs to a CHAMPION screen after 5 wins", "CHAMPION OF THE CITY" in txt)
             shot(pg, "j4-champion")
 
-    # Stand-in fight runs to KO for real (Jae vs a frozen CPU).
+    # Stand-in fight runs to KO for real (Eun vs a frozen CPU).
     pg = fresh_goto(pg, BASE)
     pg.wait_for_timeout(700)
     pg.click(".mode-pick >> nth=1")  # VS CPU
     pg.wait_for_timeout(300)
-    pg.click(".fcard >> nth=18")  # Jae (v0.7.15 used Soo-ah; she is real since v0.7.15)
+    pg.click(".fcard >> nth=19")  # Eun (v0.7.16 used Jae; he is real since v0.7.16)
     pg.wait_for_timeout(200)
     pg.click("text=CHOOSE STAGE")
     pg.wait_for_timeout(300)

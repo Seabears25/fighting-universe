@@ -1429,7 +1429,140 @@ Known flaws (atlas `known_flaws`): mixed facing (01/04/05 left,
 stand-block bar extends both sides like a staff; S4 recovery
 front-on; dash forward reads run-like; dash back near-identical.
 
-### 1.14 Stand-in fighters (the other 29)
+### 1.14 Jae "Shadow" Shin — brawler, Muay Thai / elbows and knees (HP 105, walk 170 px/s, damage ×1.05)
+
+Twelfth Mei-Lin-pipeline fighter, fourteenth real sprite overall
+after Soo-ah (v0.7.16). Bible: `characters/jae-shin.md`. Bare
+chest, sak yant-style tattoos, Muay Thai shorts, barefoot; upright
+square stance, hands high, elbows tight. Elbows (sok) and knees
+(khao) are the identity; the clinch (chap kho) is his damage
+engine; the teep controls range. **Every kick body height or
+below** — the bible deliberately excludes the high roundhouse and
+the spinning elbow (sok klap); Min-jun keeps the high kicks. His
+uppercut is an ELBOW (sok ngat), never an uppercut punch. **No
+projectile (no Tiger Shot), no teleport, no air dash/double jump,
+no thrown weapon, no ground grappling, no clinch as a permanent
+hold, tattoos never disappear** (the bible's bans). **No
+projectile anywhere** — his →+L is the S3 Teep Rekka rush strikes
+(the grappler/brawler rule, §1.3). Chip on blocked specials. The
+jump is a springy hop with ONE flying knee (khao loi) at the apex;
+the flying knee is the jump attack only (S4 is the grounded
+step-up knee, khao yiap).
+
+| Move | Input | Startup | Active | Recovery | Hitstun | Blockstun | Dmg | Height | Reach | Adv hit | Adv block | Notes |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Jab 1 | J | 5 | 2 | 9 | 13 | 9 | 4 | mid | 100 | +3 | −1 | Eight Limbs hit 1 (A1): jab (mat na), lead fist, 5f brawler class |
+| Jab 2 | J | 6 | 2 | 10 | 14 | 10 | 5 | mid | 90 | +3 | −1 | Eight Limbs hit 2 (A1): horizontal elbow (sok tat) — fast, SHORT range |
+| Jab 3 | J | 8 | 3 | 13 | 17 | 12 | 7 | mid | 95 | +2 | −3 | Eight Limbs hit 3 (A1): straight knee (khao trong) — slower, more damage |
+| Jab 4 | J | 7 | 3 | 12 | 17 | 12 | 7 | mid | 105 | +3 | −2 | Eight Limbs hit 4 (A1): cross (mat trong) finisher — NO knockdown |
+| Jab 5 | J | 8 | 3 | 14 | 19 | 13 | 9 | mid | 105 | +3 | −3 | chain hit 5 (unreachable in the 4-hit string; defined for completeness) |
+| Kick 1 | K | 8 | 3 | 12 | 0 | 0 | 0 | mid | 85 | — | — | Plum Clinch hit 1 (A2): double collar tie (chap kho), **dmg 0** — the v0.7.7 non-hit rule, see below |
+| Kick 2 | K | 8 | 3 | 13 | 17 | 12 | 6 | mid | 95 | +2 | −3 | Plum Clinch hit 2 (A2): diagonal knee (khao chiang) to the ribs |
+| Kick 3 | K | 7 | 3 | 13 | 18 | 12 | 7 | mid | 90 | +3 | −3 | Plum Clinch hit 3 (A2): uppercut elbow (sok ngat) launcher — an ELBOW, not a punch |
+| Kick 4 | K | 10 | 3 | 16 | 20 | 13 | 8 | mid | 120 | +2 | −5 | Plum Clinch hit 4 (A2): roundhouse (te tat) BODY height finisher — never a high kick, NO knockdown |
+| Kick 5 | K | 11 | 3 | 18 | 21 | 14 | 10 | mid | 120 | +1 | −6 | chain hit 5 (unreachable in the 4-hit string; defined for completeness) |
+| Crouch HP | ↓+J | 8 | 3 | 13 | 20 | 12 | 8 | mid | 95 | +5 | −3 | anti-air (S1 dip frame 03-1-1), deep knee dip, AA invuln vs air 1–6f |
+| Sweep | ↓+K | 10 | 3 | 22 | 0 | 12 | 9 | low | 115 | KD | −12 | hard knockdown (A4 frame 1, 01-4-1, low roundhouse te chiang) — the real knockdown |
+| Overhead | →+J | 20 | 3 | 15 | 19 | 13 | 9 | high | 95 | +2 | −4 | reactable (20f), uppercut elbow (sok ngat, A2 hit 3, 01-2-3), TAGGED high |
+| Step kick | →+K | 9 | 3 | 13 | 17 | 11 | 8 | mid | 130 | +2 | −4 | straight teep (thip trong, A3 hit 1, 01-3-1), the advancing normal — longest normal reach |
+| Sok Ngat Rising (DP) | L | 6 | 3 | 28 | 28 | 11 | 13 | high | 100 | KD | −19 | S1 as the DP **STRIKE**, AA invuln 1–10f vs AIRBORNE ONLY, soft KD, chip. Feet stay planted (rises on toes, NOT a dragon punch, NOT an uppercut punch) |
+| Khao Yiap | ←+L | 13 | 4 | 22 | 23 | 14 | 12 | mid | 110 | KD | −11 | S4 step-up knee as an advancing **STRIKE** (kind 'special', rush — the Min-jun cyclone-strike precedent), soft KD, chip — NOT a parry (his bible has no parry special) |
+| Chap Kho Clinch | ↓+L | 12 | 3 | 26 | 0 | 0 | 12 | throw | 85 | KD | — | S2 as a **COMMAND GRAB** (kind 'throw') — 12f startup, dmg 12, reach 85, hard KD, 8f tech window, unblockable, long whiff recovery (the open arms) |
+| Teep Rekka (light) | →+L | 12 | 4 | 20 | 23 | 15 | 12 | mid | 130 | KD | −8 | S3 as a **RUSH STRIKE** (teep, knee, elbow stages), soft KD, chip — NOT a projectile |
+| Teep Rekka (heavy) | ↓→+L | 14 | 4 | 26 | 24 | 19 | 14 | mid | 135 | KD | −10 | S3 heavy (blockstun 19, not the archetype 14, so adv() reports the bible's −10) |
+| Air jab | air J | 5 | 6 | — | 14 | 10 | 5 | high | 100 | — | — | air-to-air capable |
+| Air kick | air K | 7 | until landing | — | 18 | 14 | 9 | high | 110 | — | — | the ONE flying knee (khao loi) at the apex; NO cross-up |
+| Throw | J+K / T / THR | 5 | 3 | 20 | 0 | 0 | 10 | throw | 75 | KD | — | hard KD, tech window 8f (uses the S2 open-arms tie pose, 03-2-1, no drawn throw frame yet, like Daichi/Sora/Kenji/Min-jun/Hana/Tae/Soo-ah) |
+
+**Slot mapping (his bible's S1–S4 onto the four special slots):**
+uppercut slot (L) → S1 Sok Ngat Rising as the DP **strike**;
+cyclone slot (←+L) → S4 Khao Yiap as an advancing **STRIKE**
+(kind 'special', rush — the Min-jun precedent; his forearm parry
+is the B1 finisher opener only, he has no parry special); slam
+slot (↓+L) → S2 Chap Kho Clinch as a **COMMAND GRAB** (kind
+'throw'); blastLight (→+L) / blastHeavy (↓→+L) → S3 Teep Rekka
+RUSH STRIKES, light + heavy — the blast pair is NOT split, both
+slots use the special_3 animation. No new engine kind was needed
+for his moves.
+
+**S1 Sok Ngat Rising — a DP strike, feet planted.** 6f startup,
+AA invuln 1–10f vs AIRBORNE ONLY, −19 on block, soft KD. Verified
+in `verify_jae.py` §E: hits a jumping opponent and a grounded foe
+alike for 14 (×1.05); §E2 reads soft-KD downF 39 against the
+sweep's hard 51.
+
+**S4 Khao Yiap — an advancing strike, not a parry.** 13f startup,
+rush advance, −11 on block, soft KD, chip. Verified in §E:
+connects at close range for 13 (×1.05) with p1 advancing and the
+foe down; whiffs out of range.
+
+**S2 Chap Kho Clinch — a command grab.** 12f startup, dmg 12
+(the clinch is his damage engine), reach 85, hard KD, 8f tech
+window, unblockable; the miss recovery (26f) is the open arms.
+Verified in §E: connects at close range for 13 (×1.05) with the
+foe down, whiffs out of range.
+
+**S3 Teep Rekka — rush strikes, not a projectile.** Light
+12f/−8, heavy 14f/−10, both advance during active frames, soft
+KD, chip. Verified in §E: light 13 / heavy 15 (×1.05), foe down,
+p1 advances; whiffs out of range.
+
+**Damage-0 chain/finisher openers — the v0.7.7 non-hit rule.**
+A2 hit 1 (collar tie), B1 hits 1–2 (forearm parry, tie) and B4
+hit 1 (pivot + tie) are dmg 0 in the chain/finisher atlas. Each
+connects, deals nothing, no stun, and the string continues (the
+finisher path skips 0-damage frames). The atlas damage arrays are
+A1 [4, 5, 7, 7], A2 [0, 6, 7, 8], A3 [5, 6, 7, 8], A4 [5, 6, 7,
+8], B1 [0, 0, 7, 8], B2 [6, 7, 7, 8], B3 [5, 6, 7, 9], B4 [0, 6,
+7, 8]. Verified in §E/§E3: A1 23 HP, A2 21 HP, B1–B4
+15/28/27/21 HP (×1.05).
+
+**B finishers are ALL STRIKES.** His B strings carry NO `kinds`
+and NO `knockdowns` (the clinch throw is S2, not a finisher
+frame; B4 hit 3 staggers sideways, a strike). B1's alternating
+clinch knees ×2 are one drawn knee frame, one engine hit.
+Asserted in `verify_jae.py` §C (knockdowns still ride ONLY on
+Soo-ah's B2 and ext ONLY on Soo-ah's A1/S4 across all 14
+atlases) and proven from the fight log in §E3: hits land as kind
+'special' at attIdx [2,3] / [0,1,2,3] / [0,1,2,3] / [1,2,3]
+(dmg-0 frames skipped), zero knockdown/tech/throw events, foe
+never down. A3/A4 are atlas-only, as with
+Sora/Akira/Kenji/Min-jun/Hana/Tae/Soo-ah; the A3 chain's
+knockdown-on-hit-3 is atlas-only too — the ↓+K sweep is the real
+hard KD. The throw uses the S2 open-arms tie pose (03-2-1, no
+drawn throw frame yet).
+
+**EXTENSION RULE (FRAMEWORK.md §2.12) — no ext frames needed.**
+Every frame fits [14,498] at full body scale (minimum margin
+33px), so Jae carries no `ext` rects; the teep frame (01-3-1)
+robustH 344 vs idle 355 proves the extended limb did not shrink
+the body (§G).
+
+Pipeline note (build_jae.py): his sheets are on pure BLACK, so
+stage A keys the background ONLY if the border median is bright
+(mean > 30) — keying black would eat his black shorts and hair.
+**One uniform scale per sheet** anchored to a reference upright
+pose at 360px (01 jab 321, 02 jab 312, 03 guard recovery 432, 04
+idle 348). Stage-D SKIP = duck (04-1-1..1-3), S1 dip (03-1-1),
+takeoff (04-3-1), jump (04-3-2/3-3); AIRBORNE = 04-3-2, 04-3-3.
+Idle robustH 355; 0 frames rescaled in stage D; stage E planted
+11; stage F scaled 0, dropped 0, emitted 0 ext rects; F2 erased
+100 foreign fragments. Elbow poses the generator kept drawing as
+punches were spliced from a dedicated 2-pose elbow sheet (and
+02-4-1's uppercut elbow into 03-1-2) — pure-black backgrounds
+make the splices seamless. Known flaws (atlas `known_flaws`):
+spliced elbows' tattoo pattern differs slightly; 03-1-3 S1
+recovery elbow cocked behind the head; 01-3-2 low roundhouse at
+body height (01-4-1 lower, angled — the sweep frame); clinch
+grips grip empty air (01-2-1 hands clasped, 01-2-2 one hand
+raised, 03-2-2 hands at his own head); 02-4-1 pivot reads
+arm-across-face; 02-2-3 hands reach to the knee; B1 knees ×2 one
+frame; 03-4-1 step-back foot off the ground; 04-3-2 flying knee
+tucked/soft read; dash forward run-like; dash back
+near-identical; tattoo/shorts pattern varies slightly but tattoos
+never disappear.
+
+### 1.15 Stand-in fighters (the other 28)
 
 Same move structure, numbers generated from their archetype
 (`buildArchetypeMoves()` in `main.js`, archetype table in §9):
@@ -1697,9 +1830,9 @@ frame and is flagged here as needing a drawn frame later.
 
 ---
 
-## 11. Stand-in fighters (the other 29)
+## 11. Stand-in fighters (the other 28)
 
-Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana, Tae and Soo-ah use their real sprite sheets. The other 29 are TEMPORARY
+Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana, Tae, Soo-ah and Jae use their real sprite sheets. The other 28 are TEMPORARY
 canvas-drawn stand-ins matched to their ROSTER.md style / weapon / colours /
 silhouette (laser sword glows, bat with wire, butterfly knives, tonfa, war
 fans, and so on). The select screen says "SPRITE COMING" on every stand-in

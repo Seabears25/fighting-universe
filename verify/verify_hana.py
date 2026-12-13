@@ -65,10 +65,10 @@ Hana-specific driving notes (see MECHANICS.md §1.11):
   wrist. The section C check allows exactly those two frames.
 
 Checks:
-  A. load bar — 69 assets (65 sheets + 4 stages), 64/64 done, 0 failed,
+  A. load bar — 74 assets (70 sheets + 4 stages), 64/64 done, 0 failed,
      menu opens.
-  B. roster — 42 cards, 13 REAL SPRITES (Ember, Kage, Mei-Lin, Renji,
-     Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana, Tae, Soo-ah), 29 SPRITE COMING,
+  B. roster — 42 cards, 14 REAL SPRITES (Ember, Kage, Mei-Lin, Renji,
+     Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana, Tae, Soo-ah, Jae), 28 SPRITE COMING,
      Hana's card says REAL SPRITES.
   C. data — HANA_MOVES frame data (jab1 4f +3/-1, jab3 5f +3/-1,
      jab4 strike dmg 7 NOT a throw, kick1 (A2 hit 1) dmg 0 the parry
@@ -251,7 +251,7 @@ def win_match_by_hp(pg):
 
 # ---------------------------------------------------------------- A: load bar
 def section_load(pg):
-    print("\n== A. load bar (69 assets) ==")
+    print("\n== A. load bar (74 assets) ==")
     pg.goto(BASE)
     t0 = time.time()
     load = None
@@ -260,8 +260,8 @@ def section_load(pg):
         if load and load["total"] and load["done"] == load["total"]:
             break
         pg.wait_for_timeout(200)
-    check("load bar counts 69 assets (65 sheets + 4 stages)", load and load["total"] == 69, load)
-    check("load bar reaches 69/69", load and load["done"] == 69, load)
+    check("load bar counts 74 assets (70 sheets + 4 stages)", load and load["total"] == 74, load)
+    check("load bar reaches 74/74", load and load["done"] == 74, load)
     check("zero failed assets", load and load["failed"] == [], load and load["failed"])
     pg.wait_for_timeout(800)
     check("menu opens after load (kind menu)", phase(pg) == "menu", phase(pg))
@@ -282,8 +282,8 @@ def section_menu(pg):
     })""")
     check("42 fighter cards on select screen", menu["cards"] == 42, menu["cards"])
     check("6 faction blocks", menu["factions"] == 6, menu["factions"])
-    check("exactly 13 REAL SPRITES (Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana, Tae, Soo-ah)", menu["real"] == 13, menu["real"])
-    check("29 SPRITE COMING stand-ins", menu["coming"] == 29, menu["coming"])
+    check("exactly 14 REAL SPRITES (Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana, Tae, Soo-ah, Jae)", menu["real"] == 14, menu["real"])
+    check("28 SPRITE COMING stand-ins", menu["coming"] == 28, menu["coming"])
     check("Hana's card says REAL SPRITES", "REAL SPRITES" in menu["hana"], menu["hana"][:120])
     shot(pg, "b1-select-hana-real")
 
