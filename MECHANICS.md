@@ -30,7 +30,7 @@ per frame (meaty). **−3 or worse is punishable** (fastest attack is 3f).
 
 In code: `MOVES` per fighter in `main.js` (`EMBER_MOVES`, `KAGE_MOVES`,
 `MEILIN_MOVES`, `RENJI_MOVES`,
-`buildArchetypeMoves()` for the 37 stand-ins). `adv(move, onHit)` is exposed
+`buildArchetypeMoves()` for the 26 stand-ins). `adv(move, onHit)` is exposed
 as `window.FG_ADV` for the tests.
 
 ### 1.1 Ember — shoto (HP 100, walk 165 px/s, damage ×1.00)
@@ -1704,7 +1704,184 @@ run-like; dash back near-identical; walk frames 2–4 taller
 bent-over crouch, face hidden by hood; hood point/sleeve
 patch varies slightly between sheets; throw uses S3 hook pose.
 
-### 1.16 Stand-in fighters (the other 27)
+### 1.16 Dong-hyuk "Preacher" Bae — brawler, street boxing / barbed-wire bat (HP 105, walk 170 px/s, damage ×1.05)
+
+Fourteenth Mei-Lin-pipeline fighter, sixteenth real sprite
+overall after Eun (v0.7.18). Bible:
+`characters/dong-hyuk-bae.md`. Calm Korean man, long charcoal
+coat to the calves, prayer beads on the **lead wrist**, ONE
+black fingerless glove on the lead hand, and the barbed-wire
+bat in the **REAR hand in every frame** — it never changes
+hands, length, disappears, spins or is thrown. **One hand
+boxes, the other carries the bat**: the lead gloved hand does
+all the punching (jab, cross, hook, uppercut — cross/uppercut
+are lead-hand here because the rear hand holds the bat, per
+the bible), and a punch from the bat hand is a bat strike, not
+a fist. Bat motion is escrima/arnis solo baston (abanico fan,
+banda y banda slash, rompida overhead circling strike,
+sungkiti thrust); **no sinawali** (one bat, one empty boxing
+hand). The barbed wire is a flagged street-weapon invention:
+it justifies **chip on blocked bat strikes (specials only)**
+and never extends reach. Upright stance, guard high, bat
+low/back, calm stillness — not a bladed boxer stance, not a
+horse stance. **All kicks below the knee; ONE low shin kick in
+the whole kit**; never a roundhouse/high kick. **No
+projectile, no teleport, no air dash/double jump, no ground
+grappling, no run**; prayer beads are never a weapon. The jump
+is a short heavy hop with ONE downward rompida at the apex; no
+cross-up. Bat normals are **slower with longer reach than his
+punches** (125–130 vs 95–105) — the trade is the kit, and
+whiffed bat swings are very punishable. He must feel different
+from Jae despite the same brawler shape: bat reach instead of
+elbows/knees. Beats rushdowns overextending into the bat arc;
+loses to zoners and assassins inside it.
+
+| Move | Input | Startup | Active | Recovery | Hitstun | Blockstun | Dmg | Height | Reach | Adv hit | Adv block | Notes |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Jab 1 | J | 5 | 2 | 9 | 13 | 9 | 4 | mid | 100 | +3 | −1 | Sermon hit 1 (A1): jab, lead gloved hand, 5f brawler class |
+| Jab 2 | J | 7 | 3 | 12 | 16 | 11 | 5 | mid | 125 | +2 | −3 | Sermon hit 2 (A1): abanico fan strike with the bat — slower, LONGER reach |
+| Jab 3 | J | 6 | 2 | 10 | 14 | 10 | 6 | mid | 105 | +3 | −1 | Sermon hit 3 (A1): cross, lead hand straight punch as the bat retracts |
+| Jab 4 | J | 9 | 3 | 15 | 19 | 13 | 7 | mid | 130 | +2 | −4 | Sermon hit 4 (A1): banda y banda horizontal bat slash finisher — NO knockdown |
+| Jab 5 | J | 10 | 3 | 17 | 21 | 14 | 9 | mid | 130 | +2 | −5 | chain hit 5 (unreachable in the 4-hit string; defined for completeness) |
+| Kick 1 | K | 5 | 2 | 9 | 13 | 9 | 4 | mid | 100 | +3 | −1 | Confession hit 1 (A2): jab, lead hand, draws the guard up |
+| Kick 2 | K | 8 | 3 | 14 | 17 | 12 | 6 | mid | 130 | +1 | −4 | Confession hit 2 (A2): sungkiti bat thrust to the stomach |
+| Kick 3 | K | 7 | 2 | 11 | 15 | 10 | 6 | mid | 95 | +3 | −2 | Confession hit 3 (A2): hook, lead hand around the guard |
+| Kick 4 | K | 11 | 3 | 18 | 20 | 13 | 8 | mid | 120 | 0 | −7 | Confession hit 4 (A2): rompida overhead bat finisher — biggest whiff recovery, NO knockdown |
+| Kick 5 | K | 12 | 3 | 20 | 21 | 14 | 10 | mid | 120 | +1 | −6 | chain hit 5 (unreachable in the 4-hit string; defined for completeness) |
+| Crouch HP | ↓+J | 8 | 3 | 13 | 20 | 12 | 8 | mid | 95 | +5 | −3 | uppercut (A3 hit 3, 01-3-3): rising lead glove, antiAir, invuln vs air 0–5 |
+| Sweep | ↓+K | 10 | 3 | 22 | 0 | 12 | 9 | low | 125 | KD | −12 | banda y banda low (A4 frame 1, 01-4-1), hard knockdown — the real knockdown |
+| Overhead | →+J | 20 | 3 | 15 | 19 | 13 | 9 | high | 120 | +2 | −4 | reactable (20f), rompida overhead bat strike (A2 hit 4, 01-2-4), TAGGED high |
+| Step kick | →+K | 9 | 3 | 12 | 16 | 11 | 7 | low | 115 | +2 | −3 | low shin kick stepping in (A3 hit 1, 01-3-1) — K is low only, NO knockdown |
+| Preacher's Uppercut (DP) | L | 6 | 3 | 28 | 28 | 11 | 13 | high | 100 | KD | −19 | S4 as the DP **STRIKE** — a REAL boxing uppercut, AA invuln 1–10f vs AIRBORNE ONLY, soft KD, **NO chip** (chip is the wire snag on blocked BAT strikes; this is the fist). Feet stay planted (rises on toes, does NOT jump) |
+| Beads Guard | ←+L | 8 | 12 | 24 | 0 | 0 | 0 | — | 0 | — | — | S2 as **PLANTED ARMOUR** (kind 'armour', NO advance) — bat-bar block, absorbs ONE high/mid melee hit, 7px reduced pushback, then spent; LOWS connect outright; NOT a parry |
+| Collection | ↓+L | 12 | 3 | 26 | 0 | 0 | 12 | throw | 85 | KD | — | S3 as a **COMMAND GRAB** (kind 'throw') — collar grab + bat press, reach 85, hard KD, unblockable |
+| Rompida Drop (light) | →+L | 12 | 4 | 20 | 23 | 15 | 12 | mid | 135 | KD | −8 | S1 as a **RUSH STRIKE** (QCF rekka ×3: banda, sungkiti, rompida), soft KD, chip — NOT a projectile |
+| Rompida Drop (heavy) | ↓→+L | 14 | 4 | 26 | 24 | 19 | 14 | mid | 140 | KD | −10 | S1 heavy |
+| Air jab | air J | 5 | 6 | — | 14 | 10 | 5 | high | 100 | — | — | air-to-air capable |
+| Air kick | air K | 7 | until landing | — | 18 | 14 | 9 | high | 115 | — | — | ONE downward rompida bat strike at the apex; NO cross-up |
+| Throw | J+K / T / THR | 5 | 3 | 20 | 0 | 0 | 10 | throw | 75 | KD | — | hard KD (uses the S3 collar-reach pose, 03-3-1, no drawn throw frame yet, like the other pipeline fighters) |
+
+**Slot mapping (his bible's S1–S4 onto the four special
+slots):** uppercut slot (L) → S4 Preacher's Uppercut as the DP
+**strike**; cyclone slot (←+L) → S2 Beads Guard as **planted
+armour**; slam slot (↓+L) → S3 Collection as a **COMMAND
+GRAB** (kind 'throw'); blastLight (→+L) / blastHeavy (↓→+L) →
+S1 Rompida Drop RUSH STRIKES, light + heavy — the blast pair
+is NOT split, both slots use the special_1 animation. NO new
+engine kind and NO engine change at all in v0.7.18: every move
+is expressible with existing kinds.
+
+**S2 Beads Guard — planted armour, not a parry.** The bible
+(QCB, hold — flagged game invention): he plants the bat across
+his body as a deflecting bar and holds, beads still; blocks
+high/mid for 8–12f with reduced pushback; **loses to lows
+outright**; explicitly **not a parry**. The existing
+`kind: 'armour'` (Tae's Bull Guard) with the `advance` field
+omitted is exactly this: during the 12f active window ONE
+high/mid melee hit is absorbed — no damage, no hitstun, 7px
+reduced pushback — then the armour is spent (a second high/mid
+hit inside the same window connects); lows connect fully;
+throws/projectiles unaffected; the attacker is not stunned
+and their move is not cancelled. Tae walks through the hit;
+Dong-hyuk holds his ground. The fixed 12f window follows the
+Tae/Eun precedent for bible "QCB, hold" specials. Verified in
+`verify_donghyuk.py` §E three ways: mid jab into the window
+absorbed (no damage either way, attacker NOT stunned,
+'armour' in the fight log, p1 moved exactly the 7px pushback
+and did NOT advance, armour spent); low sweep into the window
+connects with no armour event; jab after the window connects.
+
+**S4 Preacher's Uppercut — a DP strike, feet planted.** A
+real boxing uppercut (deep knee dip, glove low/coiled, bat
+back; rises on toes, feet stay planted, does not jump). 6f
+startup, AA invuln 1–10f vs AIRBORNE ONLY, −19 on block, soft
+KD, **no chip** — chip is the barbed-wire snag on blocked
+**bat** strikes, and this is the fist; that differs from the
+prior DP-chip convention on purpose, per the bible. Verified
+in §E: hits a jumping opponent and a grounded foe alike for
+14 (×1.05), blocked S4 chips 0 while blocked S1 chips 2; §E2
+reads soft-KD downF 39 against the sweep's hard 51.
+
+**S3 Collection — a command grab.** 12f startup, dmg 12,
+reach 85, hard KD, unblockable (lead hand collar grab, bat
+presses across the chest, steps through, throws to the
+ground; miss recovery is the extended bat). Verified in §E:
+connects at close range for 13 (×1.05) with the foe down,
+whiffs out of range.
+
+**S1 Rompida Drop — rush strikes, not a projectile.** Light
+12f/−8, heavy 14f/−10, both advance during active frames,
+soft KD, chip (the wire snag). Verified in §E: light 13 /
+heavy 15 (×1.05), foe down, p1 advances; whiffs out of range;
+blocked light chips 2.
+
+**No damage-0 frames.** No parry/tie/grip openers in his
+strings, so no atlas damage array contains a 0. The atlas
+damage arrays are A1 [4, 5, 6, 7], A2 [4, 6, 6, 8], A3 [5, 5,
+7, 8], A4 [5, 6, 7, 7], B1 [5, 5, 7, 9], B2 [6, 6, 7, 8], B3
+[5, 6, 6, 9], B4 [6, 5, 7, 7]. Verified in §E/§E3: A1 22 HP,
+A2 24 HP, B1–B4 26/27/26/25 HP (×1.05).
+
+**B finishers are ALL STRIKES.** His B strings carry NO
+`kinds` and NO `knockdowns` (B4 hit 3 staggers sideways — a
+strike, following the Tae/Jae B4 precedent). Asserted in
+`verify_donghyuk.py` §C (knockdowns still ride ONLY on
+Soo-ah's B2 and ext ONLY on Soo-ah's A1/S4 across all 16
+atlases) and proven from the fight log in §E3: hits land as
+kind 'special' at attIdx [0,1,2,3] each, zero
+knockdown/tech/throw events, foe never down. A3/A4 are
+atlas-only, as with the other pipeline fighters; the A3
+chain's knockdown-on-hit-3 is atlas-only too — the ↓+K sweep
+(A4 banda low frame) is the real hard KD. The throw uses the
+S3 collar-reach pose (03-3-1, no drawn throw frame yet).
+
+**EXTENSION RULE (FRAMEWORK.md §2.12) — no ext frames
+needed.** Every frame fits [14,498] at full body scale
+(minimum margin 19px, frame 03-1-2), so Dong-hyuk carries no
+`ext` rects; the extended abanico frame (01-1-2) robustH 362
+vs idle 356 proves the extended bat did not shrink the body
+(§G). The two B rompida finishers (02-1-4, 02-3-4) read
+robustH ~1.11× idle because the bat is overhead; shrinking
+them to the band would morph the body to fit the bat, so they
+skip stage D (FRAMEWORK §2.7 metric-artefact precedent) and
+§G asserts a named ≤1.15× bound for exactly those two frames.
+
+Pipeline note (build_donghyuk.py): his sheets are on pure
+BLACK, so stage A keys the background ONLY if the border
+median is bright (all five medians (0,0,0) — nothing keyed;
+keying would eat the charcoal coat). **One uniform scale per
+sheet** anchored to a reference upright pose at 360px (01 jab
+365, 02 jab 348, 03 S2 guard recovery 413, 04 idle 347).
+Stage-D SKIP = duck (04-1-1..1-3), S4 dip (03-4-1), jump
+takeoff/apex/descent (04-3-1..3-3), B rompida finishers
+(02-1-4, 02-3-4). Idle robustH 356; stage D rescaled 0; stage
+E planted 0; stage F scaled 0, dropped 0, emitted 0 ext rects;
+F2 erased 7 foreign fragments. Sheet 01 v1 drew the A3 shin
+kick at hip height (bible violation), hooks as straight
+punches, the A3 uppercut as a crouched guard, the A4
+banda-low at waist height and rompida two-handed — fixed by
+one targeted edit (kick lowered angled-down to standing-knee
+height, hook bent, uppercut glove rising high, banda-low at
+knee height, rompida one-handed with the lead glove guarding
+the chin); sheet 02 hooks/rompida grips likewise. Facing
+RIGHT throughout. Known flaws (atlas `known_flaws`): in
+several bat-strike frames the lead glove rides close to the
+bat grip as the rear arm reaches forward (lead hand does not
+grip the bat, but the hands read close at sprite size);
+generator also drew a glove on the rear bat hand in most
+frames and a bead bracelet on the rear wrist in some (lead
+glove/beads correct every frame — extra, not a hand-change);
+shin kick boot at standing-knee height, not ankle; hooks
+compact rather than wide; banda-low/sweep bat at knee height,
+not ankle; 03-1-3 lead arm thrown up behind the head rather
+than guarding; 03-3-3 bat rests behind the shoulders rather
+than pressed across the chest; idle/walk/block bat angles
+down-forward across the legs rather than pointing back; dash
+back near-identical small steps; coat length/hair parting
+vary slightly; throw uses S3 collar-reach pose.
+
+### 1.17 Stand-in fighters (the other 26)
+
 
 
 Same move structure, numbers generated from their archetype
@@ -1973,11 +2150,11 @@ frame and is flagged here as needing a drawn frame later.
 
 ---
 
-## 11. Stand-in fighters (the other 27)
+## 11. Stand-in fighters (the other 26)
 
-Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana, Tae, Soo-ah, Jae and Eun use their real sprite sheets. The other 27 are TEMPORARY
+Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana, Tae, Soo-ah, Jae, Eun and Dong-hyuk use their real sprite sheets. The other 26 are TEMPORARY
 canvas-drawn stand-ins matched to their ROSTER.md style / weapon / colours /
-silhouette (laser sword glows, bat with wire, butterfly knives, tonfa, war
+silhouette (laser sword glows, butterfly knives, tonfa, war
 fans, and so on). The select screen says "SPRITE COMING" on every stand-in
 card, and the game never presents them as finished art. Every stand-in gets
 the full mechanics in this file (frame data, wake-up, mix-ups, air,

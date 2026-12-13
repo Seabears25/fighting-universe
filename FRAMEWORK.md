@@ -1633,6 +1633,110 @@ fighting-game-spritesheet/
   1st card, nth=14; Kenji is real since v0.7.11). Pushed live to
   GitHub Pages (commit 91f85d1; index.html, main.js, his atlas and all 5
   sheets return 200).
+- **v0.7.18 (Dec 13):** DONG-HYUK "PREACHER" BAE JOINS AS A
+  REAL FIGHTER — the fourteenth Mei-Lin-pipeline fighter
+  (sixteenth real sprite overall, after Ember, Kage, Mei-Lin,
+  Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana, Tae,
+  Soo-ah, Jae and Eun). His 5 sheets (`assets/dong-hyuk/`, 68
+  frames, 20 animations, idle robust height 356px) were drawn
+  from his bible (`characters/dong-hyuk-bae.md`) and
+  clean-gridded with
+  `fighting-game-spritesheet/dong-hyuk/build_donghyuk.py`.
+  Bible and roster agree exactly (Night Dogs, street boxing,
+  bat wrapped in barbed wire, long coat, prayer beads, calm
+  voice, brawler). NO new engine kind and NO engine change at
+  all: every move is expressible with existing kinds. His S2
+  Beads Guard is the existing `kind: 'armour'` with NO
+  `advance` field — planted bat-bar block where Tae's Bull
+  Guard walks (one high/mid melee hit absorbed, no damage, 7px
+  reduced pushback, then spent; lows connect outright; not a
+  parry). Sheets on pure BLACK (facing right throughout, no
+  mixed-facing flaw), stage A keys only if the border median
+  is bright (all five medians (0,0,0) — nothing keyed; keying
+  would eat the charcoal coat). **One uniform scale per sheet**
+  anchored to a reference upright pose at 360px (01 jab 365,
+  02 jab 348, 03 S2 guard recovery 413, 04 idle 347); stage-D
+  SKIP = duck (04-1-1..1-3), S4 dip (03-4-1), jump
+  takeoff/apex/descent (04-3-1..3-3), B rompida finishers
+  (02-1-4, 02-3-4 — overhead bat inflates robustH to ~1.11×
+  idle, shrinking would morph the body, §2.7 precedent).
+  Stage D rescaled 0; stage E planted 0; stage F scaled 0,
+  dropped 0, emitted **0 ext rects** — every frame fits
+  [14,498] at full body scale (minimum margin 19px, frame
+  03-1-2); F2 erased 7 foreign fragments. Bat in the REAR
+  hand in every frame, lead gloved hand (prayer beads on that
+  wrist) does all the punching; bat strikes are escrima arcs
+  (abanico, banda y banda, rompida, sungkiti), no sinawali.
+  Sheet 01 v1 drew the A3 shin kick at hip height (bible
+  violation), hooks as straight punches, the A3 uppercut as a
+  crouched guard, the A4 banda-low at waist height and
+  rompida two-handed — fixed by one targeted edit; sheet 02
+  hooks/rompida grips likewise. Known flaws (atlas
+  `known_flaws`): lead glove rides close to the bat grip in
+  several bat-strike frames (does not grip the bat, hands read
+  close at sprite size); generator also drew a glove on the
+  rear bat hand in most frames and a bead bracelet on the
+  rear wrist in some (lead glove/beads correct every frame);
+  shin kick boot at standing-knee height, not ankle; hooks
+  compact rather than wide; banda-low/sweep bat at knee
+  height, not ankle; 03-1-3 lead arm thrown up behind the
+  head rather than guarding; 03-3-3 bat rests behind the
+  shoulders rather than pressed across the chest;
+  idle/walk/block bat angles down-forward across the legs
+  rather than pointing back; dash back near-identical small
+  steps; coat length/hair parting vary slightly; throw uses
+  the S3 collar-reach pose (03-3-1, no drawn throw frame yet).
+  Moves (MECHANICS.md §1.16): brawler HP 105, walk 170, ×1.05,
+  jab 5f, bat normals slower with longer reach than his
+  punches (125–130 vs 95–105), no projectile, no air dash, no
+  cross-up; one low shin kick in the whole kit. Chip on
+  blocked BAT strikes only (wire snag, specials only): S1
+  chips, S4 (the fist) does NOT — deliberate, per the bible.
+  Slot mapping: uppercut → S4 Preacher's Uppercut DP strike
+  (real boxing uppercut, feet planted, AA invuln 1–10f vs
+  airborne only, −19, soft KD, no chip); cyclone → S2 Beads
+  Guard planted armour (8f/12f/24f, dmg 0, no advance); slam
+  → S3 Collection COMMAND GRAB (kind 'throw', 12f, dmg 12,
+  reach 85, hard KD); blast pair → S1 Rompida Drop RUSH
+  STRIKES (light −8 / heavy −10, soft KD, chip). No dmg-0
+  frames anywhere. B finishers ALL STRIKES — no `kinds`, no
+  `knockdowns` (knockdowns still ride ONLY on Soo-ah's B2, ext
+  ONLY on Soo-ah's A1/S4, asserted across all 16 atlases).
+  A3/A4 atlas-only; A3 knockdown atlas-only, the ↓+K sweep
+  (A4 banda low frame) is the real hard KD. Verified headless
+  (`verify_donghyuk.py`, 98 checks, 0 errors): load bar 84/84,
+  16 REAL / 26 COMING, move data + advantages,
+  knockdowns/ext additivity across all atlases, A1 22 / A2 24
+  HP, sweep/step-kick/crouch/overhead 9/7/8/9, S4 14 grounded
+  + 14 anti-air, S2 Beads Guard three ways (mid jab absorbed —
+  no damage, attacker not stunned, 'armour' logged, exactly
+  7px pushback and NO advance, armour spent; low sweep
+  connects outright; post-window jab connects), S1 13/15 +
+  whiff, S3 13 + whiff, blocked S1 chips 2 / blocked S4
+  chips 0, throw 11, air downward rompida 9, E2 sweep hard
+  downF 51 vs S4 soft 39, E3 B1–B4 26/27/26/25 HP proven from
+  the fight log (all kind 'special', attIdx [0,1,2,3], zero
+  knockdown/tech/throw events, foe never down), E4 plain-frame
+  renderer math both facings (no ext frames), F fight to KO +
+  REMATCH, G zero magenta/blue, walk frame 1 pixel-identical
+  to idle, body-scale consistency (abanico frame robustH 362
+  vs idle 356; named overhead-bat rompida finishers ≤1.15×
+  idle, all other A/B frames 0.80–1.10×).
+  Test maintenance in this pass: the older suites' counts
+  updated (79 → 84 assets, 80 sheets + 4 stages; 15 → 16
+  REAL, 27 → 26 COMING), the v0.7 suite's stand-in pick moved
+  Dong-hyuk → Rei "Unit-7" Amamiya (faction 3 1st card,
+  nth=21).
+  Full regression green: v0.7 96, Mei-Lin 49, Renji 50, Akira
+  52, Yuki 64, Daichi 80, Sora 70, Kenji 89, Min-jun 76, Hana
+  80, Tae 84, Soo-ah 96, Jae 95, Eun 96, Dong-hyuk 98, dmg0
+  19, gamepad 28, loadbar 12 — **1234 total, 0 failed, 0
+  console/page errors** (verify/regression_v0718.log; note:
+  the first regression process was SIGTERM'd by the runtime
+  during verify_jae after 12/18 suites green, and the
+  remaining 6 suites were run immediately after on the same
+  code and appended to the same log — all 18 green, but not
+  one uninterrupted process).
 - **v0.7.17 (Dec 13):** EUN "SPIDER" JUNG JOINS AS A REAL
   FIGHTER + THE HEIGHT-GATED EVADE — the thirteenth
   Mei-Lin-pipeline fighter (fifteenth real sprite overall,

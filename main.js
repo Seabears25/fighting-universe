@@ -218,6 +218,65 @@
 // 0.872, so the recovery reads ~13% smaller than the other S4 frames;
 // see fix_sora_fragments.py. The R3C3 cell keeps the severed head+arms
 // half and is unreferenced.
+// v0.7.18 — DONG-HYUK "PREACHER" BAE JOINS AS A REAL FIGHTER. His 5
+// sheets (assets/dong-hyuk/) load as real assets (80 sheets + 4 stages
+// = 84). DONGHYUK_MOVES is his bible's game mapping
+// (characters/dong-hyuk-bae.md): BRAWLER, HP 105, walk 170, dmg x1.05,
+// jab 5f, street boxing + barbed-wire bat in the REAR hand in every
+// frame (the lead gloved hand, prayer beads on that wrist, does all
+// the punching; bat strikes are escrima arcs — abanico, banda y
+// banda, rompida, sungkiti; the wire is a street-weapon invention
+// that justifies chip on blocked bat strikes). NO projectile, NO
+// spinning/thrown bat, NO sinawali, NO high kicks (one low shin kick
+// in the whole kit), NO air dash/cross-up; his uppercut is a REAL
+// boxing uppercut. NO new engine kind and NO engine change at all:
+// every move is expressible with existing kinds. Slot mapping
+// (MECHANICS.md §1.16):
+//   uppercut slot (L)      -> S4 Preacher's Uppercut (DP — a STRIKE;
+//                            rising uppercut, feet STAY PLANTED, AA
+//                            invuln 1-10f vs AIRBORNE ONLY, -19, soft
+//                            KD; NO chip — chip is the wire's snag
+//                            on blocked BAT strikes, this is the fist)
+//   cyclone slot (<-+L)    -> S2 Beads Guard (kind 'armour' with NO
+//                            advance — PLANTED bat-bar block, not a
+//                            parry: 8f startup, 12f window, 24f
+//                            recovery, ONE high/mid melee hit
+//                            absorbed, no damage, 7px reduced
+//                            pushback, then spent; lows connect
+//                            outright. Tae's Bull Guard walks; his
+//                            holds. The existing armour kind with
+//                            the advance field omitted is exactly
+//                            the bible's held guard — no new flag)
+//   slam slot (v+L)        -> S3 Collection (a COMMAND GRAB, kind
+//                            'throw' — 12f, dmg 12, reach 85, hard
+//                            KD, 8f tech window, unblockable)
+//   blast slots (->+L)     -> S1 Rompida Drop rekka RUSH STRIKES,
+//                            light + heavy (chip, soft KD — NOT a
+//                            projectile, NOT split)
+//   A3/A4 are atlas-only; A3 knockdown-on-hit-3 atlas-only, the
+//   down+K sweep (A4 banda y banda low frame) is the real hard KD.
+//   No dmg-0 frames (no parry/tie/grip openers in his strings). No B
+//   string carries kinds or knockdowns: every finisher frame is a
+//   strike (B4 hit 3 staggers sideways). Bat normals are slower with
+//   longer reach than his punches (abanico/banda/sungkiti 125-130px
+//   vs jab/cross/hook 95-105px) — the trade is the kit; whiffed bat
+//   swings are very punishable (banda -4, rompida -7 on block).
+//   Pipeline (build_donghyuk.py, EXTENSION RULE §2.12): ONE uniform
+//   scale per sheet anchored to a reference upright pose at 360px
+//   (01 jab 365, 02 jab 348, 03 S2 guard recovery 413, 04 idle 347);
+//   pure black sheets, stage A keys nothing. Idle robustH 356; stage
+//   D rescaled 0 (the two B rompida finishers SKIP stage D — the
+//   overhead bat inflates robustH, shrinking would morph the body);
+//   stage E planted 0; stage F scaled 0, NO ext rects needed (min
+//   margin 19px); F2 erased 7 foreign fragments. Sheet 01 v1 shin
+//   kick at hip height (bible violation) + straight-punch hooks +
+//   two-handed rompida fixed by one targeted edit; sheet 02 hooks/
+//   rompida grips likewise. Facing RIGHT throughout. Throw uses the
+//   S3 collar-reach pose (03-3-1).
+//   Wiring (main.js): chainAnim() and the trySpecial finisher branch
+//   both key on the fighter — Dong-hyuk needed his own cases in each
+//   (sermon / confession chains; litany / two_hands / long_coat /
+//   turn_the_other_cheek finishers).
 // v0.7.17 — EUN JOINS AS A REAL FIGHTER + HEIGHT-GATED EVADE. Her 5
 // sheets (assets/eun/) load as real assets (75 sheets + 4 stages =
 // 79). EUN_MOVES is her bible's game mapping
@@ -837,7 +896,7 @@
     { key: 'soo-ah', name: 'SOO-AH', nick: '"Mute" Choi', faction: 2, style: 'Jeet Kune Do', weapon: 'nunchaku', archetype: 'rushdown', color: '#111111', accent: '#39ff6a', build: 'slim', sprite: 'real', dir: 'assets/soo-ah/', atlas: window.SOOAH_ATLAS, desc: 'Hoodie up, quiet, fast hands. You hear the nunchaku too late.' },
     { key: 'jae', name: 'JAE', nick: '"Shadow" Shin', faction: 2, style: 'Muay Thai', weapon: 'elbows and knees', archetype: 'brawler', color: '#e67e22', accent: '#111111', build: 'normal', sprite: 'real', dir: 'assets/jae/', atlas: window.JAE_ATLAS, desc: 'Bare chest, sak yant tattoos, shorts. Eight limbs, all of them hurt.' },
     { key: 'eun', name: 'EUN', nick: '"Spider" Jung', faction: 2, style: 'Silat', weapon: 'kerambit knives', archetype: 'assassin', color: '#111111', accent: '#39ff6a', build: 'slim', sprite: 'real', dir: 'assets/eun/', atlas: window.EUN_ATLAS, desc: 'Dark streetwear, hood, low crouching stance. Strikes from the floor.' },
-    { key: 'dong-hyuk', name: 'DONG-HYUK', nick: '"Preacher" Bae', faction: 2, style: 'Street boxing', weapon: 'bat wrapped in barbed wire', archetype: 'brawler', color: '#1a1a1a', accent: '#f9d733', build: 'normal', sprite: 'standin', desc: 'Long coat, prayer beads, calm voice. Forgives you after the bat.' },
+    { key: 'dong-hyuk', name: 'DONG-HYUK', nick: '"Preacher" Bae', faction: 2, style: 'Street boxing', weapon: 'bat wrapped in barbed wire', archetype: 'brawler', color: '#1a1a1a', accent: '#f9d733', build: 'normal', sprite: 'real', dir: 'assets/dong-hyuk/', atlas: window.DONGHYUK_ATLAS, desc: 'Long coat, prayer beads, calm voice. Forgives you after the bat.' },
     // 4. SORYU CORPORATION
     { key: 'rei', name: 'REI', nick: '"Unit-7" Amamiya', faction: 3, style: 'Corporate cyborg', weapon: 'laser sword', archetype: 'shoto', color: '#ffffff', accent: '#00e5ff', build: 'normal', sprite: 'standin', desc: 'White armour suit, glowing seams, no expression. Built to win.' },
     { key: 'kazuo', name: 'KAZUO', nick: '"Director" Soryu', faction: 3, style: 'Karate and pistol', weapon: 'pistol', archetype: 'zoner', color: '#ffffff', accent: '#4a90ff', build: 'normal', sprite: 'standin', desc: 'Tailored suit, tie loose, pistol holstered at the hip. The boss fights.' },
@@ -1291,6 +1350,57 @@
     airKick: mv({ startup: 6, active: 99, recovery: 0, hitstun: 17, blockstun: 13, dmg: 8, height: 'high', reach: 90, kind: 'air', strength: 'medium' }), // active until landing; the ONE downward raking cut at the apex; NO cross-up
     throw: mv({ startup: 5, active: 3, recovery: 20, hitstun: 0, blockstun: 0, dmg: 8, height: 'throw', reach: 70, kind: 'throw', strength: 'medium', knockdown: 'hard', unblockable: true }),
   };
+  // Dong-hyuk "Preacher" Bae — brawler, street boxing / barbed-wire
+  // bat (characters/dong-hyuk-bae.md). HP 105, walk 170, dmg x1.05,
+  // jab 5f class. The bat is in the REAR hand in every frame; the lead
+  // gloved hand (prayer beads on that wrist) does all the punching —
+  // a punch from the bat hand is a bat strike, not a fist. Bat
+  // strikes are escrima arcs (abanico fan, banda y banda slash,
+  // rompida overhead, sungkiti thrust), slower with longer reach than
+  // his punches; whiffed bat swings very punishable. Chip on blocked
+  // bat strikes (the wire snag — specials only). NO projectile, NO
+  // spinning/thrown bat, NO sinawali, NO high kicks (one low shin
+  // kick), NO air dash/cross-up. His uppercut is a REAL boxing
+  // uppercut. Slot mapping (MECHANICS.md §1.16):
+  //   uppercut slot (L)      -> S4 Preacher's Uppercut (DP STRIKE,
+  //                            feet planted, AA invuln 1-10f vs
+  //                            AIRBORNE ONLY, -19, soft KD, NO chip)
+  //   cyclone slot (<-+L)    -> S2 Beads Guard (kind 'armour', NO
+  //                            advance — planted bat-bar block, not
+  //                            a parry; one high/mid absorbed, 7px
+  //                            reduced pushback, lows connect)
+  //   slam slot (v+L)        -> S3 Collection (COMMAND GRAB, kind
+  //                            'throw', 12f, dmg 12, reach 85, hard KD)
+  //   blast slots (->+L)     -> S1 Rompida Drop rekka RUSH STRIKES,
+  //                            light + heavy (chip, soft KD, NOT a
+  //                            projectile, NOT split)
+  //   A3/A4 are atlas-only; A3 knockdown-on-hit-3 atlas-only, the
+  //   down+K sweep (A4 banda low frame) is the real hard KD. No
+  //   dmg-0 frames; no B kinds/knockdowns (all strikes).
+  const DONGHYUK_MOVES = {
+    jab1: mv({ startup: 5, active: 2, recovery: 9, hitstun: 13, blockstun: 9, dmg: 4, height: 'mid', reach: 100, kind: 'normal', strength: 'light' }), // Sermon hit 1 (A1): jab, lead gloved hand, 5f brawler class, +3/-1
+    jab2: mv({ startup: 7, active: 3, recovery: 12, hitstun: 16, blockstun: 11, dmg: 5, height: 'mid', reach: 125, kind: 'normal', strength: 'medium' }), // Sermon hit 2 (A1): abanico fan strike with the bat across the face — slower, LONGER reach than the jab, +2/-3
+    jab3: mv({ startup: 6, active: 2, recovery: 10, hitstun: 14, blockstun: 10, dmg: 6, height: 'mid', reach: 105, kind: 'normal', strength: 'light' }), // Sermon hit 3 (A1): cross, lead hand straight punch as the bat retracts, +3/-1
+    jab4: mv({ startup: 9, active: 3, recovery: 15, hitstun: 19, blockstun: 13, dmg: 7, height: 'mid', reach: 130, kind: 'normal', strength: 'medium' }), // Sermon hit 4 (A1): banda y banda horizontal bat slash finisher, +2/-4 — whiffed bat very punishable, NO knockdown
+    jab5: mv({ startup: 10, active: 3, recovery: 17, hitstun: 21, blockstun: 14, dmg: 9, height: 'mid', reach: 130, kind: 'normal', strength: 'heavy' }), // chain hit 5 (unreachable in the 4-hit string; defined for completeness)
+    kick1: mv({ startup: 5, active: 2, recovery: 9, hitstun: 13, blockstun: 9, dmg: 4, height: 'mid', reach: 100, kind: 'normal', strength: 'light' }), // Confession hit 1 (A2): jab, lead hand, draws the guard up, +3/-1
+    kick2: mv({ startup: 8, active: 3, recovery: 14, hitstun: 17, blockstun: 12, dmg: 6, height: 'mid', reach: 130, kind: 'normal', strength: 'medium' }), // Confession hit 2 (A2): sungkiti bat thrust to the stomach under the raised guard, +1/-4
+    kick3: mv({ startup: 7, active: 2, recovery: 11, hitstun: 15, blockstun: 10, dmg: 6, height: 'mid', reach: 95, kind: 'normal', strength: 'light' }), // Confession hit 3 (A2): hook, lead hand around the guard, +3/-2
+    kick4: mv({ startup: 11, active: 3, recovery: 18, hitstun: 20, blockstun: 13, dmg: 8, height: 'mid', reach: 120, kind: 'normal', strength: 'heavy' }), // Confession hit 4 (A2): rompida overhead bat strike finisher, 0/-7 — biggest whiff recovery, NO knockdown
+    kick5: mv({ startup: 12, active: 3, recovery: 20, hitstun: 21, blockstun: 14, dmg: 10, height: 'mid', reach: 120, kind: 'normal', strength: 'heavy' }), // chain hit 5 (unreachable in the 4-hit string; defined for completeness)
+    crouchPunch: mv({ startup: 8, active: 3, recovery: 13, hitstun: 20, blockstun: 12, dmg: 8, height: 'mid', reach: 95, kind: 'normal', strength: 'medium', antiAir: true, invuln: { vs: 'air', from: 0, to: 5 } }), // uppercut (A3 hit 3, 01-3-3) as the cr. attack: rising lead glove, anti-air, +5/-3
+    sweep: mv({ startup: 10, active: 3, recovery: 22, hitstun: 0, blockstun: 12, dmg: 9, height: 'low', reach: 125, kind: 'normal', strength: 'medium', knockdown: 'hard' }), // banda y banda low (A4 frame 1, 01-4-1): bat at the legs, -12 on block, hard KD — the real knockdown
+    overhead: mv({ startup: 20, active: 3, recovery: 15, hitstun: 19, blockstun: 13, dmg: 9, height: 'high', reach: 120, kind: 'normal', strength: 'medium' }), // rompida overhead bat strike (A2 hit 4, 01-2-4), TAGGED high, reactable 20f, +2/-4
+    stepKick: mv({ startup: 9, active: 3, recovery: 12, hitstun: 16, blockstun: 11, dmg: 7, height: 'low', reach: 115, kind: 'normal', strength: 'medium' }), // low shin kick stepping in (A3 hit 1, 01-3-1): K is low only per the bible, +2/-3, NO knockdown
+    uppercut: mv({ startup: 6, active: 3, recovery: 28, hitstun: 28, blockstun: 11, dmg: 13, height: 'high', reach: 100, kind: 'special', strength: 'special', antiAir: true, knockdown: 'soft', invuln: { vs: 'air', from: 0, to: 9 } }), // S4 Preacher's Uppercut as the DP STRIKE: -19 on block, AA invuln 1-10f vs AIRBORNE ONLY, feet stay planted, NO chip (chip is the wire snag on blocked BAT strikes; this is the fist)
+    cyclone: mv({ startup: 8, active: 12, recovery: 24, hitstun: 0, blockstun: 0, dmg: 0, height: 'mid', reach: 0, kind: 'armour', strength: 'light' }), // S2 Beads Guard: PLANTED bat-bar block (kind 'armour', NO advance — unlike Tae's walking Bull Guard he holds), 12f window absorbs ONE high/mid melee hit, no damage, 7px reduced pushback, then spent; lows connect outright; NOT a parry (see tryMeleeHit)
+    slam: mv({ startup: 12, active: 3, recovery: 26, hitstun: 0, blockstun: 0, dmg: 12, height: 'throw', reach: 85, kind: 'throw', strength: 'medium', knockdown: 'hard', unblockable: true }), // S3 Collection as a COMMAND GRAB: collar grab + bat press, 12f startup, dmg 12, reach 85, hard KD, 8f tech window, long whiff recovery (the extended bat)
+    blastLight: mv({ startup: 12, active: 4, recovery: 20, hitstun: 23, blockstun: 15, dmg: 12, height: 'mid', reach: 135, kind: 'special', strength: 'special', chip: true, knockdown: 'soft', rush: true }), // S1 Rompida Drop rekka, light: RUSH STRIKE (banda, sungkiti, rompida stages), chip = the wire snag, NOT a projectile (-8 on block)
+    blastHeavy: mv({ startup: 14, active: 4, recovery: 26, hitstun: 24, blockstun: 19, dmg: 14, height: 'mid', reach: 140, kind: 'special', strength: 'special', chip: true, knockdown: 'soft', rush: true }), // S1 Rompida Drop rekka, heavy: RUSH STRIKE, chip, NOT a projectile (-10 on block; blockstun 19 so adv() reports -10)
+    airJab: mv({ startup: 5, active: 6, recovery: 0, hitstun: 14, blockstun: 10, dmg: 5, height: 'high', reach: 100, kind: 'air', strength: 'light', antiAir: true }),
+    airKick: mv({ startup: 7, active: 99, recovery: 0, hitstun: 18, blockstun: 14, dmg: 9, height: 'high', reach: 115, kind: 'air', strength: 'medium' }), // the ONE downward rompida bat strike at the apex; NO cross-up
+    throw: mv({ startup: 5, active: 3, recovery: 20, hitstun: 0, blockstun: 0, dmg: 10, height: 'throw', reach: 75, kind: 'throw', strength: 'medium', knockdown: 'hard', unblockable: true }),
+  };
   // Sora — rushdown, Ninjutsu / twin kunai (characters/sora-hayashi.md).
   // HP 88, walk 215, dmg x0.85, 3f jab class, thrusts 3-5f +3 hit / -1
   // block, sweep 9f -13 hard KD, overhead 20f high tsuki, one air dash
@@ -1602,6 +1712,7 @@
     if (def.key === 'soo-ah') return { hp: 88, walk: 215, jumpV: -680, dmgMul: 0.85, airDash: false, crossup: false };
     if (def.key === 'jae') return { hp: 105, walk: 170, jumpV: -660, dmgMul: 1.05, airDash: false, crossup: false };
     if (def.key === 'eun') return { hp: 85, walk: 220, jumpV: -680, dmgMul: 0.85, airDash: false, crossup: false }; // assassin stats, but NO air dash/cross-up (bible override)
+    if (def.key === 'dong-hyuk') return { hp: 105, walk: 170, jumpV: -660, dmgMul: 1.05, airDash: false, crossup: false }; // brawler stats (Akira/Jae's); second-slowest walk in the faction after Tae
     const a = ARCHETYPES[def.archetype] || ARCHETYPES.balanced;
     return { hp: a.hp, walk: a.walk, jumpV: -660, dmgMul: a.dmgMul, airDash: !!a.airDash, crossup: !!a.crossup };
   }
@@ -1621,13 +1732,14 @@
     if (def.key === 'soo-ah') return SOOAH_MOVES;
     if (def.key === 'jae') return JAE_MOVES;
     if (def.key === 'eun') return EUN_MOVES;
+    if (def.key === 'dong-hyuk') return DONGHYUK_MOVES;
     return buildArchetypeMoves(def);
   }
   // Test hooks (headless verification reads these, never the UI).
   window.FG_ROSTER = ROSTER;
   window.FG_FACTIONS = FACTIONS;
   window.FG_ARCHETYPES = ARCHETYPES;
-  window.FG_MOVES = { ember: EMBER_MOVES, kage: KAGE_MOVES, 'mei-lin': MEILIN_MOVES, renji: RENJI_MOVES, akira: AKIRA_MOVES, yuki: YUKI_MOVES, daichi: DAICHI_MOVES, sora: SORA_MOVES, kenji: KENJI_MOVES, 'min-jun': MINJUN_MOVES, hana: HANA_MOVES, tae: TAE_MOVES, 'soo-ah': SOOAH_MOVES, jae: JAE_MOVES, eun: EUN_MOVES };
+  window.FG_MOVES = { ember: EMBER_MOVES, kage: KAGE_MOVES, 'mei-lin': MEILIN_MOVES, renji: RENJI_MOVES, akira: AKIRA_MOVES, yuki: YUKI_MOVES, daichi: DAICHI_MOVES, sora: SORA_MOVES, kenji: KENJI_MOVES, 'min-jun': MINJUN_MOVES, hana: HANA_MOVES, tae: TAE_MOVES, 'soo-ah': SOOAH_MOVES, jae: JAE_MOVES, eun: EUN_MOVES, 'dong-hyuk': DONGHYUK_MOVES };
   window.FG_MOVES_FOR = (key) => fighterMoves(FIGHTERS[key]);
   window.FG_STATS_FOR = (key) => fighterStats(FIGHTERS[key]);
   window.FG_ADV = adv;
@@ -1637,8 +1749,8 @@
   const TEX = {};
   let assetsLoaded = false, assetsLoading = false;
   // v0.7.1 — startup loading screen: REAL progress, not a fake timer.
-  // loadState tracks the actual files being fetched: 75 sprite sheets
-  // (Ember + Kage + Mei-Lin + Renji + Akira + Yuki + Daichi + Sora + Kenji + Min-jun + Hana + Tae + Soo-ah + Jae + Eun × 5) + 4 stage images = 79 assets. The 27
+  // loadState tracks the actual files being fetched: 80 sprite sheets
+  // (Ember + Kage + Mei-Lin + Renji + Akira + Yuki + Daichi + Sora + Kenji + Min-jun + Hana + Tae + Soo-ah + Jae + Eun + Dong-hyuk × 5) + 4 stage images = 84 assets. The 26
   // stand-in fighters are canvas-drawn at runtime — they are NOT loading
   // assets and never count toward the bar. Test hook: window.FG_LOAD.
   const loadState = { total: 0, done: 0, failed: [], current: '' };
@@ -1662,8 +1774,8 @@
     if (assetsLoading) { const t = setInterval(() => { if (assetsLoaded) { clearInterval(t); cb(); } }, 100); return; }
     assetsLoading = true;
     const jobs = [];
-    const LOAD_LABELS = { ember: 'Ember', kage: 'Kage', 'mei-lin': 'Mei-Lin', renji: 'Renji', akira: 'Akira', yuki: 'Yuki', daichi: 'Daichi', sora: 'Sora', kenji: 'Kenji', 'min-jun': 'Min-jun', hana: 'Hana', tae: 'Tae', 'soo-ah': 'Soo-ah', jae: 'Jae', eun: 'Eun' };
-    ['ember', 'kage', 'mei-lin', 'renji', 'akira', 'yuki', 'daichi', 'sora', 'kenji', 'min-jun', 'hana', 'tae', 'soo-ah', 'jae', 'eun'].forEach((k) => ['01-simple-combos', '02-special-combos', '03-special-moves', '04-movement-defense', '05-walk']
+    const LOAD_LABELS = { ember: 'Ember', kage: 'Kage', 'mei-lin': 'Mei-Lin', renji: 'Renji', akira: 'Akira', yuki: 'Yuki', daichi: 'Daichi', sora: 'Sora', kenji: 'Kenji', 'min-jun': 'Min-jun', hana: 'Hana', tae: 'Tae', 'soo-ah': 'Soo-ah', jae: 'Jae', eun: 'Eun', 'dong-hyuk': 'Dong-hyuk' };
+    ['ember', 'kage', 'mei-lin', 'renji', 'akira', 'yuki', 'daichi', 'sora', 'kenji', 'min-jun', 'hana', 'tae', 'soo-ah', 'jae', 'eun', 'dong-hyuk'].forEach((k) => ['01-simple-combos', '02-special-combos', '03-special-moves', '04-movement-defense', '05-walk']
       .forEach((s) => jobs.push({ name: k + '_' + s, url: FIGHTERS[k].dir + s + '.png', label: LOAD_LABELS[k] + ' ' + s + ' sprites' })));
     STAGES.forEach((s, i) => jobs.push({ name: 'stage_' + i, url: s.file, label: s.name + ' stage' }));
     loadState.total = jobs.length; loadState.done = 0; loadState.failed = [];
@@ -1849,7 +1961,7 @@
             h('p', {}, h('b', {}, 'Xbox controller: '), 'D-pad or left stick move · A jump · X punch · Y kick · RB special (hold a direction for slam / blast / cyclone) · LB dash (Kage and Sora: air dash) · B throw · LT block (hold) · Start pause. Right stick, RT and Back/View do nothing.'),
             h('p', {}, h('b', {}, 'The match: '), 'Best of 3 rounds, 99-second timer. Chip damage only from specials — and chip can never KO. Throws are unblockable but techable. Wake up blocking, delay-tech, backdash, jump, or eat the meaty.')),
           this.padLine(),
-          h('p', { className: 'foot' }, 'v0.7.17 · Fighting Universe · traditional 2D fighting — flat ground, no platforms, no stocks'));
+          h('p', { className: 'foot' }, 'v0.7.18 · Fighting Universe · traditional 2D fighting — flat ground, no platforms, no stocks'));
       } else if (this.step === 1) {
         // FIGHTER SELECT — all 42, grouped by faction
         body = h('div', { className: 'menu-card wide' },
@@ -1983,6 +2095,31 @@
       const a = this.anims;
       if (!a) return null;
       const k = this.def.key;
+      if (k === 'dong-hyuk') {
+        // Dong-hyuk (characters/dong-hyuk-bae.md): the four special
+        // slots map onto his bible's S1-S4, NOT onto the generic
+        // uppercut/cyclone/slam/blast shapes. See DONGHYUK_MOVES for
+        // the slot mapping — the blast pair is NOT split (light +
+        // heavy are both S1 rush strikes), the DP slot (S4 Preacher's
+        // Uppercut) is a STRIKE (real boxing uppercut, feet planted),
+        // the cyclone slot (S2 Beads Guard) is PLANTED ARMOUR, not a
+        // parry or strike, and the slam slot (S3 Collection) is a
+        // COMMAND GRAB, not a strike.
+        switch (name) {
+          case 'uppercut': return { anim: a.special_4_donghyuk_preachers_uppercut, phase: true }; // S4 Preacher's Uppercut as the DP STRIKE (AA, feet planted — a real boxing uppercut)
+          case 'cyclone': return { anim: a.special_2_donghyuk_beads_guard, phase: true }; // S2 Beads Guard (kind 'armour', planted bat-bar block — NOT a parry)
+          case 'slam': return { anim: a.special_3_donghyuk_collection, phase: true }; // S3 Collection (command grab, kind 'throw', 85px reach, hard KD)
+          case 'blastLight': case 'blastHeavy': return { anim: a.special_1_donghyuk_rompida_drop, phase: true }; // S1 Rompida Drop rekka (rush strikes, NOT a projectile)
+          case 'crouchPunch': return { anim: a.simple_combo_3_donghyuk_absolution, idx: 2 }; // uppercut (A3 hit 3) as the cr. attack
+          case 'sweep': return { anim: a.simple_combo_4_donghyuk_collection_plate, idx: 0 }; // banda y banda low IS frame 0 of Collection Plate
+          case 'overhead': return { anim: a.simple_combo_2_donghyuk_confession, idx: 3 }; // rompida overhead bat strike (A2 hit 4), tagged high
+          case 'stepKick': return { anim: a.simple_combo_3_donghyuk_absolution, idx: 0 }; // low shin kick stepping in (A3 hit 1), K is low only
+          case 'airJab': return { anim: a.jump, idx: 2 };
+          case 'airKick': return { anim: a.jump, idx: 1 }; // the ONE downward rompida bat strike at the apex
+          case 'throw': return { anim: a.special_3_donghyuk_collection, idx: 0 }; // S3 collar-reach pose as the grab pose — flagged: needs a drawn throw frame later
+          default: return null;
+        }
+      }
       if (k === 'eun') {
         // Eun (characters/eun-jung.md): the four special slots map onto
         // her bible's S1-S4, NOT onto the generic uppercut/cyclone/slam/
@@ -2374,6 +2511,7 @@
         if (k === 'soo-ah') return 'simple_combo_1_sooah_straight_lead';
         if (k === 'jae') return 'simple_combo_1_jae_eight_limbs';
         if (k === 'eun') return 'simple_combo_1_eun_tiger_claw';
+        if (k === 'dong-hyuk') return 'simple_combo_1_donghyuk_sermon';
         return null;
       }
       if (k === 'ember') return 'simple_combo_2_hook_kick';
@@ -2391,6 +2529,7 @@
       if (k === 'soo-ah') return 'simple_combo_2_sooah_pak_sao_trap';
       if (k === 'jae') return 'simple_combo_2_jae_plum_clinch';
       if (k === 'eun') return 'simple_combo_2_eun_harimau_pounce';
+      if (k === 'dong-hyuk') return 'simple_combo_2_donghyuk_confession';
       return null;
     }
     tryPunch() {
@@ -2438,6 +2577,7 @@
         else if (k === 'soo-ah') { pre = 'special_combo_' + n + '_sooah_'; names = { 1: 'figure_eight_flow', 2: 'attack_by_drawing', 3: 'chain_wrap', 4: 'broken_rhythm' }; }
         else if (k === 'jae') { pre = 'special_combo_' + n + '_jae_'; names = { 1: 'clinch_flow', 2: 'sok_exchange', 3: 'khao_bomb', 4: 'clinch_turn' }; }
         else if (k === 'eun') { pre = 'special_combo_' + n + '_eun_'; names = { 1: 'pukulan_chain', 2: 'harimau_swap', 3: 'twin_claw_x', 4: 'tiger_turn' }; }
+        else if (k === 'dong-hyuk') { pre = 'special_combo_' + n + '_donghyuk_'; names = { 1: 'litany', 2: 'two_hands', 3: 'long_coat', 4: 'turn_the_other_cheek' }; }
         else { pre = 'special_combo_' + n + '_shadow_'; names = { 1: 'rush', 2: 'cyclone', 3: 'slam', 4: 'flurry' }; }
         if (this.startAttack(pre + names[n])) { this.spCdF = Math.round(1.2 * 60); return true; }
       }
@@ -3217,7 +3357,7 @@
       case 'throw': return f + ' — ' + fightLogName(ev.att) + ' ' + fightLogMove(ev) + ' grabs ' + fightLogName(ev.def) + ' for ' + ev.dmg + ' (' + ev.hpBefore + '→' + ev.hpAfter + ' HP) · knocks down (' + ev.knockdown + ')';
       case 'parry': return f + ' — ' + fightLogName(ev.def) + ' parries ' + fightLogName(ev.att) + ' ' + ev.move + ' (' + fightLogName(ev.att) + ' stunned ' + ev.stun + 'f)';
       case 'evade': return f + ' — ' + fightLogName(ev.def) + ' evades ' + fightLogName(ev.att) + ' ' + ev.move;
-      case 'armour': return f + ' — ' + fightLogName(ev.def) + ' absorbs ' + fightLogName(ev.att) + ' ' + ev.move + ' on the Bull Guard (no damage, keeps walking)';
+      case 'armour': return f + ' — ' + fightLogName(ev.def) + ' absorbs ' + fightLogName(ev.att) + ' ' + ev.move + (ev.def === 'dong-hyuk' ? ' on the Beads Guard (no damage, holds his ground)' : ' on the Bull Guard (no damage, keeps walking)');
       case 'knockdown': return f + ' — ' + fightLogName(ev.fighter) + ' knocked down (' + ev.kind + ', ' + ev.downF + 'f)';
       case 'wakeup': return f + ' — ' + fightLogName(ev.fighter) + ' gets up after ' + ev.downF + 'f down';
       case 'ko': return f + ' — ' + fightLogName(ev.fighter) + ' is KO’d';
