@@ -1722,7 +1722,7 @@ fighting-game-spritesheet/
   95, Eun 96, dmg0 19, gamepad 28, loadbar 12 — **1136
   total, 0 failed, 0 console/page errors**
   (verify/regression_v0717.log). Pushed live to GitHub Pages
-  (commit COMMIT_HASH; index.html, main.js v0.7.17, her atlas
+  (commit 6fcf0d1; index.html, main.js v0.7.17, her atlas
   and all 5 sheets return 200).
 - **v0.7.16 (Dec 13):** JAE "SHADOW" SHIN JOINS AS A REAL
   FIGHTER — the twelfth Mei-Lin-pipeline fighter (fourteenth real
