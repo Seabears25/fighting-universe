@@ -1724,7 +1724,7 @@ fighting-game-spritesheet/
   96, Jae 95, dmg0 19, gamepad 28, loadbar
   12 — **1040 total, 0 failed, 0 console/page
   errors** (verify/regression_v0716.log). Pushed live to GitHub
-  Pages (commit __COMMIT__; index.html, main.js v0.7.16, his
+  Pages (commit 4e08398; index.html, main.js v0.7.16, his
   atlas and all 5 sheets return 200).
 - **v0.7.15 (Dec 13):** SOO-AH "MUTE" CHOI JOINS AS A REAL
   FIGHTER + KNOCKDOWN FINISHER STRIKES + THE EXTENSION RULE
