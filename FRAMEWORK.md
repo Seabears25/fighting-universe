@@ -1732,7 +1732,9 @@ fighting-game-spritesheet/
   Mei-Lin 49, Renji 50, Akira 52, Yuki 64, Daichi 80, Sora 70,
   Kenji 89, Min-jun 76, Hana 80, Tae 84, Soo-ah 96, dmg0 19,
   gamepad 28, loadbar 12 — **945 total, 0 failed, 0 console/page
-  errors** (verify/regression_v0715.log).
+  errors** (verify/regression_v0715.log). Pushed live to GitHub Pages
+  (commit 72de310; index.html, main.js with knockdowns + v0.7.15,
+  her atlas and all 5 sheets return 200).
 - **v0.7.14 (Dec 5):** TAE "BULL" KIM JOINS AS A REAL FIGHTER —
   the tenth Mei-Lin-pipeline fighter (twelfth real sprite overall,
   after Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora, Kenji,
