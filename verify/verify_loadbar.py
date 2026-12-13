@@ -126,8 +126,8 @@ def main():
         # game itself sets total = 64 synchronously in loadAssets).
         wait_for(pg, lambda p: (load_info(p)["total"] or 0) > 0, 5000)
         info = load_info(pg)
-        check("A2 total is the 64 real assets (60 sheets + 4 stages)",  # counts updated v0.7.14 — 14 was v0.7.1
-              info["total"] == 64, f"total={info['total']}")
+        check("A2 total is the 69 real assets (65 sheets + 4 stages)",  # counts updated v0.7.15 — 14 was v0.7.1
+              info["total"] == 69, f"total={info['total']}")
         # Catch a mid-load state: 0 < done < total, bar part-filled.
         ok = wait_for(pg, lambda p: 0 < (load_info(p)["done"] or 0) < (load_info(p)["total"] or 99), 15000)
         info = load_info(pg)
@@ -150,7 +150,7 @@ def main():
         ok_gone = wait_for(pg, lambda p: not load_info(p)["screenVisible"], 3000)
         info = load_info(pg)
         check("A7 load screen is gone at 100%", ok_gone, info)
-        check("A8 all 64 assets loaded, none failed", info["done"] == 64 and info["failed"] == [],
+        check("A8 all 69 assets loaded, none failed", info["done"] == 69 and info["failed"] == [],
               f"done={info['done']} failed={info['failed']}")
         shot(pg, "a2-menu-after-load")
         pg.close()
@@ -169,7 +169,7 @@ def main():
         check("B2 failure is named on the screen in plain words",
               "Kage 04-movement-defense" in (info["failText"] or ""), info["failText"])
         check("B3 failed asset still counts: done == total (64)",
-              info["done"] == 64 and info["total"] == 64, f"done={info['done']}/{info['total']}")
+              info["done"] == 69 and info["total"] == 69, f"done={info['done']}/{info['total']}")
         check("B4 exactly one asset recorded failed", len(info["failed"]) == 1, info["failed"])
         shot(pg2, "b1-blocked-asset-menu")
         pg2.close()

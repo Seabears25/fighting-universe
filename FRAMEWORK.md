@@ -402,6 +402,12 @@ at the cell edge mid-combo.**
   min margin; look at the labeled preview. If a frame touches, run
   `fit_frames.py` (scale about the pivot, never crop the pose), then
   re-plant per the GROUND RULE, then `merge_atlas.py`.
+- **SUPERSEDED IN PART (v0.7.15, §2.12 EXTENSION RULE):** the
+  fit-scale shrink above is history. Going forward a pose that does
+  not fit [14,498] at full body scale is fit by EXTENDING THE FRAME
+  (an atlas `ext` rect), never by scaling the body down. The v0.6
+  Kage shrink (0.945–0.949, table above) stays recorded as history;
+  already-live fighters are not rebuilt/refit under the new rule.
 
 ### 2.10 Idle — where it comes from
 
@@ -431,8 +437,9 @@ Ember/Kage animation redo. Consistency is checked, not assumed.
   → Flags (never list) → game mapping (archetype, buttons, frame-data intent).
 - **Same sheet set per character:** 01 simple combos, 02 special combos,
   03 special moves, 04 movement-defense, 05 walk (4 frames; walk frame 1 IS the
-  idle cell, §2.4). Same grid rules (§2.1–2.10): 512px cells, ground y=478,
-  pivot (256,478), FILL RULE, SIZE RULE, GROUND RULE, FRAME FIT RULE.
+  idle cell, §2.4). Same grid rules (§2.1–2.12): 512px cells, ground y=478,
+  pivot (256,478), FILL RULE, SIZE RULE, GROUND RULE, FRAME FIT RULE,
+  EXTENSION RULE.
 - **Same combo arc in every string:** 1 opener → 2 link (other hand / other
   line) → 3 launcher / knockdown (turning elbow, palm, low sweep — never an
   uppercut unless the style genuinely has one) → 4 finisher with a clear end pose.
@@ -451,6 +458,70 @@ Ember/Kage animation redo. Consistency is checked, not assumed.
   skill) before it counts as done: same character, same weapon in every frame,
   stance and moves matching the bible, no banned move smuggled in. A sheet that
   fails either check is redrawn, not shipped.
+
+### 2.12 EXTENSION RULE (user direction, Dec 13 2026 — v0.7.15)
+
+The user's words: "These frames should be able to extend the frame of
+the sprite if the character is being morphed into a smaller version
+within that frame if they are trying to punch forward. So the size of
+the character should remain the same but the frame of the sprite
+should be able to extend with the extension of arms or legs without
+morphing the character."
+
+**An extended limb extends the sprite FRAME; the body stays the same
+scale. Never shrink/morph the body to fit the cell.**
+
+- **Why (measured, Soo-ah's build):** the per-pose fit box every
+  pipeline since Mei-Lin used scales each pose into a 360px box, so a
+  wide strike (long weapon reach) is scaled down by its WIDTH and the
+  body comes out small exactly when the limb extends. Soo-ah 01-1-2
+  (A1 hit 2, full nunchaku extension): source pose heights 1-1 vs 1-2
+  are identical (303px — same body, only the stick makes 1-2 wider),
+  but fit-box gave robust body height 247 vs idle 348 (~71%). That is
+  the morph the user named.
+- **Pipeline (build_sooah.py is the first built under the rule; future
+  builders follow it — §8):** ONE uniform scale per sheet, anchored to
+  a reference upright pose drawn at 360px, instead of the per-pose fit
+  box. Body scale is set by body height vs idle only (SIZE RULE stage
+  D still normalizes upright poses outside the 0.80–1.10× idle band).
+  Crouch/dash/tuck poses keep their true relative height instead of
+  being inflated to 360px tall. Stage F never fit-scales down: content
+  past the [14,498] margin at full body scale emits an extended frame
+  rect (below); content past the 512 cell itself fails the build
+  loudly (separate-PNG extended storage or a redraw — never a shrink).
+  Result for Soo-ah: 01-1-2 robustH 353 vs idle 352; three ext frames
+  (01-1-2 content x5–505; 03-4-2/4-3 stick raised overhead, content
+  y5–7); every other frame fits [14,498] at full body scale.
+- **Atlas format:** an animation entry may carry a per-frame `ext`
+  array parallel to `frames` (same convention as `kinds` /
+  `knockdowns`). `ext[i]` is `null` for a plain 512 cell, or
+  `{w, h, dx, dy}`: source-rect size in sheet px and the offset of the
+  rect's origin relative to the nominal 512 cell origin (`dx,dy <= 0`
+  when extending left/up). Storage: the pose paints inside its 512
+  cell at full scale and the rect extends into the neighbouring
+  cells' transparent margin — the builder asserts that overlap is
+  fully transparent, so the renderer never draws neighbour pixels.
+  Atlases without `ext` behave byte-identically (default 512 cell,
+  zero offset). Already-live fighters are NOT rebuilt/refit.
+- **Renderer (`main.js`):** `buildAnims()` attaches `ext` to each
+  built frame. `Fighter.render()` draws an ext frame with source rect
+  = cell origin + (dx,dy), size (w,h), destination size (w,h) × SCALE
+  (0.46, unchanged), anchored so the pivot (256,478) maps to the same
+  screen point in both facings (Pocket mirrors flipX within the
+  destination rect, so the flipped draw X is shifted by
+  (1−2·ax)·destW). **Visual only:** gameplay reach, hitboxes, damage
+  and timing are unchanged.
+- **Verify:** frame-fit checks accept ext frames as correct (margin
+  exception only for frames carrying `ext`); body-scale consistency is
+  asserted instead (robust body height vs idle within the existing
+  0.80–1.10× tolerance — the tolerance is NOT weakened). Renderer math
+  is asserted from captured `drawImage` args in both facings, plus a
+  plain frame proving the old math is unchanged (`verify_sooah.py`
+  §E4/§G).
+- **Source art:** check new sheets for frames where the body was drawn
+  shrunk to fit an extended limb (body height ≪ idle while the limb
+  extends): record in `known_flaws`, use the ext path where the art
+  allows, never silently ship a morphed frame.
 
 ---
 
@@ -1562,6 +1633,106 @@ fighting-game-spritesheet/
   1st card, nth=14; Kenji is real since v0.7.11). Pushed live to
   GitHub Pages (commit 91f85d1; index.html, main.js, his atlas and all 5
   sheets return 200).
+- **v0.7.15 (Dec 13):** SOO-AH "MUTE" CHOI JOINS AS A REAL
+  FIGHTER + KNOCKDOWN FINISHER STRIKES + THE EXTENSION RULE
+  (§2.12) — the eleventh Mei-Lin-pipeline fighter (thirteenth real
+  sprite overall, after Ember, Kage, Mei-Lin, Renji, Akira, Yuki,
+  Daichi, Sora, Kenji, Min-jun, Hana and Tae). Her 5 sheets
+  (`assets/soo-ah/`, 68 frames, 20 animations, idle robust height
+  352px) were drawn from her bible (`characters/soo-ah-choi.md`)
+  and clean-gridded with `fighting-game-spritesheet/soo-ah/
+  build_sooah.py`. Two pipeline firsts: (1) her sheets were drawn
+  on flat BLUE (~(76,122,180)), not black — stage A keys pixels
+  within distance 40 of the border-median background to pure black
+  (plus blue despill) before the proven black-background stages
+  run; at threshold 35–55 every sheet gives exactly the expected
+  component count (16/16/12/20/4) and nothing on her body is blue.
+  (2) **One uniform scale per sheet** anchored to a reference
+  upright pose at 360px (01-1-1 303, 02-1-1 320, 03-2-2 399, 04
+  idle 359) replaces the per-pose fit box, per the EXTENSION RULE
+  (below). BAND_PAD 120px; `is_fx` excludes ALL near-white;
+  stage-D SKIP = duck (04-1-1..1-3), S1 crouch (03-1-1), S4 dip +
+  scoop + recovery (03-4-1..4-3 — the raised stick makes robustH
+  measure the weapon arc, and stage D's shrink would morph her
+  ~24% small), takeoff (04-3-1), tucked jump (04-3-2/3-3);
+  AIRBORNE = 04-3-2, 04-3-3. 0 frames rescaled in stage D; stage
+  E planted 9; stage F scaled 0, dropped 1 fragment, emitted 3
+  ext rects; F2 erased 85 foreign fragments; final alpha cleanup
+  zeroed 47px of ≤12-alpha blue keying residue. Post-F2 audit
+  found no severed figure. Known flaws (atlas `known_flaws`):
+  mixed facing (01/04/05 left, 02/03 mostly right — recorded, not
+  mirrored, the Kage precedent); 01-2-1 pak sao nunchaku dangles
+  from the waist, both hands open (splice keeper); chain length
+  varies, several strikes staff-like (02-1-3, 02-3-1, 03-1-2,
+  03-3-1); B4 stop kick at knee height; stand-block bar extends
+  both sides like a staff; S4 recovery front-on; dash forward
+  reads run-like; dash back near-identical; throw uses the S3
+  chain-reach pose (03-3-1, no drawn throw frame yet).
+  **KNOCKDOWN FINISHER STRIKES (engine, additive):** her B2
+  "Attack by Drawing" hit 4 is a low sweep that knocks them down
+  — a knockdown STRIKE, which the finisher path could not express
+  (only kind-'throw' frames via per-frame `kinds`, v0.7.6,
+  knocked down). The atlas now carries a per-frame `knockdowns`
+  array parallel to `damage`, same shape as `kinds` ('' = none,
+  'hard'/'soft'); `buildAnims()` passes it through and the
+  finisher strike branch sets `fm.knockdown` from it, resolving
+  through `tryMeleeHit` at finisher strike reach — no grab range,
+  no tech window. Only Soo-ah's B2 carries knockdowns
+  (['', '', '', 'hard']); her B strings carry NO `kinds` (all
+  strikes). No other fighter's finisher changes (asserted across
+  all 13 atlases in verify_sooah §C + the full regression).
+  **EXTENSION RULE (§2.12, user direction Dec 13):** an extended
+  limb extends the sprite frame, never shrinks/morphs the body.
+  Atlas entries may carry a per-frame `ext` array parallel to
+  `frames` (`null`, or `{w, h, dx, dy}` source rect + offset from
+  the nominal cell origin); the renderer draws it at the same
+  SCALE with pivot (256,478) on the same screen point in both
+  facings, visual only. Atlases without `ext` draw exactly as
+  before. Stage F no longer fit-scales: content past [14,498] at
+  full body scale emits an ext rect instead. Measured cause: the
+  per-pose fit box had morphed her wide strikes small (01-1-2
+  robustH 247 vs idle 348); at uniform sheet scale 353 vs 352,
+  every A/B strike frame within 0.80–1.10× idle. Three frames
+  carry ext: 01-1-2 (A1 hit 2, {w:529,h:512,dx:−9,dy:0}),
+  03-4-2/4-3 (S4 scoop/recovery, h:519/521, dy:−7/−9); rects
+  overlap only transparent neighbour margin (asserted at build).
+  Already-live fighters were NOT rebuilt/refit.
+  Moves (MECHANICS.md §1.13): rushdown HP 88, walk 215, ×0.85,
+  jab 3f class, no air dash, no cross-up, no projectile. Slot
+  mapping: uppercut → S4 Rising Scoop DP strike (feet planted,
+  −17); cyclone → S2 Stop-Hit PARRY (kind 'parry', 12f window,
+  high/mid only); slam → S3 Chain Trap COMMAND GRAB (kind
+  'throw', 14f, dmg 10, reach 85); blast pair → S1 Intercept
+  Rekka RUSH STRIKES (light −8 / heavy −10, soft KD, chip). Dmg-0
+  openers (v0.7.7): A2 hit 1 pak sao, A4 hit 1 feint, B1 hits
+  1–2, B2 hit 1 bait, B3 hit 2 wrist roll, B4 hit 1 pivot+feint.
+  A3/A4 atlas-only; A3 knockdown atlas-only, the ↓+K sweep is the
+  real hard KD. Verified headless (`verify_sooah.py`, 96 checks,
+  0 errors): load bar 69/69, 13 REAL / 29 COMING, move data +
+  advantages, knockdowns/ext additivity across all atlases,
+  A1 18 / A2 15 HP, sweep/step/crouch/overhead 7/7/4/8, S4 10
+  grounded + 10 anti-air, S2 parry catches mid / not low /
+  post-window connects, S1 10/12 + whiff, S3 9 + whiff, throw 7,
+  air kick 7, E2 sweep hard downF 51 vs S4 soft 39, E3 B1–B4
+  13/18/16/18 HP with B2 hit 4 proven from the fight log (kind
+  'special', knockdown 'hard', one knockdown event downF 52, zero
+  tech/throw events), E4 ext renderer math both facings + plain
+  frame unchanged, F fight to KO + REMATCH, G zero magenta/blue,
+  walk frame 1 pixel-identical to idle, body-scale consistency.
+  Test maintenance in this pass: the eleven older suites' counts
+  updated (64 → 69 assets, 65 sheets + 4 stages; 12 → 13 REAL,
+  30 → 29 COMING), the v0.7 suite's stand-in pick moved Soo-ah →
+  Jae "Shadow" Shin (faction 2 5th card, nth=18). **Probe
+  infrastructure (not game checks):** at 65 sheets, reloading in
+  the same headless-Chromium renderer exhausts memory (page
+  crash / ERR_FAILED asset loads) — section F of the ten older
+  fighter suites, every load in verify_v07, and verify_gamepad
+  now open a FRESH PAGE per load; checks unchanged.
+  Full regression green in ONE uninterrupted run: v0.7 96,
+  Mei-Lin 49, Renji 50, Akira 52, Yuki 64, Daichi 80, Sora 70,
+  Kenji 89, Min-jun 76, Hana 80, Tae 84, Soo-ah 96, dmg0 19,
+  gamepad 28, loadbar 12 — **945 total, 0 failed, 0 console/page
+  errors** (verify/regression_v0715.log).
 - **v0.7.14 (Dec 5):** TAE "BULL" KIM JOINS AS A REAL FIGHTER —
   the tenth Mei-Lin-pipeline fighter (twelfth real sprite overall,
   after Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora, Kenji,
@@ -1977,6 +2148,14 @@ high/low mix-up); the old whiff rule was a v0.1 quirk of the unwired table.
    both atlas JSONs and syncs the game asset copies + atlas JS.
 6. Check the `*-clean-labeled.png` previews (checker, R/C labels, red
    ground line) and run the magenta check (§7 step 2).
+   **EXTENSION RULE (§2.12) for every new fighter builder:** one
+   uniform scale per sheet anchored to a reference upright pose at
+   360px — never the per-pose fit box that shrinks wide strikes
+   small. Stage F emits atlas `ext` rects for content past [14,498]
+   at full body scale and fails loudly past the 512 cell; it never
+   fit-scales the body down. `build_sooah.py` is the reference
+   implementation (it also keys her blue-background sheets to black
+   in stage A before the proven black-background stages run).
 5. Update the atlas `known_flaws` if a flaw was fixed or introduced.
 6. Bump the version in `main.js` (header comment + menu footer) and in
    `README.md`; add a history entry in §5 above.

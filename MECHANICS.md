@@ -1271,7 +1271,165 @@ open for a grip"); the dash forward reads run-ish (the same class
 as Renji's/Min-jun's dash-forward read); sheet 02 R2C4's shoulder
 throw reads as crossed arms and R2C3's homigeori reads as a lunge.
 
-### 1.13 Stand-in fighters (the other 30)
+### 1.13 Soo-ah "Mute" Choi — rushdown, Jeet Kune Do / nunchaku (HP 88, walk 215 px/s, damage ×0.85)
+
+Eleventh Mei-Lin-pipeline fighter, thirteenth real sprite overall
+after Tae (v0.7.15). Bible: `characters/soo-ah-choi.md`. Hoodie up,
+quiet, fast hands; strong side forward, side-on/bladed stance. The
+lead hand holds one pair of nunchaku and strikes with it (never an
+empty-hand punch); the rear empty hand is the fast straight lead and
+does the trapping (pak sao / lop sao). The nunchaku never teleports,
+changes hands, changes length or disappears; the figure eight is a
+one-beat transition, never a helicopter spin. All kicks below the
+knee (shin/knee stop kicks, ankle sweep). Fastest normals in the
+game (jab 3f class); nunchaku strikes are slower with longer reach.
+**No projectile, no Shoryuken/uppercut launcher, no thrown nunchaku,
+no teleport, no air dash/double jump, no high kicks, no ground
+grappling** (the bible's bans). **No projectile anywhere** — her →+L
+is the S1 Intercept Rekka rush strikes (the grappler/brawler rule,
+§1.3). Chip on blocked nunchaku specials only. The jump is a small
+tight hop with ONE downward nunchaku strike at the apex (GAME
+INVENTION flagged in the bible). S3's throw is a GAME INVENTION built
+on the real chain trap; S4's scoop keeps both feet planted.
+
+| Move | Input | Startup | Active | Recovery | Hitstun | Blockstun | Dmg | Height | Reach | Adv hit | Adv block | Notes |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Jab 1 | J | 3 | 2 | 8 | 12 | 8 | 4 | mid | 105 | +3 | −1 | Straight Lead hit 1 (A1): rear empty hand, fastest normal in the game |
+| Jab 2 | J | 5 | 2 | 9 | 13 | 9 | 5 | mid | 120 | +3 | −1 | Straight Lead hit 2 (A1): nunchaku straight strike, lead hand — slower, longer reach |
+| Jab 3 | J | 4 | 2 | 9 | 14 | 10 | 6 | mid | 105 | +4 | 0 | Straight Lead hit 3 (A1): straight lead, rear hand |
+| Jab 4 | J | 6 | 3 | 11 | 16 | 12 | 7 | mid | 125 | +3 | −1 | Straight Lead hit 4 (A1): nunchaku straight strike finisher |
+| Jab 5 | J | 6 | 3 | 12 | 17 | 11 | 8 | mid | 125 | +4 | −2 | chain hit 5 (unreachable in the 4-hit string; defined for completeness) |
+| Kick 1 | K | 6 | 3 | 11 | 0 | 0 | 0 | mid | 105 | — | — | Pak Sao Trap hit 1 (A2): pak sao deflect, **dmg 0** — the v0.7.7 non-hit rule, see below |
+| Kick 2 | K | 6 | 3 | 12 | 16 | 11 | 5 | mid | 120 | +2 | −3 | Pak Sao Trap hit 2 (A2): nunchaku straight strike through the opened line |
+| Kick 3 | K | 6 | 3 | 13 | 17 | 11 | 6 | mid | 105 | +2 | −4 | Pak Sao Trap hit 3 (A2): lop sao, rear hand hooks the arm down |
+| Kick 4 | K | 7 | 3 | 14 | 18 | 12 | 7 | mid | 125 | +2 | −4 | Pak Sao Trap hit 4 (A2): nunchaku straight strike down the centerline — NO knockdown |
+| Kick 5 | K | 8 | 4 | 16 | 20 | 13 | 8 | mid | 125 | +2 | −6 | chain hit 5 (unreachable in the 4-hit string; defined for completeness) |
+| Crouch HP | ↓+J | 6 | 3 | 12 | 14 | 10 | 5 | mid | 105 | 0 | −4 | anti-air (S4 dip frame 03-4-1), deep knee dip, AA invuln vs air 1–6f |
+| Sweep | ↓+K | 9 | 3 | 22 | 0 | 11 | 8 | low | 120 | KD | −13 | hard knockdown (A3 frame 2, 01-3-3, low sweep rear leg) — the real knockdown |
+| Overhead | →+J | 20 | 3 | 15 | 19 | 13 | 9 | high | 120 | +2 | −4 | reactable (20f), nunchaku straight strike (A1 hit 4, 01-1-4), TAGGED high |
+| Step kick | →+K | 8 | 3 | 12 | 17 | 11 | 8 | mid | 130 | +3 | −3 | straight lead half-step (A1 hit 1, 01-1-1), the advancing normal |
+| Rising Scoop (DP) | L | 6 | 3 | 26 | 28 | 11 | 12 | high | 120 | KD | −17 | S4 as the DP **STRIKE**, AA invuln 1–10f vs AIRBORNE ONLY, soft KD, chip. Feet stay planted (rises on toes, NOT a dragon punch) |
+| Stop-Hit | ←+L | 8 | 12 | 24 | 0 | 0 | 0 | mid | 0 | — | — | S2 as a **PARRY** (kind 'parry', the Mei-Lin Chi Sao precedent) — 12f catch window, high/mid only; see below |
+| Chain Trap | ↓+L | 14 | 3 | 24 | 0 | 0 | 10 | throw | 85 | KD | — | S3 as a **COMMAND GRAB** (kind 'throw') — 14f startup, dmg 10, reach 85, hard KD, 8f tech window, unblockable, long whiff recovery |
+| Intercept Rekka (light) | →+L | 12 | 4 | 20 | 23 | 15 | 12 | mid | 130 | KD | −8 | S1 as a **RUSH STRIKE**, soft KD, chip — NOT a projectile |
+| Intercept Rekka (heavy) | ↓→+L | 14 | 4 | 26 | 24 | 19 | 14 | mid | 135 | KD | −10 | S1 heavy (blockstun 19, not the archetype 14, so adv() reports the bible's −10) |
+| Air jab | air J | 4 | 6 | — | 13 | 9 | 4 | high | 105 | — | — | air-to-air capable |
+| Air kick | air K | 6 | until landing | — | 17 | 13 | 8 | high | 120 | — | — | the one downward nunchaku strike at the apex; NO cross-up |
+| Throw | J+K / T / THR | 5 | 3 | 20 | 0 | 0 | 8 | throw | 70 | KD | — | hard KD, tech window 8f (uses the S3 chain-reach pose, 03-3-1, no drawn throw frame yet, like Daichi/Sora/Kenji/Min-jun/Hana/Tae) |
+
+**Slot mapping (her bible's S1–S4 onto the four special slots):**
+uppercut slot (L) → S4 Rising Scoop as the DP **strike**; cyclone
+slot (←+L) → S2 Stop-Hit as a **PARRY** (kind 'parry'); slam slot
+(↓+L) → S3 Chain Trap as a **COMMAND GRAB** (kind 'throw');
+blastLight (→+L) / blastHeavy (↓→+L) → S1 Intercept Rekka RUSH
+STRIKES, light + heavy — the blast pair is NOT split, both slots use
+the special_1 animation. No new engine kind was needed for her
+moves; the two engine additions that landed with her are the
+per-frame `knockdowns` array (B2, below) and the atlas `ext` rect
+(EXTENSION RULE, FRAMEWORK.md §2.12).
+
+**S2 Stop-Hit — a parry, not a block.** Wired as the cyclone-slot
+parry (8f startup, 12f active, 24f recovery, 0 damage, kind 'parry'
+— the Mei-Lin Chi Sao precedent): catches high/mid melee only,
+success stuns the attacker 30f, never reflects projectiles, whiff is
+punishable. Verified in `verify_sooah.py` §E: catches a mid jab
+(no damage either way, one 'parry' event in the fight log), does NOT
+catch a low sweep, and a jab after the window connects.
+
+**S3 Chain Trap — a command grab.** 14f startup, dmg 10 (rushdown
+grab, the Mei-Lin precedent), reach 85, hard KD, 8f tech window,
+unblockable; the miss recovery (24f) is the extended chain.
+Verified in §E: connects at close range for 9 (×0.85) with the foe
+down, whiffs out of range.
+
+**S1 Intercept Rekka — rush strikes, not a projectile.** Light
+12f/−8, heavy 14f/−10, both advance during active frames, soft KD,
+chip. Verified in §E: light 10 / heavy 12 (×0.85), foe down, p1
+advances; whiffs out of range.
+
+**S4 Rising Scoop — a DP strike, feet planted.** 6f startup, AA
+invuln 1–10f vs AIRBORNE ONLY, −17 on block, soft KD. Verified in
+§E: hits a jumping opponent and a grounded foe alike for 10
+(×0.85); §E2 reads soft-KD downF 39 against the sweep's hard 51.
+
+**Damage-0 chain/finisher openers — the v0.7.7 non-hit rule.** A2
+hit 1 (pak sao) and A4 hit 1 (feint) are dmg 0 in the chain; B1
+hits 1–2 (block, figure-eight transition), B2 hit 1 (dropped-guard
+bait), B3 hit 2 (wrist roll) and B4 hit 1 (pivot + feint) are dmg 0
+in the finisher atlas. Each connects, deals nothing, no stun, and
+the string continues (the finisher path skips 0-damage frames). The
+atlas damage arrays are A1 [4, 5, 6, 7], A2 [0, 5, 6, 7], A3 [5, 6,
+7, 8], A4 [0, 6, 7, 8], B1 [0, 0, 7, 8], B2 [0, 6, 7, 8], B3 [5, 0,
+6, 8], B4 [0, 6, 7, 8]. Verified in §E/§E3: A1 18 HP, A2 15 HP,
+B1–B4 13/18/16/18 HP (×0.85).
+
+**B2 hit 4 — the first KNOCKDOWN FINISHER STRIKE (v0.7.15).** Her
+bible's B2 "Attack by Drawing" finisher is a low sweep that "knocks
+them down as they overextend" — a knockdown STRIKE, which the
+finisher path could not express before (only kind-'throw' frames,
+per-frame `kinds` v0.7.6, knocked down). The atlas now carries a
+per-frame `knockdowns` array parallel to `damage`, same shape as
+`kinds` ('' = none, 'hard'/'soft' = knockdown); `buildAnims()`
+passes it through and the finisher strike branch sets
+`fm.knockdown` from it, so the hit resolves through `tryMeleeHit`
+at finisher strike reach (140) — **no grab range, no tech window**.
+Only Soo-ah's B2 carries knockdowns (['', '', '', 'hard']); her B
+strings carry NO `kinds` (all strikes — B3's chain wrap traps, it
+does not throw; B4 hit 3 staggers sideways). Additive only: no
+other fighter's finisher changes (asserted in `verify_sooah.py` §C
+across all 13 atlases, plus the full regression). Verified from the
+fight log in §E3, not from state: B2 hits land at attIdx 1/2/3,
+hit 4 is kind 'special' with knockdown 'hard', one hard knockdown
+event (downF 52), zero tech/throw events. A3/A4 are atlas-only, as
+with Sora/Akira/Kenji/Min-jun/Hana/Tae; the A3 chain's
+knockdown-on-hit-3 is atlas-only too — the ↓+K sweep is the real
+hard KD. The throw uses the S3 chain-reach pose (03-3-1, no drawn
+throw frame yet).
+
+**EXTENSION RULE (FRAMEWORK.md §2.12) — first fighter built under
+it.** Atlas animation entries may carry a per-frame `ext` array
+parallel to `frames`: `ext[i]` is `null` (plain 512 cell) or
+`{w, h, dx, dy}` — source-rect size in sheet px and offset of its
+origin from the nominal cell origin (dx,dy ≤ 0 extending left/up).
+The renderer draws the extended rect at the same SCALE with the
+pivot (256,478) on the same screen point in both facings; visual
+only. Three of her frames carry ext: 01-1-2 (A1 hit 2, full
+nunchaku extension, content x5–505, ext {w:529,h:512,dx:−9,dy:0})
+and 03-4-2/4-3 (S4 scoop/recovery, stick raised overhead, ext
+h:519/521, dy:−7/−9). The rects overlap only transparent neighbour
+margin (asserted at build). Atlases without `ext` draw exactly as
+before.
+
+Pipeline note (build_sooah.py): her sheets were drawn on flat BLUE
+(~(76,122,180)), not black — stage A keys pixels within distance 40
+of the border-median background to pure black (plus blue despill)
+before the proven black-background stages run; at threshold 35–55
+every sheet gives exactly the expected component count
+(16/16/12/20/4) and nothing on her body is blue. **One uniform
+scale per sheet** anchored to a reference upright pose at 360px
+(01-1-1 303, 02-1-1 320, 03-2-2 399, 04 idle 359) replaces the
+per-pose fit box (EXTENSION RULE): under fit-box her wide strikes
+were morphed small (01-1-2 robustH 247 vs idle 348); at sheet scale
+353 vs 352, and every A/B strike frame's robustH is within
+0.80–1.10× idle. BAND_PAD 120px; `is_fx` excludes ALL near-white;
+stage-D SKIP = duck (04-1-1..1-3), S1 crouch (03-1-1), S4 dip +
+scoop + recovery (03-4-1..4-3 — the raised stick makes robustH
+measure the weapon arc, and stage D's shrink would morph her ~24%
+small), takeoff (04-3-1), tucked jump (04-3-2/3-3); AIRBORNE =
+04-3-2, 04-3-3. Idle robustH 352; 0 frames rescaled in stage D;
+stage E planted 9; stage F scaled 0, dropped 1 fragment, emitted
+the 3 ext rects; F2 erased 85 foreign fragments; final alpha
+cleanup zeroed 47px of ≤12-alpha blue keying residue. Post-F2 audit
+found no severed figure (no non-main component ≥200px in any cell).
+Known flaws (atlas `known_flaws`): mixed facing (01/04/05 left,
+02/03 mostly right — recorded, not mirrored, the Kage precedent);
+01-2-1 pak sao nunchaku dangles from the waist, both hands open
+(splice keeper); chain length varies, several strikes staff-like
+(02-1-3, 02-3-1, 03-1-2, 03-3-1); B4 stop kick at knee height;
+stand-block bar extends both sides like a staff; S4 recovery
+front-on; dash forward reads run-like; dash back near-identical.
+
+### 1.14 Stand-in fighters (the other 29)
 
 Same move structure, numbers generated from their archetype
 (`buildArchetypeMoves()` in `main.js`, archetype table in §9):
@@ -1539,9 +1697,9 @@ frame and is flagged here as needing a drawn frame later.
 
 ---
 
-## 11. Stand-in fighters (the other 30)
+## 11. Stand-in fighters (the other 29)
 
-Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana and Tae use their real sprite sheets. The other 30 are TEMPORARY
+Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana, Tae and Soo-ah use their real sprite sheets. The other 29 are TEMPORARY
 canvas-drawn stand-ins matched to their ROSTER.md style / weapon / colours /
 silhouette (laser sword glows, bat with wire, butterfly knives, tonfa, war
 fans, and so on). The select screen says "SPRITE COMING" on every stand-in

@@ -195,9 +195,19 @@ def main():
         ctx.on("console", lambda m: ERRORS.append("console." + m.type + ": " + m.text) if m.type in ("error",) else None)
         ctx.on("pageerror", lambda e: ERRORS.append("pageerror: " + str(e)))
 
+        # Fresh page per load (v0.7.15): at 65 sheets, reloading in
+        # the same renderer exhausts headless Chromium memory
+        # (ERR_FAILED asset loads). Same context, so the mock-pad
+        # init script still applies. Probe infrastructure only.
+        def fresh_goto(pg, url):
+            if pg is not None:
+                pg.close()
+            pg = ctx.new_page()
+            pg.goto(url)
+            return pg
+
         # ---- A. menu status line -------------------------------------
-        pg = ctx.new_page()
-        pg.goto(BASE)
+        pg = fresh_goto(None, BASE)
         ok = wait_for(pg, lambda p: p.locator(".menu-card").count() > 0, 15000)
         check("A1 menu appears after load", ok)
         txt = pg.evaluate("() => document.body.innerText")
@@ -206,7 +216,7 @@ def main():
         shot(pg, "a1-menu-pad")
 
         # ---- B..I in a test fight ------------------------------------
-        pg.goto(TEST)
+        pg = fresh_goto(pg, TEST)
         ok = wait_phase(pg, "fight", 15000)
         check("fight phase reached (?test=1)", ok, phase(pg))
         freeze_reset(pg)
@@ -320,7 +330,7 @@ def main():
         shot(pg, "e1-dash")
 
         # E2. Kage air dash — pick Kage through the menu with real clicks
-        pg.goto(BASE)
+        pg = fresh_goto(pg, BASE)
         wait_for(pg, lambda p: p.locator(".menu-card").count() > 0, 15000)
         pg.locator(".mode-pick").nth(1).click()  # VS CPU
         pg.wait_for_timeout(300)
@@ -343,7 +353,7 @@ def main():
         shot(pg, "e2-kage-airdash")
 
         # F. B throws — back to an Ember test fight
-        pg.goto(TEST)
+        pg = fresh_goto(pg, TEST)
         wait_phase(pg, "fight", 15000)
         freeze_reset(pg)
         set_positions(pg)

@@ -11,9 +11,9 @@ inputs; menu navigation is real clicks on the VDom buttons; the game runs
 a fixed 60 Hz step, so 1 update = 1 frame.
 
 Checks:
-  A. load bar — 64 assets (60 sheets + 4 stages), 64/64 done, 0 failed, [counts updated v0.7.14 — they track the CURRENT roster, not the v0.7.4 join]
+  A. load bar — 69 assets (65 sheets + 4 stages), 64/64 done, 0 failed, [counts updated v0.7.15 — they track the CURRENT roster, not the v0.7.4 join]
      menu opens.
-  B. roster — 42 cards, 12 REAL SPRITES (Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana, Tae), 30 SPRITE COMING,
+  B. roster — 42 cards, 13 REAL SPRITES (Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana, Tae, Soo-ah), 29 SPRITE COMING,
      Akira's card says REAL SPRITES.
   C. data — AKIRA_MOVES frame data (jab1 5f +3/-1, gyaku zuki 6f
      +2/-2, mawashi geri body 9f -4 block, sweep low hard KD -12 on
@@ -175,7 +175,7 @@ def win_match_by_hp(pg):
 
 # ---------------------------------------------------------------- A: load bar
 def section_load(pg):
-    print("\n== A. load bar (64 assets) ==")
+    print("\n== A. load bar (69 assets) ==")
     pg.goto(BASE)
     t0 = time.time()
     load = None
@@ -184,8 +184,8 @@ def section_load(pg):
         if load and load["total"] and load["done"] == load["total"]:
             break
         pg.wait_for_timeout(200)
-    check("load bar counts 64 assets (60 sheets + 4 stages)", load and load["total"] == 64, load)
-    check("load bar reaches 64/64", load and load["done"] == 64, load)
+    check("load bar counts 69 assets (65 sheets + 4 stages)", load and load["total"] == 69, load)
+    check("load bar reaches 69/69", load and load["done"] == 69, load)
     check("zero failed assets", load and load["failed"] == [], load and load["failed"])
     pg.wait_for_timeout(800)
     check("menu opens after load (kind menu)", phase(pg) == "menu", phase(pg))
@@ -206,8 +206,8 @@ def section_menu(pg):
     })""")
     check("42 fighter cards on select screen", menu["cards"] == 42, menu["cards"])
     check("6 faction blocks", menu["factions"] == 6, menu["factions"])
-    check("exactly 12 REAL SPRITES (Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana, Tae)", menu["real"] == 12, menu["real"])
-    check("30 SPRITE COMING stand-ins", menu["coming"] == 30, menu["coming"])
+    check("exactly 13 REAL SPRITES (Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana, Tae, Soo-ah)", menu["real"] == 13, menu["real"])
+    check("29 SPRITE COMING stand-ins", menu["coming"] == 29, menu["coming"])
     check("Akira's card says REAL SPRITES", "REAL SPRITES" in menu["akira"], menu["akira"][:120])
     shot(pg, "b1-select-akira-real")
 
@@ -451,8 +451,14 @@ def section_moves(pg):
 
 
 # ---------------------------------------------------------------- F: fight to KO
-def section_ko(pg):
+def section_ko(browser, pg):
     print("\n== F. fight to KO as Akira ==")
+    # Fresh page for the second load (v0.7.15): at 65 sheets,
+    # reloading in the same renderer exhausts headless Chromium
+    # memory (page crash / ERR_FAILED). Closing the page frees
+    # the first load's decoded sheets. Probe infrastructure only.
+    pg.close()
+    pg = make_page(browser)
     pg.goto(BASE)
     pg.wait_for_timeout(800)
     pg.click(".mode-pick >> nth=1")  # VS CPU
@@ -478,6 +484,7 @@ def section_ko(pg):
     s = state(pg)
     check("rematch restarts the fight (HP full, phase fight)",
           s["p1"]["hp"] == s["p1"]["maxHp"] and s["p2"]["hp"] == s["p2"]["maxHp"] and s["phase"] == "fight", s)
+    return pg
 
 
 # ---------------------------------------------------------------- G: pixels
@@ -507,22 +514,27 @@ def section_pixels(pg):
 
 
 # ---------------------------------------------------------------- main
+def make_page(browser):
+    pg = browser.new_page(viewport={"width": 1280, "height": 800})
+    pg.on("console", lambda m: ERRORS.append("console." + m.type + ": " + m.text) if m.type == "error" else None)
+    pg.on("pageerror", lambda e: ERRORS.append("pageerror: " + str(e)))
+    pg.on("requestfailed", lambda r: ERRORS.append("requestfailed: " + r.url))
+    return pg
+
+
 def main():
     t0 = time.time()
     with sync_playwright() as pw:
         browser = pw.chromium.launch(headless=not HEADED, args=["--no-sandbox"],
                                      executable_path=CHROME_EXE)
-        pg = browser.new_page(viewport={"width": 1280, "height": 800})
-        pg.on("console", lambda m: ERRORS.append("console." + m.type + ": " + m.text) if m.type == "error" else None)
-        pg.on("pageerror", lambda e: ERRORS.append("pageerror: " + str(e)))
-        pg.on("requestfailed", lambda r: ERRORS.append("requestfailed: " + r.url))
+        pg = make_page(browser)
         try:
             section_load(pg)
             section_menu(pg)
             section_data(pg)
             section_fight_start(pg)
             section_moves(pg)
-            section_ko(pg)
+            pg = section_ko(browser, pg)
             section_pixels(pg)
         finally:
             browser.close()

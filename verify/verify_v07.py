@@ -343,9 +343,31 @@ SIXP_JS = """async () => {
 }"""
 
 # ---------------------------------------------------------------- section A: data
+BROWSER = None
+
+
+def make_page():
+    pg = BROWSER.new_page(viewport={"width": 1280, "height": 800})
+    pg.on("console", lambda m: ERRORS.append("console." + m.type + ": " + m.text) if m.type == "error" else None)
+    pg.on("pageerror", lambda e: ERRORS.append("pageerror: " + str(e)))
+    pg.on("requestfailed", lambda r: ERRORS.append("requestfailed: " + r.url))
+    return pg
+
+
+def fresh_goto(pg, url):
+    # Fresh page per load (v0.7.15): at 65 sheets, reloading in the
+    # same renderer exhausts headless Chromium memory (page crash in
+    # section_air). Closing the page frees the previous load's
+    # decoded sheets. Probe infrastructure only — checks unchanged.
+    pg.close()
+    pg = make_page()
+    pg.goto(url)
+    return pg
+
+
 def section_data(pg):
     print("\n== A. frame data (window.FG_* hooks) ==")
-    pg.goto(TEST)
+    pg = fresh_goto(pg, TEST)
     pg.wait_for_timeout(500)
     d = pg.evaluate("""() => {
       const out = {};
@@ -406,12 +428,13 @@ def section_data(pg):
     check("chip only from specials (normals have no chip field)",
           not pg.evaluate("window.FG_MOVES.ember.jab1.chip") and
           pg.evaluate("window.FG_MOVES.ember.uppercut.chip"))
+    return pg
 
 
 # ---------------------------------------------------------------- section B: menu
 def section_menu(pg):
     print("\n== B. menu / roster screens ==")
-    pg.goto(BASE)
+    pg = fresh_goto(pg, BASE)
     pg.wait_for_timeout(700)
     menu = pg.evaluate("""() => {
       return { kind: window.__FG && window.__FG.kind,
@@ -436,12 +459,13 @@ def section_menu(pg):
     })""")
     check("42 fighter cards on select screen", menu["cards"] == 42, menu["cards"])
     check("6 faction blocks", menu["factions"] == 6, menu["factions"])
-    check("exactly 12 REAL SPRITES (Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana, Tae — v0.7.14)", menu["real"] == 12, menu["real"])
-    check("30 SPRITE COMING stand-ins", menu["coming"] == 30, menu["coming"])
+    check("exactly 13 REAL SPRITES (Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana, Tae, Soo-ah — v0.7.15)", menu["real"] == 13, menu["real"])
+    check("29 SPRITE COMING stand-ins", menu["coming"] == 29, menu["coming"])
     check("'temporary stand-in' note is shown in-game", menu["note"])
     shot(pg, "b1-select-all-42")
-    # Pick Soo-ah (18th card overall — faction 2, 4th card) -> CHOOSE STAGE -> FIGHT.
-    # (v0.7.14 picked Tae here; he is a real fighter since v0.7.14.
+    # Pick Jae (19th card overall — faction 2, 5th card) -> CHOOSE STAGE -> FIGHT.
+    # (v0.7.15 picked Soo-ah here; she is a real fighter since v0.7.15.
+    # v0.7.14 picked Tae here; he is a real fighter since v0.7.14.
     # v0.7.13 picked Hana here; she is a real fighter since v0.7.13.
     # v0.7.12 picked Min-jun here; he is a real fighter since v0.7.12.
     # v0.7.11 picked Kenji here; he is a real fighter since v0.7.11.
@@ -450,25 +474,26 @@ def section_menu(pg):
     # v0.7.4 picked Yuki; she is real since v0.7.5.
     # v0.7.3 picked Akira; he is real since v0.7.4.
     # v0.7.2 picked Renji; he is real since v0.7.3.)
-    pg.click(".fcard >> nth=17")
+    pg.click(".fcard >> nth=18")
     pg.wait_for_timeout(200)
     pg.click("text=CHOOSE STAGE")
     pg.wait_for_timeout(400)
     st = pg.evaluate("() => ({ kind: window.__FG.kind, tag: document.querySelector('.tag') && document.querySelector('.tag').textContent })")
-    check("stage select shows Soo-ah as the fighter", st["kind"] == "menu" and "SOO-AH" in (st["tag"] or "").upper(), st["tag"])
+    check("stage select shows Jae as the fighter", st["kind"] == "menu" and "JAE" in (st["tag"] or "").upper(), st["tag"])
     pg.click("text=/FIGHT ON/")
     wait_phase(pg, "fight", timeout=10000)
     pg.wait_for_timeout(300)
     st = pg.evaluate("() => ({ kind: window.__FG.kind, p1: window.__FG.p1.def.key, p2: window.__FG.p2.def.key, sprite: window.__FG.p1.def.sprite })")
-    check("stand-in fight starts (Soo-ah vs someone)", st["kind"] == "fight" and st["p1"] == "soo-ah", st)
+    check("stand-in fight starts (Jae vs someone)", st["kind"] == "fight" and st["p1"] == "jae", st)
     check("stand-in p1 is flagged standin", st["sprite"] == "standin", st["sprite"])
     shot(pg, "b2-standin-fight")
+    return pg
 
 
 # ---------------------------------------------------------------- section C: buffer
 def section_buffer(pg):
     print("\n== C. input buffer ==")
-    pg.goto(TEST)
+    pg = fresh_goto(pg, TEST)
     pg.wait_for_timeout(400)
     freeze_reset(pg)
     # p2 jabs p1 from close range. p1 holds KeyA (block) and presses J
@@ -489,12 +514,13 @@ def section_buffer(pg):
         pg.wait_for_timeout(4)
     pg.keyboard.up("KeyA")
     check("press during blockstun fires on first valid frame", fired, state(pg)["p1"])
+    return pg
 
 
 # ---------------------------------------------------------------- section D: wake-up
 def section_wakeup(pg):
     print("\n== D. wake-up / okizeme ==")
-    pg.goto(TEST)
+    pg = fresh_goto(pg, TEST)
     pg.wait_for_timeout(400)
     freeze_reset(pg)
     r = pg.evaluate(MEATY_JS)
@@ -521,12 +547,13 @@ def section_wakeup(pg):
     check("safe jump: DP was blocked, not eaten (chip 2 only)",
           r3["p2hp"] == 98 and r3["p2state"] != "hurt", r3)
     shot(pg, "d3-safe-jump")
+    return pg
 
 
 # ---------------------------------------------------------------- section E: mix-ups
 def section_mixups(pg):
     print("\n== E. mix-ups (high/low, strike/throw) ==")
-    pg.goto(TEST)
+    pg = fresh_goto(pg, TEST)
     pg.wait_for_timeout(400)
 
     def sweep_vs(block_inp, expect_hit, label):
@@ -590,12 +617,13 @@ def section_mixups(pg):
     check("throw tech: both pushed apart, no damage",
           s["p1"]["hp"] == s["p1"]["maxHp"] and s["p2"]["hp"] == s["p2"]["maxHp"] and abs(s["p1"]["x"] - s["p2"]["x"]) > 90,
           f"p1 {s['p1']['hp']} p2 {s['p2']['hp']} gap {abs(s['p1']['x'] - s['p2']['x'])}")
+    return pg
 
 
 # ---------------------------------------------------------------- section F: air
 def section_air(pg):
     print("\n== F. air game ==")
-    pg.goto(TEST)
+    pg = fresh_goto(pg, TEST)
     pg.wait_for_timeout(400)
     # Deep jump-in: p1 jumps toward p2 (KeyD held = air control right),
     # air kick started early — it only connects once p1 is low (deep).
@@ -683,12 +711,13 @@ def section_air(pg):
     pg.wait_for_timeout(700)
     s = state(pg)
     check("empty jump into low works (sweep lands after landing)", s["p2"]["hp"] < 100, s["p2"])
+    return pg
 
 
 # ---------------------------------------------------------------- section G: anti-air
 def section_antiair(pg):
     print("\n== G. anti-airs ==")
-    pg.goto(TEST)
+    pg = fresh_goto(pg, TEST)
     pg.wait_for_timeout(400)
     freeze_reset(pg)
     r = pg.evaluate(DP_AA_JS)
@@ -722,12 +751,13 @@ def section_antiair(pg):
     r2 = pg.evaluate(SIXP_JS)
     check("Kage 6P beats a jump-in (upper-body invuln vs air)",
           r2["p1hp"] < 100 and r2["p2hp"] == 100, r2)
+    return pg
 
 
 # ---------------------------------------------------------------- section H: zoning
 def section_zoning(pg):
     print("\n== H. zoning / footsies ==")
-    pg.goto(TEST)
+    pg = fresh_goto(pg, TEST)
     pg.wait_for_timeout(400)
     # Fireball beats walk/dash: p2 walks into a blast.
     # trySpecial reads the DIRECTION from input (fwd + L = blastLight);
@@ -794,12 +824,13 @@ def section_zoning(pg):
     s = state(pg)
     check("blast is punishable up close (sweep lands during recovery)", s["p1"]["hp"] < s["p1"]["maxHp"], s["p1"])
     shot(pg, "h1-zoning")
+    return pg
 
 
 # ---------------------------------------------------------------- section I: combo unchanged
 def section_combo(pg):
     print("\n== I. combo mechanic UNCHANGED ==")
-    pg.goto(TEST)
+    pg = fresh_goto(pg, TEST)
     pg.wait_for_timeout(400)
     freeze_reset(pg)
     setup_cpu_hold(pg, "p2")
@@ -835,6 +866,7 @@ def section_combo(pg):
     check("600 ms wait resets combo (next J does jab1 4 dmg)", s["p2"]["hp"] == s["p2"]["maxHp"] - 26, s["p2"])
     check("COMBO_WINDOW_MS is still 300", pg.evaluate("window.FG_CONSTS.COMBO_WINDOW_MS") == 300)
     check("no CHAIN OPEN HUD text", not pg.evaluate("/CHAIN OPEN/.test(document.body.textContent)"))
+    return pg
 
 
 # ---------------------------------------------------------------- section J: KO / ladder / stand-in KO
@@ -875,7 +907,7 @@ def win_match_by_hp(pg):
 
 def section_endgame(pg):
     print("\n== J. full fight to KO, rematch, ladder, stand-in KO ==")
-    pg.goto(TEST)
+    pg = fresh_goto(pg, TEST)
     pg.wait_for_timeout(400)
     freeze_reset(pg)
     setup_cpu_hold(pg, "p2")
@@ -902,7 +934,7 @@ def section_endgame(pg):
           s["p1"]["hp"] == 100 and s["p2"]["hp"] == 88 and s["phase"] == "fight", s)
 
     # Arcade ladder: Ember through 5 opponents, one per other faction.
-    pg.goto(BASE)
+    pg = fresh_goto(pg, BASE)
     pg.wait_for_timeout(700)
     pg.click(".mode-pick >> nth=0")  # ARCADE — TOURNAMENT
     pg.wait_for_timeout(300)
@@ -946,12 +978,12 @@ def section_endgame(pg):
             check("ladder runs to a CHAMPION screen after 5 wins", "CHAMPION OF THE CITY" in txt)
             shot(pg, "j4-champion")
 
-    # Stand-in fight runs to KO for real (Soo-ah vs a frozen CPU).
-    pg.goto(BASE)
+    # Stand-in fight runs to KO for real (Jae vs a frozen CPU).
+    pg = fresh_goto(pg, BASE)
     pg.wait_for_timeout(700)
     pg.click(".mode-pick >> nth=1")  # VS CPU
     pg.wait_for_timeout(300)
-    pg.click(".fcard >> nth=17")  # Soo-ah (v0.7.14 used Tae; he is real since v0.7.14)
+    pg.click(".fcard >> nth=18")  # Jae (v0.7.15 used Soo-ah; she is real since v0.7.15)
     pg.wait_for_timeout(200)
     pg.click("text=CHOOSE STAGE")
     pg.wait_for_timeout(300)
@@ -964,6 +996,7 @@ def section_endgame(pg):
     check("stand-in fight runs to KO (round 1 won by mashing)",
           s["p2"]["hp"] == 0 or s["wins"][0] == 1, (s["p2"]["hp"], s["wins"]))
     shot(pg, "j5-standin-ko")
+    return pg
 
 
 # ---------------------------------------------------------------- section K: ground + load
@@ -986,6 +1019,7 @@ def section_ground(pg):
     except Exception as e:  # noqa: BLE001
         check("Ember idle sole sits on the ground (measurement failed)", False, repr(e))
     shot(pg, "k1-idle-ground")
+    return pg
 
 
 # ---------------------------------------------------------------- main
@@ -994,22 +1028,21 @@ def main():
     with sync_playwright() as pw:
         browser = pw.chromium.launch(headless=not HEADED, args=["--no-sandbox"],
                                      executable_path=CHROME_EXE)
-        pg = browser.new_page(viewport={"width": 1280, "height": 800})
-        pg.on("console", lambda m: ERRORS.append("console." + m.type + ": " + m.text) if m.type == "error" else None)
-        pg.on("pageerror", lambda e: ERRORS.append("pageerror: " + str(e)))
-        pg.on("requestfailed", lambda r: ERRORS.append("requestfailed: " + r.url))
+        global BROWSER
+        BROWSER = browser
+        pg = make_page()
         try:
-            section_data(pg)
-            section_menu(pg)
-            section_buffer(pg)
-            section_wakeup(pg)
-            section_mixups(pg)
-            section_air(pg)
-            section_antiair(pg)
-            section_zoning(pg)
-            section_combo(pg)
-            section_endgame(pg)
-            section_ground(pg)
+            pg = section_data(pg)
+            pg = section_menu(pg)
+            pg = section_buffer(pg)
+            pg = section_wakeup(pg)
+            pg = section_mixups(pg)
+            pg = section_air(pg)
+            pg = section_antiair(pg)
+            pg = section_zoning(pg)
+            pg = section_combo(pg)
+            pg = section_endgame(pg)
+            pg = section_ground(pg)
         finally:
             browser.close()
     print("\n================ RESULT ================")
