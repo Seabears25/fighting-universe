@@ -1562,7 +1562,150 @@ tucked/soft read; dash forward run-like; dash back
 near-identical; tattoo/shorts pattern varies slightly but tattoos
 never disappear.
 
-### 1.15 Stand-in fighters (the other 28)
+### 1.15 Eun "Spider" Jung — assassin, Silat (Harimau) / twin kerambit (HP 85, walk 220 px/s, damage ×0.85)
+
+Thirteenth Mei-Lin-pipeline fighter, fifteenth real sprite
+overall after Jae (v0.7.17). Bible: `characters/eun-jung.md`.
+Korean woman, dark streetwear, hood up, twin kerambit in
+**REVERSE grip** (the documented exception — blade points
+downward from the bottom of the fist, curves forward, finger
+ring visible; forward grip never appears as the default).
+**Deep low crouch is home** — she never stands upright as a
+neutral; idle robustH 297, the lowest silhouette in the
+faction. Short, fast, close-range hooking/raking strikes;
+**every kick below the knee** (only low sweeps, no
+roundhouse/high kicks); the **shortest weapon range in the
+game** (normals reach 80–90). **No projectile, no
+uppercut/Shoryuken launcher, no spinning kerambit, no thrown
+kerambit, no teleport, no air dash** (bible override of the
+assassin archetype — her low ground dash is the gap-closer),
+**no double jump, no ground grappling, no empty-hand punch
+while holding a kerambit** (the A4 hit-3 ring punch is allowed
+because the finger ring itself is the weapon). Chip only on
+blocked specials. The jump is a small tight hop with ONE
+downward raking cut; no cross-up.
+
+| Move | Input | Startup | Active | Recovery | Hitstun | Blockstun | Dmg | Height | Reach | Adv hit | Adv block | Notes |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Jab 1 | J | 3 | 2 | 8 | 12 | 8 | 4 | mid | 85 | +3 | −1 | Tiger Claw hit 1 (A1): raking cut, 3f assassin class |
+| Jab 2 | J | 4 | 2 | 9 | 13 | 9 | 4 | mid | 85 | +3 | −1 | Tiger Claw hit 2 (A1): rear raking cut, other hand/other line |
+| Jab 3 | J | 5 | 2 | 10 | 14 | 10 | 5 | mid | 80 | +3 | −1 | Tiger Claw hit 3 (A1): hooking cut — shortest normal |
+| Jab 4 | J | 6 | 3 | 11 | 16 | 12 | 6 | mid | 90 | +3 | −1 | Tiger Claw hit 4 (A1): cross-body rake finisher — NO knockdown |
+| Jab 5 | J | 7 | 3 | 13 | 17 | 12 | 8 | mid | 90 | +3 | −1 | chain hit 5 (unreachable in the 4-hit string; defined for completeness) |
+| Kick 1 | K | 6 | 3 | 12 | 15 | 10 | 4 | low | 105 | +1 | −4 | Harimau Pounce hit 1 (A2): low sweep sapuan opener (damaging, not dmg-0) |
+| Kick 2 | K | 5 | 2 | 10 | 14 | 10 | 5 | mid | 85 | +3 | −1 | Harimau Pounce hit 2 (A2): raking cut |
+| Kick 3 | K | 6 | 3 | 12 | 17 | 11 | 6 | mid | 80 | +3 | −3 | Harimau Pounce hit 3 (A2): hooking cut |
+| Kick 4 | K | 7 | 3 | 13 | 18 | 12 | 7 | mid | 90 | +3 | −3 | Harimau Pounce hit 4 (A2): centerline rake finisher — NO knockdown |
+| Kick 5 | K | 8 | 3 | 15 | 19 | 13 | 9 | mid | 90 | +3 | −3 | chain hit 5 (unreachable in the 4-hit string; defined for completeness) |
+| Crouch HP | ↓+J | 5 | 3 | 11 | 14 | 10 | 5 | low | 85 | +1 | −3 | low raking cut (A4 hit 2, 01-4-2) |
+| Sweep | ↓+K | 9 | 3 | 22 | 0 | 11 | 8 | low | 110 | KD | −13 | hard knockdown (A2 frame 1, 01-2-1, sapuan) — the real knockdown |
+| Overhead | →+J | 20 | 3 | 15 | 19 | 13 | 8 | high | 85 | +2 | −4 | reactable (20f), raking cut high (B2 hit 1, 02-2-1), TAGGED high |
+| Step kick | →+K | 8 | 3 | 12 | 16 | 11 | 7 | low | 110 | +2 | −3 | step-in low sweep (A4 hit 1, 01-4-1) — K is low only, NO knockdown |
+| Rising Claw (DP) | L | 6 | 3 | 28 | 28 | 11 | 12 | high | 90 | KD | −19 | S4 as the DP **STRIKE**, AA invuln 1–10f vs AIRBORNE ONLY, soft KD, chip. Feet stay planted (rises on toes, does NOT jump) |
+| Kucing Evade | ←+L | 8 | 12 | 24 | 0 | 0 | 0 | — | 0 | — | — | S2 as a **height-gated EVADE** (kind 'evade', lowProfile) — high/mid pass over her, LOWS connect outright, no retreat, NOT a block |
+| Claw Snatch | ↓+L | 12 | 3 | 26 | 0 | 0 | 12 | throw | 80 | KD | — | S3 as a **COMMAND GRAB** (kind 'throw') — hook-and-throw with low sweep, reach 80 (shortest grab), hard KD, unblockable |
+| Harimau Rake (light) | →+L | 11 | 4 | 20 | 23 | 15 | 11 | mid | 105 | KD | −8 | S1 as a **RUSH STRIKE** (QCF rekka), soft KD, chip — NOT a projectile |
+| Harimau Rake (heavy) | ↓→+L | 13 | 4 | 26 | 24 | 19 | 13 | mid | 110 | KD | −10 | S1 heavy |
+| Air jab | air J | 4 | 6 | — | 14 | 10 | 4 | high | 80 | — | — | air-to-air capable |
+| Air kick | air K | 6 | until landing | — | 18 | 14 | 8 | high | 90 | — | — | ONE downward raking cut; NO cross-up |
+| Throw | J+K / T / THR | 5 | 3 | 20 | 0 | 0 | 8 | throw | 70 | KD | — | hard KD (uses the S3 hook pose, 03-3-1, no drawn throw frame yet, like the other pipeline fighters) |
+
+**Slot mapping (her bible's S1–S4 onto the four special slots):**
+uppercut slot (L) → S4 Rising Claw as the DP **strike**;
+cyclone slot (←+L) → S2 Kucing Evade as the height-gated
+**evade**; slam slot (↓+L) → S3 Claw Snatch as a **COMMAND
+GRAB** (kind 'throw'); blastLight (→+L) / blastHeavy (↓→+L) →
+S1 Harimau Rake RUSH STRIKES, light + heavy — the blast pair is
+NOT split, both slots use the special_1 animation.
+
+**S2 Kucing Evade — the height-gated evade (new, additive).**
+The bible: she drops even lower and high/mid attacks pass over
+her for 8–12f; on success she rakes from below; whiff leaves
+her stuck low and punishable; **she loses to lows outright**.
+It is explicitly a game invention, not a Silat technique, and
+not a block. The existing `kind: 'evade'` (Sora's Smoke Veil)
+whiffed every height and stepped backward, so v0.7.17 adds one
+additive flag: `lowProfile: true` on Eun's cyclone move makes
+the evade whiff only non-low melee in `tryMeleeHit`; a low
+falls through and connects. No `retreat`, so she stays in
+place. Sora has no flag and behaves exactly as before.
+Verified in `verify_eun.py` §E three ways: mid jab into the
+window whiffs (no damage either way, attacker NOT stunned —
+not a parry — 'evade' in the fight log, p1 x unchanged); low
+sweep into the window connects with no evade event; jab after
+the window connects. The "rake from below" on success is the
+player's follow-up normal from the low stance, not an
+automatic counter.
+
+**S4 Rising Claw — a DP strike, feet planted.** 6f startup, AA
+invuln 1–10f vs AIRBORNE ONLY, −19 on block, soft KD.
+Verified in §E: hits a jumping opponent and a grounded foe
+alike for 10 (×0.85); §E2 reads soft-KD downF 39 against the
+sweep's hard 51.
+
+**S3 Claw Snatch — a command grab.** 12f startup, dmg 12,
+reach 80 (shortest grab in the game), hard KD, unblockable.
+Verified in §E: connects at close range for 10 (×0.85) with
+the foe down, whiffs out of range.
+
+**S1 Harimau Rake — rush strikes, not a projectile.** Light
+11f/−8, heavy 13f/−10, both advance during active frames,
+soft KD, chip. Verified in §E: light 9 / heavy 11 (×0.85),
+foe down, p1 advances; whiffs out of range.
+
+**Damage-0 finisher opener — the v0.7.7 non-hit rule.** B1
+hit 1 (pukulan parry) is dmg 0 in the finisher atlas; it
+connects, deals nothing, no stun, and the string continues
+(the finisher path skips 0-damage frames). B1's raking cuts
+×2 are one double-rake frame, one engine hit. The atlas
+damage arrays are A1 [4, 4, 5, 6], A2 [4, 5, 6, 7], A3 [4, 5,
+6, 7], A4 [4, 5, 6, 7], B1 [0, 5, 6, 7], B2 [5, 5, 6, 7], B3
+[5, 6, 6, 8], B4 [5, 6, 6, 7]. Verified in §E/§E3: A1 15 HP,
+A2 18 HP, B1–B4 15/19/21/20 HP (×0.85).
+
+**B finishers are ALL STRIKES.** Her B strings carry NO
+`kinds` and NO `knockdowns` (the grab is S3, not a finisher
+frame). Asserted in `verify_eun.py` §C (knockdowns still ride
+ONLY on Soo-ah's B2 and ext ONLY on Soo-ah's A1/S4 across all
+15 atlases) and proven from the fight log in §E3: hits land
+as kind 'special' at attIdx [1,2,3] / [0,1,2,3] / [0,1,2,3] /
+[0,1,2,3] (dmg-0 frame skipped), zero knockdown/tech/throw
+events, foe never down. A3/A4 are atlas-only, as with the
+other pipeline fighters; the A3 chain's knockdown-on-hit-3 is
+atlas-only too — the ↓+K sweep is the real hard KD. The throw
+uses the S3 hook pose (03-3-1, no drawn throw frame yet).
+
+**EXTENSION RULE (FRAMEWORK.md §2.12) — no ext frames
+needed.** Every frame fits [14,498] at full body scale
+(minimum margin 34px), so Eun carries no `ext` rects; the
+double-rake frame (01-4-4) robustH 281 vs idle 297 proves the
+extended limbs did not shrink the body (§G).
+
+Pipeline note (build_eun.py): her sheets are on pure BLACK,
+so stage A keys the background ONLY if the border median is
+bright. **One uniform scale per sheet** anchored to the
+reference CROUCH pose at 300px (01: 326, 02: 319, 03: 352, 04:
+297) — she never stands upright, so the usual 360px upright
+anchor would inflate her crouch to standing-fighter height.
+Stage-D SKIP = duck (04-1-1..1-3), S2 evade row (03-2-1..2-3),
+S4 row (03-4-1..4-3, the rise), jump takeoff/apex/descent
+(04-3-1..3-3). Idle robustH 297; stage D rescaled only walk
+frames 2–4 (357/356/356 → 295/296/296); stage E planted 0;
+stage F scaled 0, dropped 0, emitted 0 ext rects; F2 erased 6
+foreign fragments. Sheet 01 v1 and its edit hid the rear
+kerambit (bible violation) and were rejected for a fresh v2
+with both blades in every frame. Known flaws (atlas
+`known_flaws`): 02-1-3 rear blade tip only; striking blade
+reads long/thin in 02-3-1/3-2/4-1/4-2/4-4; 01-3-3 sweep
+partly front-on; 02-4-3 B4 elbow reads as tucked guard; B1
+raking cuts ×2 one frame; S3 reach/recovery hook arm cocked
+back; hurt frame 04-2-4 feet off ground; dash forward
+run-like; dash back near-identical; walk frames 2–4 taller
+bent-over crouch, face hidden by hood; hood point/sleeve
+patch varies slightly between sheets; throw uses S3 hook pose.
+
+### 1.16 Stand-in fighters (the other 27)
+
 
 Same move structure, numbers generated from their archetype
 (`buildArchetypeMoves()` in `main.js`, archetype table in §9):
@@ -1830,9 +1973,9 @@ frame and is flagged here as needing a drawn frame later.
 
 ---
 
-## 11. Stand-in fighters (the other 28)
+## 11. Stand-in fighters (the other 27)
 
-Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana, Tae, Soo-ah and Jae use their real sprite sheets. The other 28 are TEMPORARY
+Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana, Tae, Soo-ah, Jae and Eun use their real sprite sheets. The other 27 are TEMPORARY
 canvas-drawn stand-ins matched to their ROSTER.md style / weapon / colours /
 silhouette (laser sword glows, bat with wire, butterfly knives, tonfa, war
 fans, and so on). The select screen says "SPRITE COMING" on every stand-in

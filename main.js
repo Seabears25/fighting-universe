@@ -218,6 +218,47 @@
 // 0.872, so the recovery reads ~13% smaller than the other S4 frames;
 // see fix_sora_fragments.py. The R3C3 cell keeps the severed head+arms
 // half and is unreferenced.
+// v0.7.17 — EUN JOINS AS A REAL FIGHTER + HEIGHT-GATED EVADE. Her 5
+// sheets (assets/eun/) load as real assets (75 sheets + 4 stages =
+// 79). EUN_MOVES is her bible's game mapping
+// (characters/eun-jung.md): ASSASSIN, HP 85, walk 220, dmg x0.85,
+// jab 3f, Silat Harimau / twin kerambit in REVERSE GRIP (the real
+// default for kerambit — documented exception, unlike Mei-Lin's
+// butterfly knives), deep low crouch (lowest idle silhouette in the
+// faction, robustH 297 vs ~350 standing), shortest weapon range in
+// the game (normals 80-90px), all kicks below the knee (two low
+// sweeps), NO projectile, NO air dash (her gap-closer is the low
+// ground dash — the bible says so plainly, overriding the assassin
+// archetype's air dash), NO cross-up, NO teleport/spin/thrown
+// kerambit/forward grip. Slot mapping (MECHANICS.md §1.15):
+//   uppercut slot (L)      -> S4 Rising Claw (DP — a STRIKE in this
+//                            engine; rising diagonal rake, blades
+//                            in a V, feet STAY PLANTED, AA invuln
+//                            1-10f vs AIRBORNE ONLY, -19, soft KD)
+//   cyclone slot (<-+L)    -> S2 Kucing Evade (kind 'evade' with
+//                            lowProfile: true — HEIGHT-GATED evade,
+//                            NEW in v0.7.17: high/mid melee whiffs
+//                            over her low profile, LOWS connect
+//                            outright, no retreat step-back; Sora's
+//                            Smoke Veil has no lowProfile flag and
+//                            still whiffs every height + retreats)
+//   slam slot (v+L)        -> S3 Claw Snatch (a COMMAND GRAB, kind
+//                            'throw' — 12f, dmg 12, reach 80, the
+//                            shortest grab in the game, hard KD)
+//   blast slots (->+L)     -> S1 Harimau Rake rekka RUSH STRIKES,
+//                            light + heavy (NOT a projectile)
+//   A3/A4 atlas-only; A3 knockdown-on-hit-3 atlas-only, the down+K
+//   sweep (A2 sapuan frame) is the real hard KD. Damage-0 opener:
+//   B1 hit 1 (parry). No B string carries kinds or knockdowns.
+//   Pipeline (build_eun.py, EXTENSION RULE §2.12): ONE uniform scale
+//   per sheet anchored to a reference CROUCH pose at 300px (she
+//   never stands upright; the 360px upright box would inflate her
+//   crouch to standing height); pure black sheets, stage A keys
+//   nothing. Idle robustH 297; stage D rescaled only walk 2-4
+//   (357->295, matching idle), 0 fit-scaled, NO ext rects needed
+//   (min margin 34px). Sheet 01 v1 hid the rear kerambit (bible
+//   violation) — v2 keeper has both blades visible every frame.
+//   Facing RIGHT throughout. Throw uses the S3 hook pose (03-3-1).
 // v0.7.16 — JAE JOINS AS A REAL FIGHTER. His 5 sheets (assets/jae/)
 // load as real assets (70 sheets + 4 stages = 74). JAE_MOVES is his
 // bible's game mapping (characters/jae-shin.md): BRAWLER, HP 105,
@@ -765,7 +806,7 @@
   // ROSTER.md is the source of truth — this table mirrors it. Working
   // names only; the user names things himself. Ember, Kage, Mei-Lin,
   // Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana, Tae,
-  // Soo-ah and Jae are 'real' (existing sprite sheets); the other 28 are TEMPORARY
+  // Soo-ah, Jae and Eun are 'real' (existing sprite sheets); the other 27 are TEMPORARY
   // canvas-drawn stand-ins matched to their style / weapon / colours /
   // silhouette — the select screen says so plainly, and real sheets are
   // drawn one fighter at a time later. Do NOT present stand-ins as
@@ -795,7 +836,7 @@
     { key: 'tae', name: 'TAE', nick: '"Bull" Kim', faction: 2, style: 'Ssireum / boxing', weapon: 'weighted gloves', archetype: 'grappler', color: '#27ae60', accent: '#f9d733', build: 'wide', sprite: 'real', dir: 'assets/tae/', atlas: window.TAE_ATLAS, desc: 'Bomber jacket, thick neck, buzz cut. Picks you up and puts you down.' },
     { key: 'soo-ah', name: 'SOO-AH', nick: '"Mute" Choi', faction: 2, style: 'Jeet Kune Do', weapon: 'nunchaku', archetype: 'rushdown', color: '#111111', accent: '#39ff6a', build: 'slim', sprite: 'real', dir: 'assets/soo-ah/', atlas: window.SOOAH_ATLAS, desc: 'Hoodie up, quiet, fast hands. You hear the nunchaku too late.' },
     { key: 'jae', name: 'JAE', nick: '"Shadow" Shin', faction: 2, style: 'Muay Thai', weapon: 'elbows and knees', archetype: 'brawler', color: '#e67e22', accent: '#111111', build: 'normal', sprite: 'real', dir: 'assets/jae/', atlas: window.JAE_ATLAS, desc: 'Bare chest, sak yant tattoos, shorts. Eight limbs, all of them hurt.' },
-    { key: 'eun', name: 'EUN', nick: '"Spider" Jung', faction: 2, style: 'Silat', weapon: 'kerambit knives', archetype: 'assassin', color: '#111111', accent: '#9b59b6', build: 'slim', sprite: 'standin', desc: 'Dark streetwear, hood, low crouching stance. Strikes from the floor.' },
+    { key: 'eun', name: 'EUN', nick: '"Spider" Jung', faction: 2, style: 'Silat', weapon: 'kerambit knives', archetype: 'assassin', color: '#111111', accent: '#39ff6a', build: 'slim', sprite: 'real', dir: 'assets/eun/', atlas: window.EUN_ATLAS, desc: 'Dark streetwear, hood, low crouching stance. Strikes from the floor.' },
     { key: 'dong-hyuk', name: 'DONG-HYUK', nick: '"Preacher" Bae', faction: 2, style: 'Street boxing', weapon: 'bat wrapped in barbed wire', archetype: 'brawler', color: '#1a1a1a', accent: '#f9d733', build: 'normal', sprite: 'standin', desc: 'Long coat, prayer beads, calm voice. Forgives you after the bat.' },
     // 4. SORYU CORPORATION
     { key: 'rei', name: 'REI', nick: '"Unit-7" Amamiya', faction: 3, style: 'Corporate cyborg', weapon: 'laser sword', archetype: 'shoto', color: '#ffffff', accent: '#00e5ff', build: 'normal', sprite: 'standin', desc: 'White armour suit, glowing seams, no expression. Built to win.' },
@@ -1195,6 +1236,61 @@
     airKick: mv({ startup: 7, active: 99, recovery: 0, hitstun: 18, blockstun: 14, dmg: 9, height: 'high', reach: 110, kind: 'air', strength: 'medium' }), // the ONE flying knee (khao loi) at the apex; NO cross-up
     throw: mv({ startup: 5, active: 3, recovery: 20, hitstun: 0, blockstun: 0, dmg: 10, height: 'throw', reach: 75, kind: 'throw', strength: 'medium', knockdown: 'hard', unblockable: true }),
   };
+  // Eun — assassin, Silat Harimau / twin kerambit (characters/eun-jung.md).
+  // HP 85, walk 220, dmg x0.85, jab 3f class, shortest weapon range in
+  // the game (normals 80-90px), every kick below the knee (low sweeps
+  // only), reverse grip is the real kerambit default. NO projectile
+  // anywhere: her ->+L is the advancing Harimau Rake rekka (11f light /
+  // 13f heavy, rush strikes, soft KD, chip). NO air dash (the bible
+  // overrides the assassin archetype: her gap-closer is the low ground
+  // dash), NO cross-up air kick, NO teleport/spin/thrown kerambit.
+  // Slot mapping (MECHANICS.md §1.15):
+  //   uppercut slot (L)      -> S4 Rising Claw (DP — a STRIKE in this
+  //                            engine; rising diagonal rake, blades
+  //                            in a V, feet STAY PLANTED, AA invuln
+  //                            1-10f vs AIRBORNE ONLY, -19 block,
+  //                            soft KD — NOT a dragon punch/uppercut)
+  //   cyclone slot (<-+L)    -> S2 Kucing Evade (kind 'evade',
+  //                            lowProfile: true — height-gated evade
+  //                            NEW in v0.7.17: high/mid whiffs over
+  //                            her, lows connect, NO retreat; the
+  //                            bible's low-profile evade, not a
+  //                            block and not Sora's step-back)
+  //   slam slot (v+L)        -> S3 Claw Snatch (a COMMAND GRAB, kind
+  //                            'throw' — 12f startup, dmg 12, reach
+  //                            80, shortest grab in the game, hard
+  //                            KD, 8f tech window, unblockable)
+  //   blast slots (->+L)     -> S1 Harimau Rake rekka RUSH STRIKES,
+  //                            light + heavy (NOT a projectile)
+  //   A3/A4 are atlas-only. The A3 chain's knockdown-on-hit-3 is
+  //   atlas-only too: the down+K sweep (A2 sapuan frame) is the real
+  //   hard KD. Damage-0 opener (v0.7.7): B1 hit 1 (parry). No B
+  //   string carries kinds or knockdowns: every finisher frame is a
+  //   strike (B1's raking cuts x2 are one double-rake frame).
+  const EUN_MOVES = {
+    jab1: mv({ startup: 3, active: 2, recovery: 8, hitstun: 12, blockstun: 8, dmg: 4, height: 'mid', reach: 85, kind: 'normal', strength: 'light' }), // Tiger Claw hit 1 (A1): raking cut lead kerambit, 3f assassin class, shortest range, +3/-1
+    jab2: mv({ startup: 4, active: 2, recovery: 9, hitstun: 13, blockstun: 9, dmg: 4, height: 'mid', reach: 85, kind: 'normal', strength: 'light' }), // Tiger Claw hit 2 (A1): raking cut rear kerambit, other hand/other line, +3/-1
+    jab3: mv({ startup: 5, active: 2, recovery: 10, hitstun: 14, blockstun: 10, dmg: 5, height: 'mid', reach: 80, kind: 'normal', strength: 'light' }), // Tiger Claw hit 3 (A1): hooking cut lead kerambit, hooks and pulls, +3/-1
+    jab4: mv({ startup: 6, active: 3, recovery: 11, hitstun: 16, blockstun: 12, dmg: 6, height: 'mid', reach: 90, kind: 'normal', strength: 'medium' }), // Tiger Claw hit 4 (A1): cross-body rake finisher, ends in crouch, +3/-1, NO knockdown
+    jab5: mv({ startup: 7, active: 3, recovery: 13, hitstun: 17, blockstun: 12, dmg: 8, height: 'mid', reach: 90, kind: 'normal', strength: 'medium' }), // chain hit 5 (unreachable in the 4-hit string; defined for completeness)
+    kick1: mv({ startup: 6, active: 3, recovery: 12, hitstun: 15, blockstun: 10, dmg: 4, height: 'low', reach: 105, kind: 'normal', strength: 'light' }), // Harimau Pounce hit 1 (A2): low sweep sapuan lead leg to the ankle, forces a low block, +1/-4
+    kick2: mv({ startup: 5, active: 2, recovery: 10, hitstun: 14, blockstun: 10, dmg: 5, height: 'mid', reach: 85, kind: 'normal', strength: 'light' }), // Harimau Pounce hit 2 (A2): raking cut lead kerambit rising into the cut, +3/-1
+    kick3: mv({ startup: 6, active: 3, recovery: 12, hitstun: 17, blockstun: 11, dmg: 6, height: 'mid', reach: 80, kind: 'normal', strength: 'medium' }), // Harimau Pounce hit 3 (A2): hooking cut rear kerambit launcher, hooks the arm and pulls, +3/-3
+    kick4: mv({ startup: 7, active: 3, recovery: 13, hitstun: 18, blockstun: 12, dmg: 7, height: 'mid', reach: 90, kind: 'normal', strength: 'medium' }), // Harimau Pounce hit 4 (A2): raking cut down the centerline finisher, +3/-3, NO knockdown
+    kick5: mv({ startup: 8, active: 3, recovery: 15, hitstun: 19, blockstun: 13, dmg: 9, height: 'mid', reach: 90, kind: 'normal', strength: 'heavy' }), // chain hit 5 (unreachable in the 4-hit string; defined for completeness)
+    crouchPunch: mv({ startup: 5, active: 3, recovery: 11, hitstun: 14, blockstun: 10, dmg: 5, height: 'low', reach: 85, kind: 'normal', strength: 'light' }), // low raking cut (A4 hit 2, 01-4-2): catches a croucher, +1/-3
+    sweep: mv({ startup: 9, active: 3, recovery: 22, hitstun: 0, blockstun: 11, dmg: 8, height: 'low', reach: 110, kind: 'normal', strength: 'medium', knockdown: 'hard' }), // low sweep sapuan (A2 hit 1, 01-2-1): -13 on block, hard KD — the real knockdown
+    overhead: mv({ startup: 20, active: 3, recovery: 15, hitstun: 19, blockstun: 13, dmg: 8, height: 'high', reach: 85, kind: 'normal', strength: 'medium' }), // raking cut high (B2 hit 1, 02-2-1), TAGGED high, reactable 20f, +2/-4
+    stepKick: mv({ startup: 8, active: 3, recovery: 12, hitstun: 16, blockstun: 11, dmg: 7, height: 'low', reach: 110, kind: 'normal', strength: 'medium' }), // step-in low sweep sapuan (A4 hit 1, 01-4-1): K is low only per the bible, +2/-3, NO knockdown
+    uppercut: mv({ startup: 6, active: 3, recovery: 28, hitstun: 28, blockstun: 11, dmg: 12, height: 'high', reach: 90, kind: 'special', strength: 'special', chip: true, antiAir: true, knockdown: 'soft', invuln: { vs: 'air', from: 0, to: 9 } }), // S4 Rising Claw as the DP STRIKE: -19 on block, AA invuln 1-10f vs AIRBORNE ONLY, feet stay planted (rises on toes, NOT a dragon punch, NOT an uppercut)
+    cyclone: mv({ startup: 8, active: 12, recovery: 24, hitstun: 0, blockstun: 0, dmg: 0, height: 'mid', reach: 0, kind: 'evade', strength: 'light', lowProfile: true }), // S2 Kucing Evade: 12f window, high/mid melee whiffs over her low profile, LOWS connect outright, no retreat, deals no damage (height-gated evade, v0.7.17 — see tryMeleeHit)
+    slam: mv({ startup: 12, active: 3, recovery: 26, hitstun: 0, blockstun: 0, dmg: 12, height: 'throw', reach: 80, kind: 'throw', strength: 'medium', knockdown: 'hard', unblockable: true }), // S3 Claw Snatch as a COMMAND GRAB: 12f startup, dmg 12, reach 80 (shortest grab in the game), hard KD, 8f tech window, long whiff recovery (the extended hook)
+    blastLight: mv({ startup: 11, active: 4, recovery: 20, hitstun: 23, blockstun: 15, dmg: 11, height: 'mid', reach: 105, kind: 'special', strength: 'special', chip: true, knockdown: 'soft', rush: true }), // S1 Harimau Rake rekka, light: RUSH STRIKE, NOT a projectile (-8 on block)
+    blastHeavy: mv({ startup: 13, active: 4, recovery: 26, hitstun: 24, blockstun: 19, dmg: 13, height: 'mid', reach: 110, kind: 'special', strength: 'special', chip: true, knockdown: 'soft', rush: true }), // S1 Harimau Rake rekka, heavy: RUSH STRIKE, NOT a projectile (-10 on block; blockstun 19 so adv() reports -10)
+    airJab: mv({ startup: 4, active: 6, recovery: 0, hitstun: 13, blockstun: 9, dmg: 4, height: 'high', reach: 80, kind: 'air', strength: 'light', antiAir: true }),
+    airKick: mv({ startup: 6, active: 99, recovery: 0, hitstun: 17, blockstun: 13, dmg: 8, height: 'high', reach: 90, kind: 'air', strength: 'medium' }), // active until landing; the ONE downward raking cut at the apex; NO cross-up
+    throw: mv({ startup: 5, active: 3, recovery: 20, hitstun: 0, blockstun: 0, dmg: 8, height: 'throw', reach: 70, kind: 'throw', strength: 'medium', knockdown: 'hard', unblockable: true }),
+  };
   // Sora — rushdown, Ninjutsu / twin kunai (characters/sora-hayashi.md).
   // HP 88, walk 215, dmg x0.85, 3f jab class, thrusts 3-5f +3 hit / -1
   // block, sweep 9f -13 hard KD, overhead 20f high tsuki, one air dash
@@ -1505,6 +1601,7 @@
     if (def.key === 'tae') return { hp: 115, walk: 145, jumpV: -660, dmgMul: 1.15, airDash: false, crossup: false };
     if (def.key === 'soo-ah') return { hp: 88, walk: 215, jumpV: -680, dmgMul: 0.85, airDash: false, crossup: false };
     if (def.key === 'jae') return { hp: 105, walk: 170, jumpV: -660, dmgMul: 1.05, airDash: false, crossup: false };
+    if (def.key === 'eun') return { hp: 85, walk: 220, jumpV: -680, dmgMul: 0.85, airDash: false, crossup: false }; // assassin stats, but NO air dash/cross-up (bible override)
     const a = ARCHETYPES[def.archetype] || ARCHETYPES.balanced;
     return { hp: a.hp, walk: a.walk, jumpV: -660, dmgMul: a.dmgMul, airDash: !!a.airDash, crossup: !!a.crossup };
   }
@@ -1523,13 +1620,14 @@
     if (def.key === 'tae') return TAE_MOVES;
     if (def.key === 'soo-ah') return SOOAH_MOVES;
     if (def.key === 'jae') return JAE_MOVES;
+    if (def.key === 'eun') return EUN_MOVES;
     return buildArchetypeMoves(def);
   }
   // Test hooks (headless verification reads these, never the UI).
   window.FG_ROSTER = ROSTER;
   window.FG_FACTIONS = FACTIONS;
   window.FG_ARCHETYPES = ARCHETYPES;
-  window.FG_MOVES = { ember: EMBER_MOVES, kage: KAGE_MOVES, 'mei-lin': MEILIN_MOVES, renji: RENJI_MOVES, akira: AKIRA_MOVES, yuki: YUKI_MOVES, daichi: DAICHI_MOVES, sora: SORA_MOVES, kenji: KENJI_MOVES, 'min-jun': MINJUN_MOVES, hana: HANA_MOVES, tae: TAE_MOVES, 'soo-ah': SOOAH_MOVES, jae: JAE_MOVES };
+  window.FG_MOVES = { ember: EMBER_MOVES, kage: KAGE_MOVES, 'mei-lin': MEILIN_MOVES, renji: RENJI_MOVES, akira: AKIRA_MOVES, yuki: YUKI_MOVES, daichi: DAICHI_MOVES, sora: SORA_MOVES, kenji: KENJI_MOVES, 'min-jun': MINJUN_MOVES, hana: HANA_MOVES, tae: TAE_MOVES, 'soo-ah': SOOAH_MOVES, jae: JAE_MOVES, eun: EUN_MOVES };
   window.FG_MOVES_FOR = (key) => fighterMoves(FIGHTERS[key]);
   window.FG_STATS_FOR = (key) => fighterStats(FIGHTERS[key]);
   window.FG_ADV = adv;
@@ -1539,8 +1637,8 @@
   const TEX = {};
   let assetsLoaded = false, assetsLoading = false;
   // v0.7.1 — startup loading screen: REAL progress, not a fake timer.
-  // loadState tracks the actual files being fetched: 70 sprite sheets
-  // (Ember + Kage + Mei-Lin + Renji + Akira + Yuki + Daichi + Sora + Kenji + Min-jun + Hana + Tae + Soo-ah + Jae × 5) + 4 stage images = 74 assets. The 28
+  // loadState tracks the actual files being fetched: 75 sprite sheets
+  // (Ember + Kage + Mei-Lin + Renji + Akira + Yuki + Daichi + Sora + Kenji + Min-jun + Hana + Tae + Soo-ah + Jae + Eun × 5) + 4 stage images = 79 assets. The 27
   // stand-in fighters are canvas-drawn at runtime — they are NOT loading
   // assets and never count toward the bar. Test hook: window.FG_LOAD.
   const loadState = { total: 0, done: 0, failed: [], current: '' };
@@ -1564,8 +1662,8 @@
     if (assetsLoading) { const t = setInterval(() => { if (assetsLoaded) { clearInterval(t); cb(); } }, 100); return; }
     assetsLoading = true;
     const jobs = [];
-    const LOAD_LABELS = { ember: 'Ember', kage: 'Kage', 'mei-lin': 'Mei-Lin', renji: 'Renji', akira: 'Akira', yuki: 'Yuki', daichi: 'Daichi', sora: 'Sora', kenji: 'Kenji', 'min-jun': 'Min-jun', hana: 'Hana', tae: 'Tae', 'soo-ah': 'Soo-ah', jae: 'Jae' };
-    ['ember', 'kage', 'mei-lin', 'renji', 'akira', 'yuki', 'daichi', 'sora', 'kenji', 'min-jun', 'hana', 'tae', 'soo-ah', 'jae'].forEach((k) => ['01-simple-combos', '02-special-combos', '03-special-moves', '04-movement-defense', '05-walk']
+    const LOAD_LABELS = { ember: 'Ember', kage: 'Kage', 'mei-lin': 'Mei-Lin', renji: 'Renji', akira: 'Akira', yuki: 'Yuki', daichi: 'Daichi', sora: 'Sora', kenji: 'Kenji', 'min-jun': 'Min-jun', hana: 'Hana', tae: 'Tae', 'soo-ah': 'Soo-ah', jae: 'Jae', eun: 'Eun' };
+    ['ember', 'kage', 'mei-lin', 'renji', 'akira', 'yuki', 'daichi', 'sora', 'kenji', 'min-jun', 'hana', 'tae', 'soo-ah', 'jae', 'eun'].forEach((k) => ['01-simple-combos', '02-special-combos', '03-special-moves', '04-movement-defense', '05-walk']
       .forEach((s) => jobs.push({ name: k + '_' + s, url: FIGHTERS[k].dir + s + '.png', label: LOAD_LABELS[k] + ' ' + s + ' sprites' })));
     STAGES.forEach((s, i) => jobs.push({ name: 'stage_' + i, url: s.file, label: s.name + ' stage' }));
     loadState.total = jobs.length; loadState.done = 0; loadState.failed = [];
@@ -1751,7 +1849,7 @@
             h('p', {}, h('b', {}, 'Xbox controller: '), 'D-pad or left stick move · A jump · X punch · Y kick · RB special (hold a direction for slam / blast / cyclone) · LB dash (Kage and Sora: air dash) · B throw · LT block (hold) · Start pause. Right stick, RT and Back/View do nothing.'),
             h('p', {}, h('b', {}, 'The match: '), 'Best of 3 rounds, 99-second timer. Chip damage only from specials — and chip can never KO. Throws are unblockable but techable. Wake up blocking, delay-tech, backdash, jump, or eat the meaty.')),
           this.padLine(),
-          h('p', { className: 'foot' }, 'v0.7.16 · Fighting Universe · traditional 2D fighting — flat ground, no platforms, no stocks'));
+          h('p', { className: 'foot' }, 'v0.7.17 · Fighting Universe · traditional 2D fighting — flat ground, no platforms, no stocks'));
       } else if (this.step === 1) {
         // FIGHTER SELECT — all 42, grouped by faction
         body = h('div', { className: 'menu-card wide' },
@@ -1885,6 +1983,30 @@
       const a = this.anims;
       if (!a) return null;
       const k = this.def.key;
+      if (k === 'eun') {
+        // Eun (characters/eun-jung.md): the four special slots map onto
+        // her bible's S1-S4, NOT onto the generic uppercut/cyclone/slam/
+        // blast shapes. See EUN_MOVES for the slot mapping — the blast
+        // pair is NOT split (light + heavy are both S1 rush strikes),
+        // the DP slot (S4 Rising Claw) is a STRIKE (rising rake, feet
+        // planted), the cyclone slot (S2 Kucing Evade) is a
+        // height-gated EVADE, not a parry or strike, and the slam slot
+        // (S3 Claw Snatch) is a COMMAND GRAB, not a strike.
+        switch (name) {
+          case 'uppercut': return { anim: a.special_4_eun_rising_claw, phase: true }; // S4 Rising Claw as the DP STRIKE (AA, feet planted — NOT a dragon punch)
+          case 'cyclone': return { anim: a.special_2_eun_kucing_evade, phase: true }; // S2 Kucing Evade (kind 'evade', lowProfile — high/mid whiffs, lows connect)
+          case 'slam': return { anim: a.special_3_eun_claw_snatch, phase: true }; // S3 Claw Snatch (command grab, kind 'throw', 80px reach, hard KD)
+          case 'blastLight': case 'blastHeavy': return { anim: a.special_1_eun_harimau_rake, phase: true }; // S1 Harimau Rake rekka (rush strikes, NOT a projectile)
+          case 'crouchPunch': return { anim: a.simple_combo_4_eun_kucing_flow, idx: 1 }; // low raking cut (A4 hit 2) as the cr. attack
+          case 'sweep': return { anim: a.simple_combo_2_eun_harimau_pounce, idx: 0 }; // the low sweep sapuan IS frame 0 of Harimau Pounce
+          case 'overhead': return { anim: a.special_combo_2_eun_harimau_swap, idx: 0 }; // raking cut high (B2 hit 1), tagged high
+          case 'stepKick': return { anim: a.simple_combo_4_eun_kucing_flow, idx: 0 }; // step-in low sweep (A4 hit 1), K is low only
+          case 'airJab': return { anim: a.jump, idx: 2 };
+          case 'airKick': return { anim: a.jump, idx: 1 }; // the ONE downward raking cut at the apex
+          case 'throw': return { anim: a.special_3_eun_claw_snatch, idx: 0 }; // S3 hook pose as the grab pose — flagged: needs a drawn throw frame later
+          default: return null;
+        }
+      }
       if (k === 'jae') {
         // Jae (characters/jae-shin.md): the four special slots map onto
         // his bible's S1-S4, NOT onto the generic uppercut/cyclone/slam/
@@ -2251,6 +2373,7 @@
         if (k === 'tae') return 'simple_combo_1_tae_bull_rush';
         if (k === 'soo-ah') return 'simple_combo_1_sooah_straight_lead';
         if (k === 'jae') return 'simple_combo_1_jae_eight_limbs';
+        if (k === 'eun') return 'simple_combo_1_eun_tiger_claw';
         return null;
       }
       if (k === 'ember') return 'simple_combo_2_hook_kick';
@@ -2267,6 +2390,7 @@
       if (k === 'tae') return 'simple_combo_2_tae_satba_grip';
       if (k === 'soo-ah') return 'simple_combo_2_sooah_pak_sao_trap';
       if (k === 'jae') return 'simple_combo_2_jae_plum_clinch';
+      if (k === 'eun') return 'simple_combo_2_eun_harimau_pounce';
       return null;
     }
     tryPunch() {
@@ -2313,6 +2437,7 @@
         else if (k === 'tae') { pre = 'special_combo_' + n + '_tae_'; names = { 1: 'deulbaejigi_chain', 2: 'hook_hip_exchange', 3: 'bull_charge', 4: 'wrestlers_turn' }; }
         else if (k === 'soo-ah') { pre = 'special_combo_' + n + '_sooah_'; names = { 1: 'figure_eight_flow', 2: 'attack_by_drawing', 3: 'chain_wrap', 4: 'broken_rhythm' }; }
         else if (k === 'jae') { pre = 'special_combo_' + n + '_jae_'; names = { 1: 'clinch_flow', 2: 'sok_exchange', 3: 'khao_bomb', 4: 'clinch_turn' }; }
+        else if (k === 'eun') { pre = 'special_combo_' + n + '_eun_'; names = { 1: 'pukulan_chain', 2: 'harimau_swap', 3: 'twin_claw_x', 4: 'tiger_turn' }; }
         else { pre = 'special_combo_' + n + '_shadow_'; names = { 1: 'rush', 2: 'cyclone', 3: 'slam', 4: 'flurry' }; }
         if (this.startAttack(pre + names[n])) { this.spCdF = Math.round(1.2 * 60); return true; }
       }
@@ -3288,8 +3413,14 @@
       // is still there and still hittable outside the window, and the
       // whiff applies to melee only — throws and projectiles resolve on
       // their own paths and are unaffected.
+      // v0.7.17 — Kucing Evade height gate (Eun S2, lowProfile): a
+      // low-profile evade only slips HIGH/MID melee — the attack
+      // passes over her crouch — while a LOW strike connects outright
+      // (the bible's stated balance: she loses to lows). Moves without
+      // lowProfile (Sora's Smoke Veil) keep whiffing every height.
       if (def.state === 'attack' && def.move && def.move.kind === 'evade' &&
           def.moveF >= def.move.startup && def.moveF < def.move.startup + def.move.active &&
+          !(def.move.lowProfile && move.height === 'low') &&
           move.kind !== 'projectile' && move.kind !== 'throw') {
         // v0.7.13 FIGHT LOG — evade whiff, once per move (observation
         // only). The attacker's move keeps going and may still connect

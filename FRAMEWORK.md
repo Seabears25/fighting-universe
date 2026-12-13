@@ -1633,6 +1633,97 @@ fighting-game-spritesheet/
   1st card, nth=14; Kenji is real since v0.7.11). Pushed live to
   GitHub Pages (commit 91f85d1; index.html, main.js, his atlas and all 5
   sheets return 200).
+- **v0.7.17 (Dec 13):** EUN "SPIDER" JUNG JOINS AS A REAL
+  FIGHTER + THE HEIGHT-GATED EVADE — the thirteenth
+  Mei-Lin-pipeline fighter (fifteenth real sprite overall,
+  after Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi,
+  Sora, Kenji, Min-jun, Hana, Tae, Soo-ah and Jae). Her 5
+  sheets (`assets/eun/`, 68 frames, 20 animations, idle robust
+  height 297px — the lowest silhouette in the faction) were
+  drawn from her bible (`characters/eun-jung.md`) and
+  clean-gridded with
+  `fighting-game-spritesheet/eun/build_eun.py`. Bible and
+  roster agree (Night Dogs, Silat/Harimau, twin kerambit,
+  dark streetwear + hood + low crouch, assassin). ONE additive
+  engine change: her S2 Kucing Evade is a height-gated evade —
+  `lowProfile: true` on the existing `kind: 'evade'` makes
+  high/mid melee whiff over her while LOWS connect outright,
+  with no retreat step-back; Sora's Smoke Veil (no flag) is
+  unchanged. Sheets on pure BLACK (facing right throughout,
+  no mixed-facing flaw), stage A keys only if the border
+  median is bright. **One uniform scale per sheet** anchored
+  to the reference CROUCH pose at 300px (01: 326, 02: 319, 03:
+  352, 04: 297) — she never stands upright, so the usual 360px
+  upright anchor would inflate her crouch to standing-fighter
+  height; stage-D SKIP = duck (04-1-1..1-3), S2 evade row
+  (03-2-1..2-3), S4 row (03-4-1..4-3, the rise), jump
+  takeoff/apex/descent (04-3-1..3-3). Stage D rescaled only
+  walk frames 2–4 (357/356/356 → 295/296/296, matching idle);
+  stage E planted 0; stage F scaled 0, dropped 0, emitted
+  **0 ext rects** — every frame fits [14,498] at full body
+  scale (minimum margin 34px); F2 erased 6 foreign fragments.
+  Kerambit REVERSE grip throughout (the documented exception:
+  blade down from the bottom of the fist, finger ring
+  visible); sheet 01 v1 and its edit hid the rear kerambit
+  (bible violation) and were rejected for a fresh v2 with
+  both blades in every frame; sheet 02 edited to add the
+  second blade where missing. Known flaws (atlas
+  `known_flaws`): 02-1-3 rear blade tip only; striking blade
+  reads long/thin in 02-3-1/3-2/4-1/4-2/4-4; 01-3-3 sweep
+  partly front-on; 02-4-3 B4 elbow reads as tucked guard; B1
+  raking cuts ×2 one drawn frame, one engine hit; S3
+  reach/recovery hook arm cocked back; hurt frame 04-2-4 feet
+  off ground; dash forward run-like; dash back
+  near-identical; walk frames 2–4 taller bent-over crouch,
+  face hidden by hood; hood point/sleeve patch varies
+  slightly between sheets; throw uses the S3 hook pose
+  (03-3-1, no drawn throw frame yet).
+  Moves (MECHANICS.md §1.15): assassin HP 85, walk 220, ×0.85,
+  jab 3f, shortest reach (80–90 normals), no projectile, no
+  air dash (bible override), no cross-up; every kick below
+  the knee. Slot mapping: uppercut → S4 Rising Claw DP strike
+  (feet planted, AA invuln 1–10f vs airborne only, −19);
+  cyclone → S2 Kucing Evade height-gated evade (8f/12f/24f,
+  dmg 0, lowProfile, no retreat); slam → S3 Claw Snatch
+  COMMAND GRAB (kind 'throw', 12f, dmg 12, reach 80); blast
+  pair → S1 Harimau Rake RUSH STRIKES (light −8 / heavy −10,
+  soft KD, chip). Dmg-0 opener (v0.7.7): B1 hit 1 pukulan
+  parry. B finishers ALL STRIKES — no `kinds`, no
+  `knockdowns` (knockdowns still ride ONLY on Soo-ah's B2, ext
+  ONLY on Soo-ah's A1/S4, asserted across all 15 atlases).
+  A3/A4 atlas-only; A3 knockdown atlas-only, the ↓+K sweep is
+  the real hard KD. Verified headless (`verify_eun.py`, 96
+  checks, 0 errors): load bar 79/79, 15 REAL / 27 COMING,
+  move data + advantages, knockdowns/ext additivity across
+  all atlases, A1 15 / A2 18 HP, sweep/step-sweep/crouch/
+  overhead 7/6/4/7, S4 10 grounded + 10 anti-air, S2 evade
+  three ways (mid jab whiffs over her — no damage, attacker
+  not stunned, 'evade' logged, no retreat; low sweep connects
+  outright; post-window jab connects), S1 9/11 + whiff, S3 10
+  + whiff, throw 7, air downward rake 7, E2 sweep hard downF
+  51 vs S4 soft 39, E3 B1–B4 15/19/21/20 HP proven from the
+  fight log (all kind 'special', attIdx skipping the dmg-0
+  frame, zero knockdown/tech/throw events, foe never down),
+  E4 plain-frame renderer math both facings (no ext frames),
+  F fight to KO + REMATCH, G zero magenta/blue (4 residue px
+  at alpha 13–16 zeroed by the builder cleanup, threshold
+  12→20), walk frame 1 pixel-identical to idle, body-scale
+  consistency (double-rake frame robustH 281 vs idle 297;
+  named low-sweep frames ≥0.70× idle, all other A/B frames
+  0.80–1.10×).
+  Test maintenance in this pass: the older suites' counts
+  updated (74 → 79 assets, 75 sheets + 4 stages; 14 → 15
+  REAL, 28 → 27 COMING), the v0.7 suite's stand-in pick moved
+  Eun → Dong-hyuk "Preacher" Bae (faction 2 7th card,
+  nth=20).
+  Full regression green in ONE uninterrupted run: v0.7 96,
+  Mei-Lin 49, Renji 50, Akira 52, Yuki 64, Daichi 80, Sora
+  70, Kenji 89, Min-jun 76, Hana 80, Tae 84, Soo-ah 96, Jae
+  95, Eun 96, dmg0 19, gamepad 28, loadbar 12 — **1136
+  total, 0 failed, 0 console/page errors**
+  (verify/regression_v0717.log). Pushed live to GitHub Pages
+  (commit COMMIT_HASH; index.html, main.js v0.7.17, her atlas
+  and all 5 sheets return 200).
 - **v0.7.16 (Dec 13):** JAE "SHADOW" SHIN JOINS AS A REAL
   FIGHTER — the twelfth Mei-Lin-pipeline fighter (fourteenth real
   sprite overall, after Ember, Kage, Mei-Lin, Renji, Akira, Yuki,
