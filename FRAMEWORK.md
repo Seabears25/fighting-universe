@@ -1735,7 +1735,8 @@ fighting-game-spritesheet/
   95, Eun 96, Dong-hyuk 98, Rei 99, dmg0 19, gamepad 28,
   loadbar 12 — **1333 total, 0 failed, 0 console/page
   errors** (verify/regression_v0719.log).
-  Pushed live to GitHub Pages (LIVE_PLACEHOLDER).
+  Pushed live to GitHub Pages (commit 95fd31a; index.html,
+  main.js v0.7.19, her atlas and all 5 sheets return 200).
 - **v0.7.18 (Dec 13):** DONG-HYUK "PREACHER" BAE JOINS AS A
   REAL FIGHTER — the fourteenth Mei-Lin-pipeline fighter
   (sixteenth real sprite overall, after Ember, Kage, Mei-Lin,
