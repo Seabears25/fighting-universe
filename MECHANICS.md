@@ -2242,7 +2242,110 @@ edit; build reads more muscular on 02/03 than 04/05; S1-3
 far glove smaller/darker; S4 recovery glove reads
 open-fingered; throw uses S3 tie-up pose.
 
-### 1.20 Stand-in fighters (the other 23)
+### 1.20 Takeshi "Wall" Ono — grappler, riot staff / bojutsu (HP 115, walk 145 px/s, damage ×1.15)
+
+Eighteenth Mei-Lin-pipeline fighter, twentieth real sprite
+overall after Mika (v0.7.22). Bible:
+`characters/takeshi-ono.md`; roster #25 agrees exactly
+(Soryu Corporation, ex-military, riot baton and staff,
+heavy armour vest, buzz cut, stands still, grappler/tank).
+ONE weapon: a long riot staff held TWO-HANDED in chudan
+grip, fixed length, both hands on it in every strike frame;
+the short belt baton is holstered gear, never drawn. The
+techniques are real (police baton arrest-and-control +
+Ryukyu kobujutsu/bojutsu: maede/nuki tsuki, yoko/jodan/
+gedan/ura uchi, furiage uchi, harai/soto/uchi uke). Identity:
+stand still, receive, one thrust/sweep/takedown; slowest
+walker class, NO projectile, no fast normal, no cross-up,
+no air dash; weak to rushdown/zoning and whiffed heavies.
+Game mapping picks the **grappler row** over tank (bible
+call): HP 115, walk 145, ×1.15, jab 6f, command throw
+14 dmg / 85 range. **Expressibility:** every move maps to
+existing kinds — **no new engine kind and no engine
+change**. No §1.3 override needed: the grappler blast slot
+IS the advancing rush strike (12f/4f/20f, −8, soft KD),
+which is exactly S1 Bo Rekka's shape. K button is a
+short/low staff strike, never a kick (no kicks above the
+knee; fumikomi low only).
+
+| Move | Input | Startup | Active | Recovery | Hitstun | Blockstun | Dmg | Height | Reach | Adv hit | Adv block | Notes |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Jab 1 | J | 6 | 2 | 11 | 15 | 9 | 4 | mid | 150 | +3 | −3 | Chudan Line hit 1 (A1): maede tsuki front-hand thrust opener, half-step in, 6f grappler class, staff length |
+| Jab 2 | J | 7 | 2 | 12 | 14 | 10 | 5 | mid | 155 | +1 | −3 | Chudan Line hit 2 (A1): nuki tsuki sliding thrust, longest normal |
+| Jab 3 | J | 9 | 3 | 16 | 18 | 12 | 6 | mid | 145 | 0 | −6 | Chudan Line hit 3 (A1): yoko uchi side strike; bible knockdown is atlas-only in chain |
+| Jab 4 | J | 8 | 3 | 15 | 18 | 12 | 7 | mid | 140 | +1 | −5 | Chudan Line hit 4 (A1): jodan uchi overhead finisher — NO knockdown |
+| Jab 5 | J | 10 | 3 | 18 | 19 | 13 | 8 | mid | 145 | −1 | −7 | chain hit 5 (unreachable in the 4-hit string; defined for completeness) |
+| Kick 1 | K | 6 | 2 | 11 | 13 | 9 | 5 | mid | 125 | +1 | −3 | Short Grip hit 1 (A2): short horizontal, choked grip — K button is a STAFF strike, never a kick |
+| Kick 2 | K | 7 | 2 | 12 | 14 | 10 | 5 | mid | 130 | +1 | −3 | Short Grip hit 2 (A2): short thrust |
+| Kick 3 | K | 9 | 3 | 16 | 18 | 12 | 7 | mid | 135 | 0 | −6 | Short Grip hit 3 (A2): furiage uchi rising strike, feet planted; bible launcher atlas-only |
+| Kick 4 | K | 8 | 3 | 14 | 17 | 11 | 7 | low | 140 | +1 | −5 | Short Grip hit 4 (A2): gedan uchi low finisher — NO knockdown |
+| Kick 5 | K | 10 | 3 | 18 | 19 | 13 | 8 | low | 140 | −1 | −7 | chain hit 5 (unreachable in the 4-hit string; defined for completeness) |
+| Crouch HP | ↓+J | 9 | 3 | 14 | 22 | 13 | 9 | mid | 140 | +6 | −3 | S4 dip frame (03-4-1) as the cr. attack, antiAir + air invuln 1–6f |
+| Sweep | ↓+K | 11 | 3 | 24 | 0 | 12 | 9 | low | 155 | KD | −14 | gedan nuki tsuki (A3 hit 3, 01-3-3), hard knockdown — the real knockdown; a low staff thrust, not a sweep kick |
+| Overhead | →+J | 22 | 3 | 16 | 20 | 14 | 10 | high | 145 | +2 | −4 | reactable (22f), jodan uchi (A1 hit 4, 01-1-4), TAGGED high |
+| Step kick | →+K | 9 | 3 | 13 | 17 | 11 | 8 | low | 150 | +2 | −4 | gedan uchi stepping in (A3 hit 1, 01-3-1), LOW staff, NO knockdown |
+| Furiage Uchi (DP) | L | 7 | 3 | 32 | 28 | 11 | 12 | high | 140 | KD | −23 | S4 as the DP **STRIKE** — rising staff anti-air, feet PLANTED (on toes), AA invuln 1–10f vs AIRBORNE ONLY, soft KD, chip, −23 on block. NOT a dragon punch, never a meterless invincible reversal |
+| Harai Uke | ←+L | 8 | 12 | 26 | 0 | 0 | 0 | — | 0 | — | — | S2 as a **PARRY** (kind 'parry') — sweeping staff block, 8–12f catch window (12f active), high/mid only, success stuns the attacker 30f; LOWS, throws and projectiles connect outright; never a projectile reflect |
+| Arm-Bar Takedown | ↓+L | 14 | 3 | 28 | 0 | 0 | 14 | throw | 85 | KD | — | S3 as a **COMMAND GRAB** (kind 'throw') — staff lever arm-bar, close range only (reach 85), hard KD, unblockable; on miss the reach IS the long recovery |
+| Bo Rekka (light) | →+L | 12 | 4 | 20 | 23 | 15 | 12 | mid | 145 | 0 | −8 | S1, the jodan/yoko/nuki rekka as an advancing **RUSH STRIKE** (grappler rush shape, no override needed), soft KD, chip 2 never KOs, NO projectile spawned |
+| Bo Rekka (heavy) | ↓→+L | 14 | 4 | 26 | 24 | 19 | 14 | mid | 150 | −5 | −10 | S1 heavy: same rekka, more damage/recovery |
+| Air jab | air J | 6 | 6 | — | 14 | 10 | 5 | high | 140 | — | — | downward staff strike at the apex, antiAir |
+| Air kick | air K | 8 | 99 | — | 18 | 14 | 9 | high | 145 | — | — | downward jodan uchi at the apex — K in air is still staff, NO cross-up (grappler archetype), active until landing |
+| Throw | J+K | 5 | 3 | 20 | 0 | 0 | 14 | throw | 85 | KD | — | S3 arm-bar reach pose as the grab pose — flagged: needs a drawn throw frame later |
+
+Slot mapping (the four special slots onto his bible's
+S1–S4): **L** → S4 Furiage Uchi (DP strike); **←+L** → S2
+Harai Uke (parry); **↓+L** → S3 Arm-Bar Takedown (command
+grab); **→+L / ↓→+L** → S1 Bo Rekka rush strikes light +
+heavy (the blast pair is **not a projectile**). A3 Gedan
+Line and A4 Uke Counter are atlas-only (hit-3 bible
+knockdowns likewise; the ↓+K sweep reuses A3's gedan nuki
+frame as the real hard KD). **Dmg-0 uke block openers** in
+the atlas: A3-2, A4-1, A4-2, B2-1, B4-1 — so B2/B4
+finisher attIdx is [1,2,3]. B finishers are **all strikes**
+(no `kinds`, no `knockdowns`): B1 Shiho Kon 32 HP, B2
+Harai Flow 24, B3 Riot Line 32, B4 Taisabaki Turn 24
+(×1.15 dealt), none knocks down (fight log,
+verify_takeshi E3). Chip on blocked S1 rekka and S4
+Furiage Uchi; chip never KOs (probed at 2 HP). Jab 1
+hitstun 15 (+3) is load-bearing: at 13 the foe recovered
+before Takeshi did and the finisher window never opened
+(caught by verify run 1, fixed in game data).
+
+Extension Rule (§2.12): **4 ext rects** — B1 thrust
+02-1-4 {w:518,dx:-3}, B3 thrust 02-3-3 {w:533,dx:-11},
+S4 staff tip 03-4-2 {h:518,dy:-6}, dash spearhead 04-4-3
+{w:527,dx:-8}; tight margins are exactly those 4 frames.
+A/B robustH 0.86–1.07× idle (347), no exception needed;
+ext-frame bodies 0.91–0.93× idle prove the staff extended
+without shrinking the body (§G).
+
+Pipeline note (build_takeshi.py): his sheets are on pure
+BLACK (border medians (0,0,0) — nothing keyed). **One
+uniform scale per sheet** anchored to a reference upright
+pose at 360px (01: 328, 02: 325, 03: 368, 04: 308 — 02/04
+raised so thrust/dash crops fit the 512 cell at full body
+scale, 03 raised so the S4 staff tip fits with its ext
+rect). `is_fx` excludes near-white flash/shimmer only
+(armour trim is light blue = body). Stage-D SKIP = duck
+(04-1-1..1-3), S4 (03-4-1..4-3), jump (04-3-1..3-3). Idle
+robustH 347; stage D rescaled 0; stage E planted 1
+(04-2-3 crouch block +9; airborne exceptions jump
+04-3-2/3-3 at body_bottom 476); stage F scaled 0, dropped
+2 fragments, emitted 4 ext rects; F2 erased 45 foreign
+fragments. Sheet fixes by targeted edits: 03 S1-2 v1/v2
+thrust/diagonal crops exceeded the 512 cell at body scale
+— v3 compact side swing, hands apart; 05 walk staff angle
+edited horizontal → diagonal to match idle chudan. Facing
+RIGHT except the ura uchi back strikes (01-4-3, 02-4-3)
+turn the back to camera. Known flaws (atlas
+`known_flaws`): A1-3/B1-2/B3-2 side strikes read
+thrust-like; A3 low poses similar; S1-2 hands close; duck
+04-1-2/1-3 near-identical; dash-forward leans run-ish;
+jump takeoff reads guard; throw uses S3 reach pose.
+
+### 1.21 Stand-in fighters (the other 22)
+
 
 
 
@@ -2512,9 +2615,9 @@ frame and is flagged here as needing a drawn frame later.
 
 ---
 
-## 11. Stand-in fighters (the other 23)
+## 11. Stand-in fighters (the other 22)
 
-Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana, Tae, Soo-ah, Jae, Eun, Dong-hyuk, Rei, Kazuo and Mika use their real sprite sheets. The other 23 are TEMPORARY
+Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana, Tae, Soo-ah, Jae, Eun, Dong-hyuk, Rei, Kazuo, Mika and Takeshi use their real sprite sheets. The other 22 are TEMPORARY
 canvas-drawn stand-ins matched to their ROSTER.md style / weapon / colours /
 silhouette (laser sword glows, butterfly knives, tonfa, war
 fans, and so on). The select screen says "SPRITE COMING" on every stand-in

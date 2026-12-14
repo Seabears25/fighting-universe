@@ -40,10 +40,10 @@ Daichi-specific driving notes (see MECHANICS.md §1.7):
   push-apart) lands after that press's 8f tech window expires.
 
 Checks:
-  A. load bar — 99 assets (95 sheets + 4 stages), 99/99 done, 0 failed,
+  A. load bar — 104 assets (100 sheets + 4 stages), 104/104 done, 0 failed,
      menu opens.
-  B. roster — 42 cards, 19 REAL SPRITES (Ember, Kage, Mei-Lin, Renji,
-     Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana, Tae, Soo-ah, Jae), 23 SPRITE COMING, Daichi's card says REAL
+  B. roster — 42 cards, 20 REAL SPRITES (Ember, Kage, Mei-Lin, Renji,
+     Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana, Tae, Soo-ah, Jae), 22 SPRITE COMING, Daichi's card says REAL
      SPRITES.
   C. data — DAICHI_MOVES frame data (jab1 6f +2/-2, jab3 7f +2/-2,
      jab4 strike dmg 8 NOT a throw, kick1 dmg 0, kick4 strike dmg 10
@@ -231,7 +231,7 @@ def win_match_by_hp(pg):
 
 # ---------------------------------------------------------------- A: load bar
 def section_load(pg):
-    print("\n== A. load bar (99 assets) ==")
+    print("\n== A. load bar (104 assets) ==")
     pg.goto(BASE)
     t0 = time.time()
     load = None
@@ -240,8 +240,8 @@ def section_load(pg):
         if load and load["total"] and load["done"] == load["total"]:
             break
         pg.wait_for_timeout(200)
-    check("load bar counts 99 assets (95 sheets + 4 stages)", load and load["total"] == 99, load)
-    check("load bar reaches 99/99", load and load["done"] == 99, load)
+    check("load bar counts 104 assets (100 sheets + 4 stages)", load and load["total"] == 104, load)
+    check("load bar reaches 104/104", load and load["done"] == 104, load)
     check("zero failed assets", load and load["failed"] == [], load and load["failed"])
     pg.wait_for_timeout(800)
     check("menu opens after load (kind menu)", phase(pg) == "menu", phase(pg))
@@ -262,8 +262,8 @@ def section_menu(pg):
     })""")
     check("42 fighter cards on select screen", menu["cards"] == 42, menu["cards"])
     check("6 faction blocks", menu["factions"] == 6, menu["factions"])
-    check("exactly 19 REAL SPRITES (Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana, Tae, Soo-ah, Jae, Eun, Dong-hyuk, Rei, Kazuo, Mika)", menu["real"] == 19, menu["real"])
-    check("23 SPRITE COMING stand-ins", menu["coming"] == 23, menu["coming"])
+    check("exactly 20 REAL SPRITES (Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana, Tae, Soo-ah, Jae, Eun, Dong-hyuk, Rei, Kazuo, Mika, Takeshi)", menu["real"] == 20, menu["real"])
+    check("22 SPRITE COMING stand-ins", menu["coming"] == 22, menu["coming"])
     check("Daichi's card says REAL SPRITES", "REAL SPRITES" in menu["daichi"], menu["daichi"][:120])
     shot(pg, "b1-select-daichi-real")
 

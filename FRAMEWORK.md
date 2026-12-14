@@ -1633,6 +1633,109 @@ fighting-game-spritesheet/
   1st card, nth=14; Kenji is real since v0.7.11). Pushed live to
   GitHub Pages (commit 91f85d1; index.html, main.js, his atlas and all 5
   sheets return 200).
+- **v0.7.22 (Dec 13):** TAKESHI "WALL" ONO JOINS AS A REAL
+  FIGHTER — the eighteenth Mei-Lin-pipeline fighter
+  (twentieth real sprite overall, after Ember, Kage, Mei-Lin,
+  Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana, Tae,
+  Soo-ah, Jae, Eun, Dong-hyuk, Rei, Kazuo and Mika). His 5
+  sheets (`assets/takeshi/`, 68 frames, 20 animations, idle
+  robust height 347px) were drawn from his bible
+  (`characters/takeshi-ono.md`) and clean-gridded with
+  `fighting-game-spritesheet/takeshi/build_takeshi.py`. Bible
+  and roster #25 agree exactly (Soryu Corporation,
+  ex-military, riot baton and staff, heavy armour vest, buzz
+  cut, stands still, grappler/tank). NO new engine kind and
+  NO engine change at all. **One weapon, honestly:** a long
+  riot staff held TWO-HANDED in chudan grip, fixed length,
+  both hands on it in every strike frame; the short belt
+  baton is holstered gear, never drawn/thrown/used. The
+  techniques are real (police baton arrest-and-control +
+  Ryukyu kobujutsu/bojutsu: maede/nuki tsuki, yoko/jodan/
+  gedan/ura uchi, furiage uchi, harai/soto/uchi uke). Game
+  mapping picks the bible's **grappler row** over tank (HP
+  115, walk 145, ×1.15, jab 6f, command throw 14/85); roster
+  archetype tank → grappler to match. No §1.3 override
+  needed: the grappler blast slot IS the advancing rush
+  strike (12f/4f/20f, −8, soft KD), exactly S1 Bo Rekka's
+  shape — NOT a projectile under any name (zero projectiles
+  spawned, probed). K button is a short/low staff strike,
+  never a kick; no cross-up, no air dash. Sheets on pure
+  BLACK (facing right except the ura uchi back strikes
+  01-4-3/02-4-3 turn the back to camera), border medians
+  (0,0,0) — nothing keyed. **One uniform scale per sheet**
+  anchored to a reference upright pose at 360px (01: 328,
+  02: 325, 03: 368, 04: 308 — 02/04 raised so the thrust/
+  dash crops fit the 512 cell at full body scale per the
+  Extension Rule, 03 raised so the S4 staff tip fits with
+  its ext rect; never shrink the body); `is_fx` excludes
+  near-white flash/shimmer only (armour trim light blue =
+  body). Stage-D SKIP = duck (04-1-1..1-3), S4
+  (03-4-1..4-3), jump (04-3-1..3-3). Stage D rescaled 0;
+  stage E planted 1 (04-2-3 crouch block +9; airborne
+  exceptions jump 04-3-2/3-3, body_bottom 476); stage F
+  scaled 0, dropped 2 fragments, emitted **4 ext rects**
+  (B1 thrust 02-1-4 {w:518,dx:-3}, B3 thrust 02-3-3
+  {w:533,dx:-11}, S4 staff tip 03-4-2 {h:518,dy:-6}, dash
+  spearhead 04-4-3 {w:527,dx:-8}; tight margins are exactly
+  those 4 frames, neighbour overlap transparent asserted);
+  F2 erased 45 foreign fragments. Sheet fixes by targeted
+  edits: 03 S1-2 v1 thrust / v2 diagonal crops exceeded the
+  512 cell at body scale — v3 compact side swing, hands
+  apart; 05 walk staff angle horizontal → diagonal to match
+  idle chudan. Known flaws (atlas `known_flaws`): A1-3/
+  B1-2/B3-2 side strikes read thrust-like; A3 low poses
+  similar; S1-2 hands close; duck 04-1-2/1-3 near-identical;
+  dash-forward leans run-ish; jump takeoff reads guard;
+  throw uses S3 reach pose. Moves (MECHANICS.md §1.20):
+  grappler HP 115, walk 145, ×1.15, jab 6f, long reach
+  125–155. Slot mapping: uppercut → S4 Furiage Uchi DP
+  strike (feet PLANTED, AA invuln 1–10f vs airborne only,
+  −23, soft KD, chip — NOT a dragon punch); cyclone → S2
+  Harai Uke PARRY (kind 'parry', 8f/12f/26f, high/mid only,
+  never a reflect); slam → S3 Arm-Bar Takedown COMMAND GRAB
+  (kind 'throw', 14f, dmg 14, reach 85, hard KD); blast
+  pair → S1 Bo Rekka rush strikes light (12f/4f/20f, dmg
+  12, −8) + heavy (14f/4f/26f, dmg 14, −10), soft KD, chip
+  — not a projectile. **Dmg-0 uke block openers** in the
+  atlas (A3-2, A4-1, A4-2, B2-1, B4-1), so B2/B4 finisher
+  attIdx is [1,2,3]. B finishers ALL STRIKES — no `kinds`,
+  no `knockdowns` (knockdowns still ride ONLY on Soo-ah's
+  B2; ext now Soo-ah A1/S4 + Rei B3/S1 + Takeshi B1/B3/S4/
+  dash, asserted across all 20 atlases). A3/A4 atlas-only;
+  hit-3 bible knockdowns atlas-only, the ↓+K sweep (A3
+  gedan nuki frame) is the real hard KD. One game-data fix
+  from verify run 1: jab 1 hitstun 13 → 15 (+3 on hit) —
+  at 13 the foe recovered before Takeshi did and the
+  finisher window never opened; fixed in the game, not the
+  test. Verified headless (`verify_takeshi.py`, 99 checks,
+  0 errors): load bar 104/104, 20 REAL / 22 COMING, move
+  data + advantages, knockdowns/ext additivity across all
+  atlases, A1 26 / A2 28 HP, sweep/stepKick/crouch/overhead
+  10/9/10/12, S4 14 grounded + 14 anti-air, S2 parry three
+  ways (mid jab caught — attacker stunned, no damage,
+  'parry' logged; low sweep connects; post-window jab
+  connects), S1 light 14 + heavy 16 at 100px, foe down soft
+  KD, whiff at 300px, zero projectiles spawned, S3 16 +
+  whiff, blocked S1 chips 2 / blocked S4 chips 2 / chip
+  never KOs at 2 HP, throw 16, air kick 10, E2 sweep hard
+  vs S4 soft KD, E3 B1–B4 32/24/32/24 HP proven from the
+  fight log (all kind 'special', attIdx [0,1,2,3]/[1,2,3],
+  zero knockdown/tech/throw events, foe never down), E4 ext
+  renderer math both facings + plain idle, F fight to KO +
+  REMATCH, G zero magenta, walk frame 1 pixel-identical to
+  idle, body-scale consistency (all A/B frames 0.86–1.07×
+  idle, no exception; ext-frame bodies 0.91–0.93×).
+  Test maintenance in this pass: the older suites' counts
+  updated (99 → 104 assets, 100 sheets + 4 stages; 19 → 20
+  REAL, 23 → 22 COMING), the v0.7 suite's stand-in pick
+  moved Takeshi → Aiko "Null" Sato (faction 3 5th card,
+  nth=25). Full regression green: v0.7 96, Mei-Lin 49,
+  Renji 50, Akira 52, Yuki 64, Daichi 80, Sora 70, Kenji 89,
+  Min-jun 76, Hana 80, Tae 84, Soo-ah 96, Jae 95, Eun 96,
+  Dong-hyuk 98, Rei 99, Kazuo 98, Mika 98, Takeshi 99, dmg0
+  19, gamepad 28, loadbar 12 — **1628 total, 0 console/page
+  errors** (verify/regression_v0722.log), no flakes, no
+  re-runs.
 - **v0.7.21 (Dec 13):** MIKA "CIRCUIT" ITO JOINS AS A REAL
   FIGHTER — the seventeenth Mei-Lin-pipeline fighter
   (nineteenth real sprite overall, after Ember, Kage, Mei-Lin,
