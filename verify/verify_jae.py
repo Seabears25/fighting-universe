@@ -45,8 +45,8 @@ Jae-specific driving notes (see MECHANICS.md §1.14):
   >= 90% of idle — extended limb, body not shrunk).
 
 Checks:
-  A. load bar — 94 assets (90 sheets + 4 stages), 94/94, 0 failed.
-  B. roster — 42 cards, 18 REAL SPRITES, 24 SPRITE COMING, Jae REAL.
+  A. load bar — 99 assets (95 sheets + 4 stages), 99/99, 0 failed.
+  B. roster — 42 cards, 19 REAL SPRITES, 23 SPRITE COMING, Jae REAL.
   C. data — JAE_MOVES frame data, cyclone kind 'special' rush, slam
      kind 'throw', blast rush pair, no projectile, stats (HP 105,
      walk 170, x1.05, no air dash/crossup), atlas 68/20, A/B damage
@@ -199,7 +199,7 @@ def win_match_by_hp(pg):
 
 # ---------------------------------------------------------------- A: load bar
 def section_load(pg):
-    print("\n== A. load bar (94 assets) ==")
+    print("\n== A. load bar (99 assets) ==")
     pg.goto(BASE)
     t0 = time.time()
     load = None
@@ -208,8 +208,8 @@ def section_load(pg):
         if load and load["total"] and load["done"] == load["total"]:
             break
         pg.wait_for_timeout(200)
-    check("load bar counts 94 assets (90 sheets + 4 stages)", load and load["total"] == 94, load)
-    check("load bar reaches 94/94", load and load["done"] == 94, load)
+    check("load bar counts 99 assets (95 sheets + 4 stages)", load and load["total"] == 99, load)
+    check("load bar reaches 99/99", load and load["done"] == 99, load)
     check("zero failed assets", load and load["failed"] == [], load and load["failed"])
     pg.wait_for_timeout(800)
     check("menu opens after load (kind menu)", phase(pg) == "menu", phase(pg))
@@ -230,8 +230,8 @@ def section_menu(pg):
     })""")
     check("42 fighter cards on select screen", menu["cards"] == 42, menu["cards"])
     check("6 faction blocks", menu["factions"] == 6, menu["factions"])
-    check("exactly 18 REAL SPRITES (Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana, Tae, Soo-ah, Jae, Eun, Dong-hyuk, Rei, Kazuo)", menu["real"] == 18, menu["real"])
-    check("24 SPRITE COMING stand-ins", menu["coming"] == 24, menu["coming"])
+    check("exactly 19 REAL SPRITES (Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana, Tae, Soo-ah, Jae, Eun, Dong-hyuk, Rei, Kazuo, Mika)", menu["real"] == 19, menu["real"])
+    check("23 SPRITE COMING stand-ins", menu["coming"] == 23, menu["coming"])
     check("Jae's card says REAL SPRITES", "REAL SPRITES" in menu["jae"], menu["jae"][:120])
     shot(pg, "b1-select-jae-real")
 

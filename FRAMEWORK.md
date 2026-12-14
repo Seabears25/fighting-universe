@@ -1633,6 +1633,106 @@ fighting-game-spritesheet/
   1st card, nth=14; Kenji is real since v0.7.11). Pushed live to
   GitHub Pages (commit 91f85d1; index.html, main.js, his atlas and all 5
   sheets return 200).
+- **v0.7.21 (Dec 13):** MIKA "CIRCUIT" ITO JOINS AS A REAL
+  FIGHTER — the seventeenth Mei-Lin-pipeline fighter
+  (nineteenth real sprite overall, after Ember, Kage, Mei-Lin,
+  Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana, Tae,
+  Soo-ah, Jae, Eun, Dong-hyuk, Rei and Kazuo). Her 5 sheets
+  (`assets/mika/`, 68 frames, 20 animations, idle robust
+  height 354px) were drawn from her bible
+  (`characters/mika-ito.md`) and clean-gridded with
+  `fighting-game-spritesheet/mika/build_mika.py`. Bible and
+  roster #24 agree exactly (Soryu Corporation, electric
+  gloves, bodysuit with cables, shaved side of the head,
+  sparks on her fists, rushdown). NO new engine kind and NO
+  engine change at all. **No kicks, no projectile, honestly:**
+  the boxing is real (1–6 numbering, slip/roll/parry defence,
+  step-drag footwork); the electricity is the flagged GAME
+  INVENTION — a spark burst on the connecting glove, active
+  frames only, never a ranged shock/stun/aura, no extra
+  hitstun. Her K button throws a low body punch (A2 Hook
+  Line; ↓+K sweep = A2-3 rear hook to the body, →+K stepKick
+  = A3-2 cross to the body; air K = cross-up jab). The
+  bible's MECHANICS §1.3 OVERRIDE: the rushdown blast slot
+  becomes the advancing Circuit Rekka step (12f/4f/20f, −8
+  on block, soft KD — grappler/brawler rush-strike shape),
+  NOT a projectile under any name (zero projectiles spawned,
+  probed). Sheets on pure BLACK (facing right throughout),
+  stage A keys only if the border median is bright (all five
+  medians (0,0,0) — nothing keyed). **One uniform scale per
+  sheet** anchored to a reference upright pose at 360px (01:
+  391, 02: 385, 03: 491, 04: 393); `is_fx` excludes spark
+  yellow only (white bodysuit panels / blue gloves are body).
+  Stage-D SKIP = duck (04-1-1..1-3), S4 dip/active/recovery
+  (03-4-1..4-3), jump (04-3-1..3-3). Stage D rescaled 0;
+  stage E planted 0 (airborne exceptions jump 04-3-2/3-3,
+  body_bottom 476); stage F scaled 0, dropped 0 fragments,
+  emitted **0 ext rects** (every frame fits [14,498];
+  tightest margin 24px, S1 spark frame 03-1-2); F2 erased 22
+  foreign fragments. Sheet fixes by targeted edits: 02/03 v1
+  full-length leggings vs 01/04/05 shorts — shorts + shin
+  guards; 02 B2 row v1 split the roll/uppercut and dropped
+  the cross — redrawn jab / roll+uppercut / body hook /
+  cross; 01 stray hip spark removed, A1-3 uppercut fist
+  raised, shin guards added; 03 S1-3 bare-looking hand — a
+  boxing glove; 05 shin guards added. Known flaws (atlas
+  `known_flaws`): hooks read straighter than drawn intent in
+  several frames (01-1-4, 01-2-1/2-2, 02-1-3, 02-3-4,
+  02-4-4); A1-1/A1-4 lost their spark in the shin-guard
+  edit; build more muscular on 02/03 than 04/05; S1-3 far
+  glove smaller/darker; S4 recovery glove open-fingered;
+  throw uses S3 tie-up pose. Moves (MECHANICS.md §1.19):
+  rushdown HP 88, walk 215, ×0.85, jab 3f, short reach
+  95–125, cross-up air jab, no air dash. Slot mapping:
+  uppercut → S4 Rear Uppercut DP strike (feet PLANTED, AA
+  invuln 1–10f vs airborne only, −21, soft KD, chip — NOT a
+  dragon punch); cyclone → S2 Slip Counter PARRY (kind
+  'parry', 8f/12f/24f, high/mid only, never a reflect);
+  slam → S3 Clinch COMMAND GRAB (kind 'throw', 12f, dmg 12,
+  reach 80, hard KD); blast pair → S1 Circuit Rekka rush
+  strikes light (12f/4f/20f, dmg 12, −8) + heavy (14f/4f/
+  26f, dmg 14, −10), soft KD, chip — not a projectile. No
+  dmg-0 openers (measuring/pivot jabs are real hits). B
+  finishers ALL STRIKES — no `kinds`, no `knockdowns`
+  (knockdowns still ride ONLY on Soo-ah's B2; ext still
+  Soo-ah A1/S4 + Rei B3/S1, Mika added none, asserted across
+  all 19 atlases). A3/A4 atlas-only; A2-3/B2-3 body-hook
+  knockdowns atlas-only, the ↓+K sweep (A2 body-hook frame)
+  is the real hard KD. Verified headless (`verify_mika.py`,
+  98 checks, 0 errors): load bar 99/99, 19 REAL / 23 COMING,
+  move data + advantages, knockdowns/ext additivity across
+  all atlases, A1 19 / A2 17 HP, sweep/stepKick/crouch/
+  overhead 7/6/5/8, S4 10 grounded + 10 anti-air, S2 parry
+  three ways (mid jab caught — attacker stunned, no damage,
+  'parry' logged; low sweep connects; post-window jab
+  connects), S1 light 10 + heavy 12 at 100px, foe down soft
+  KD, whiff at 300px, zero projectiles spawned, S3 10 +
+  whiff, blocked S1 chips 2 / blocked S4 chips 2 / chip
+  never KOs at 2 HP, throw 7, air cross-up jab 7, E2 sweep
+  hard vs S4 soft KD, E3 B1–B4 17/20/20/18 HP proven from
+  the fight log (all kind 'special', attIdx [0,1,2,3] all
+  four, zero knockdown/tech/throw events, foe never down),
+  E4 plain-frame renderer math both facings (no ext), F
+  fight to KO + REMATCH, G zero magenta, walk frame 1
+  pixel-identical to idle, body-scale consistency (S1 spark
+  frame robustH 336 vs idle 354; all A/B frames 0.80–1.10×
+  idle except B2-3 body hook 264 = 0.75×, torso bent double,
+  named exception — Kazuo B3-3 precedent).
+  Test maintenance in this pass: the older suites' counts
+  updated (94 → 99 assets, 95 sheets + 4 stages; 18 → 19
+  REAL, 24 → 23 COMING), the v0.7 suite's stand-in pick
+  moved Mika → Takeshi "Wall" Ono (faction 3 4th card,
+  nth=24). Full regression green: v0.7 96, Mei-Lin 49,
+  Renji 50, Akira 52, Yuki 64, Daichi 80, Sora 70, Kenji 89,
+  Min-jun 76, Hana 80, Tae 84, Soo-ah 96, Jae 95, Eun 96,
+  Dong-hyuk 98, Rei 99, Kazuo 98, Mika 98, dmg0 19, gamepad
+  28, loadbar 12 — **1529 total, 0 console/page errors**
+  (verify/regression_v0721.log). Honest note: a runtime
+  restart interrupted the regression during verify_kazuo;
+  the completed suites' results stand as logged and the
+  remaining five (kazuo, mika, dmg0, gamepad, loadbar) were
+  resumed to completion — every suite green, no flakes, no
+  re-runs of completed suites.
 - **v0.7.20 (Dec 13):** KAZUO "DIRECTOR" SORYU JOINS AS A REAL
   FIGHTER — the sixteenth Mei-Lin-pipeline fighter
   (eighteenth real sprite overall, after Ember, Kage, Mei-Lin,

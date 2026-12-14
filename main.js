@@ -218,6 +218,35 @@
 // 0.872, so the recovery reads ~13% smaller than the other S4 frames;
 // see fix_sora_fragments.py. The R3C3 cell keeps the severed head+arms
 // half and is unreferenced.
+// v0.7.21 — MIKA "CIRCUIT" ITO JOINS AS A REAL FIGHTER. Her 5
+// sheets (assets/mika/) load as real assets (95 sheets + 4 stages
+// = 99). MIKA_MOVES is her bible's game mapping
+// (characters/mika-ito.md): RUSHDOWN, HP 88, walk 215, dmg x0.85,
+// jab 3f, boxing with electric gloves — the electricity is the
+// flagged GAME INVENTION: spark on contact only, never a projectile,
+// ranged shock, stun or aura. NO KICKS AT ALL: her K button is a low
+// body punch (A2 Hook Line; sweep = A2-3 body hook, stepKick = A3-2
+// cross to the body). NO new engine kind and NO engine change.
+// Slot mapping (MECHANICS.md §1.19):
+//   uppercut slot (L)      -> S4 Rear Uppercut (DP STRIKE, feet
+//                            PLANTED, AA invuln 1-10f airborne only,
+//                            -21, chip — NOT a dragon punch)
+//   cyclone slot (<-+L)    -> S2 Slip Counter PARRY (kind 'parry',
+//                            8f/12f/24f, high/mid only, never a
+//                            projectile reflect)
+//   slam slot (v+L)        -> S3 Clinch COMMAND GRAB (kind 'throw',
+//                            12f, dmg 12, reach 80, hard KD)
+//   blast slots (->+L)     -> S1 Circuit Rekka RUSH STRIKES light +
+//                            heavy (bible §1.3 OVERRIDE: advancing
+//                            rekka step 12f/4f/20f -8 soft KD, NOT a
+//                            projectile under any name)
+//   A3/A4 atlas-only; A2-3/B2-3 body-hook knockdowns atlas-only in
+//   chain/finisher, the down+K sweep is the real hard KD. No dmg-0
+//   openers (measuring/pivot jabs are real hits). B finishers all
+//   strikes. Cross-up air jab (archetype + bible), no air dash.
+//   Pipeline build_mika.py, EXTENSION RULE: uniform scale/sheet
+//   (391/385/491/393), black sheets, leggings edited to shorts +
+//   shin guards, B2 row redrawn to bible order.
 // v0.7.20 — KAZUO "DIRECTOR" SORYU JOINS AS A REAL FIGHTER. His 5
 // sheets (assets/kazuo/) load as real assets (90 sheets + 4 stages
 // = 94). KAZUO_MOVES is his bible's game mapping
@@ -942,8 +971,8 @@
   // ROSTER.md is the source of truth — this table mirrors it. Working
   // names only; the user names things himself. Ember, Kage, Mei-Lin,
   // Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana, Tae,
-  // Soo-ah, Jae, Eun, Dong-hyuk, Rei and Kazuo are 'real' (existing sprite
-  // sheets); the other 24 are TEMPORARY
+  // Soo-ah, Jae, Eun, Dong-hyuk, Rei, Kazuo and Mika are 'real' (existing sprite
+  // sheets); the other 23 are TEMPORARY
   // canvas-drawn stand-ins matched to their style / weapon / colours /
   // silhouette — the select screen says so plainly, and real sheets are
   // drawn one fighter at a time later. Do NOT present stand-ins as
@@ -978,7 +1007,7 @@
     // 4. SORYU CORPORATION
     { key: 'rei', name: 'REI', nick: '"Unit-7" Amamiya', faction: 3, style: 'Kenjutsu / Iaido', weapon: 'laser sword', archetype: 'shoto', color: '#ffffff', accent: '#00e5ff', build: 'normal', sprite: 'real', dir: 'assets/rei/', atlas: window.REI_ATLAS, desc: 'White armour suit, glowing seams, no expression. Built to win.' },
     { key: 'kazuo', name: 'KAZUO', nick: '"Director" Soryu', faction: 3, style: 'Karate and pistol', weapon: 'pistol', archetype: 'zoner', color: '#1e3a6e', accent: '#4a90ff', build: 'normal', sprite: 'real', dir: 'assets/kazuo/', atlas: window.KAZUO_ATLAS, desc: 'Tailored suit, tie loose, pistol holstered at the hip. The boss fights.' },
-    { key: 'mika', name: 'MIKA', nick: '"Circuit" Ito', faction: 3, style: 'Electric gloves', weapon: 'electric gloves', archetype: 'rushdown', color: '#4a90ff', accent: '#f9d733', build: 'slim', sprite: 'standin', desc: 'Bodysuit with cables, shaved side of the head, sparks on her fists.' },
+    { key: 'mika', name: 'MIKA', nick: '"Circuit" Ito', faction: 3, style: 'Boxing / electric gloves', weapon: 'electric gloves', archetype: 'rushdown', color: '#4a90ff', accent: '#f9d733', build: 'slim', sprite: 'real', dir: 'assets/mika/', atlas: window.MIKA_ATLAS, desc: 'Bodysuit with cables, shaved side of the head, sparks on her fists. Get inside, stay glued.' },
     { key: 'takeshi', name: 'TAKESHI', nick: '"Wall" Ono', faction: 3, style: 'Ex-military', weapon: 'riot baton and staff', archetype: 'tank', color: '#2c3e50', accent: '#95a5a6', build: 'huge', sprite: 'standin', desc: 'Heavy armour vest, buzz cut, stands still. Good luck moving him.' },
     { key: 'aiko', name: 'AIKO', nick: '"Null" Sato', faction: 3, style: 'Knives and EMP', weapon: 'knives and EMP', archetype: 'setplay', color: '#111111', accent: '#00e5ff', build: 'slim', sprite: 'standin', desc: 'Sleek black techwear, visor, quiet. Kills the lights, then you.' },
     { key: 'hiro', name: 'HIRO', nick: '"Scope" Tanaka', faction: 3, style: 'Pistol specialist', weapon: 'scoped sidearm', archetype: 'zoner', color: '#2c3e50', accent: '#c0c0c0', build: 'normal', sprite: 'standin', desc: 'Long coat, one eye always half-closed. Never misses twice.' },
@@ -1557,6 +1586,35 @@
     airKick: mv({ startup: 7, active: 99, recovery: 0, hitstun: 18, blockstun: 14, dmg: 8, height: 'high', reach: 125, kind: 'air', strength: 'medium' }), // ONE mae geri at the apex (game invention); NO cross-up
     throw: mv({ startup: 5, active: 3, recovery: 20, hitstun: 0, blockstun: 0, dmg: 8, height: 'throw', reach: 70, kind: 'throw', strength: 'medium', knockdown: 'hard', unblockable: true }),
   };
+
+  // Mika "Circuit" Ito — rushdown, Boxing / electric gloves (characters/mika-ito.md).
+  // HP 88, walk 215, dmg x0.85, jab 3f. Fastest normals, short reach (no
+  // long normal), cross-up air jab, NO kicks (K = low body punch), spark
+  // on contact only — no projectile anywhere (see header).
+  const MIKA_MOVES = {
+    jab1: mv({ startup: 3, active: 2, recovery: 8, hitstun: 12, blockstun: 8, dmg: 4, height: 'mid', reach: 105, kind: 'normal', strength: 'light' }), // Jab (1) (A1 hit 1): lead straight opener, half-step in, 3f rushdown class, +3/-1
+    jab2: mv({ startup: 4, active: 2, recovery: 9, hitstun: 13, blockstun: 9, dmg: 5, height: 'mid', reach: 110, kind: 'normal', strength: 'light' }), // Cross (2) (A1 hit 2): rear straight link, hips turn, +3/-1
+    jab3: mv({ startup: 6, active: 3, recovery: 13, hitstun: 17, blockstun: 11, dmg: 7, height: 'mid', reach: 100, kind: 'normal', strength: 'medium' }), // Rear uppercut (6) (A1 hit 3): launcher (atlas-only launch), +2/-4, whiffed uppercut punishable
+    jab4: mv({ startup: 5, active: 3, recovery: 12, hitstun: 16, blockstun: 11, dmg: 7, height: 'mid', reach: 100, kind: 'normal', strength: 'medium' }), // Lead hook (3) (A1 hit 4): finisher back in stance, +2/-3, NO knockdown
+    jab5: mv({ startup: 7, active: 3, recovery: 14, hitstun: 18, blockstun: 12, dmg: 8, height: 'mid', reach: 105, kind: 'normal', strength: 'heavy' }), // chain hit 5 (unreachable in the 4-hit string)
+    kick1: mv({ startup: 4, active: 2, recovery: 9, hitstun: 13, blockstun: 9, dmg: 5, height: 'mid', reach: 100, kind: 'normal', strength: 'light' }), // Lead hook (3) (A2 hit 1): K button is a punch, never a kick, +3/-1
+    kick2: mv({ startup: 5, active: 2, recovery: 10, hitstun: 14, blockstun: 10, dmg: 5, height: 'mid', reach: 95, kind: 'normal', strength: 'light' }), // Rear hook (4) (A2 hit 2): other hand, shorter range, +3/-1
+    kick3: mv({ startup: 6, active: 3, recovery: 13, hitstun: 17, blockstun: 11, dmg: 7, height: 'low', reach: 95, kind: 'normal', strength: 'medium' }), // Rear hook to the body (A2 hit 3): liver shot, LOW; bible knockdown atlas-only in chain, +2/-4
+    kick4: mv({ startup: 4, active: 2, recovery: 10, hitstun: 13, blockstun: 9, dmg: 4, height: 'mid', reach: 105, kind: 'normal', strength: 'light' }), // Jab (1) finisher (A2 hit 4): snap back to guard, +2/-2, NO knockdown
+    kick5: mv({ startup: 7, active: 3, recovery: 14, hitstun: 18, blockstun: 12, dmg: 8, height: 'mid', reach: 100, kind: 'normal', strength: 'heavy' }), // chain hit 5 (unreachable)
+    crouchPunch: mv({ startup: 6, active: 3, recovery: 12, hitstun: 14, blockstun: 10, dmg: 6, height: 'mid', reach: 100, kind: 'normal', strength: 'medium', antiAir: true, invuln: { vs: 'air', from: 0, to: 5 } }), // S4 dip frame (03-4-1) as cr. attack: deep knee dip, anti-air, 0/-4 (Soo-ah pattern)
+    sweep: mv({ startup: 9, active: 3, recovery: 22, hitstun: 0, blockstun: 11, dmg: 8, height: 'low', reach: 100, kind: 'normal', strength: 'medium', knockdown: 'hard' }), // Rear hook to the body (A2 hit 3 frame): low body punch, -13, hard KD — the real knockdown (no sweep kick, boxing)
+    overhead: mv({ startup: 20, active: 3, recovery: 15, hitstun: 19, blockstun: 13, dmg: 9, height: 'high', reach: 105, kind: 'normal', strength: 'medium' }), // Lead hook (A2 hit 1 frame), TAGGED high, reactable 20f, +2/-4
+    stepKick: mv({ startup: 7, active: 3, recovery: 12, hitstun: 16, blockstun: 11, dmg: 7, height: 'low', reach: 110, kind: 'normal', strength: 'medium' }), // Cross to the body stepping in (A3 hit 2 frame): K is a LOW BODY PUNCH, +2/-3, NO knockdown
+    uppercut: mv({ startup: 6, active: 3, recovery: 30, hitstun: 28, blockstun: 11, dmg: 12, height: 'high', reach: 105, kind: 'special', strength: 'special', chip: true, antiAir: true, knockdown: 'soft', invuln: { vs: 'air', from: 0, to: 9 } }), // S4 Rear Uppercut DP STRIKE: feet STAY PLANTED, AA invuln 1-10f vs AIRBORNE ONLY, -21, soft KD, chip — NOT a dragon punch, never a meterless invincible reversal
+    cyclone: mv({ startup: 8, active: 12, recovery: 24, hitstun: 0, blockstun: 0, dmg: 0, height: 'mid', reach: 0, kind: 'parry', strength: 'light' }), // S2 Slip Counter PARRY: head slip + shoulder roll, 12f catch high/mid only, never vs lows/throws/projectiles, never a reflect
+    slam: mv({ startup: 12, active: 3, recovery: 26, hitstun: 0, blockstun: 0, dmg: 12, height: 'throw', reach: 80, kind: 'throw', strength: 'medium', knockdown: 'hard', unblockable: true }), // S3 Clinch command grab: tie up, short uppercut inside, shove down, close range only, hard KD
+    blastLight: mv({ startup: 12, active: 4, recovery: 20, hitstun: 23, blockstun: 15, dmg: 12, height: 'mid', reach: 120, kind: 'special', strength: 'special', chip: true, knockdown: 'soft', rush: true }), // S1 Circuit Rekka light: advancing rekka RUSH STRIKE per bible §1.3 OVERRIDE (12f/4f/20f, -8, soft KD, chip), NOT a projectile
+    blastHeavy: mv({ startup: 14, active: 4, recovery: 26, hitstun: 24, blockstun: 19, dmg: 14, height: 'mid', reach: 125, kind: 'special', strength: 'special', chip: true, knockdown: 'soft', rush: true }), // S1 Circuit Rekka heavy: RUSH STRIKE, chip, NOT a projectile (-10; blockstun 19 so adv() reports -10)
+    airJab: mv({ startup: 4, active: 6, recovery: 0, hitstun: 13, blockstun: 9, dmg: 4, height: 'high', reach: 105, kind: 'air', strength: 'light', antiAir: true }), // the ONE jab at the apex (flagged game invention)
+    airKick: mv({ startup: 6, active: 99, recovery: 0, hitstun: 17, blockstun: 13, dmg: 8, height: 'high', reach: 110, kind: 'air', strength: 'medium', crossup: true }), // cross-up jab at the apex (K in air is still a punch — no kicks); true cross-up, rushdown archetype
+    throw: mv({ startup: 5, active: 3, recovery: 20, hitstun: 0, blockstun: 0, dmg: 8, height: 'throw', reach: 70, kind: 'throw', strength: 'medium', knockdown: 'hard', unblockable: true }),
+  };
   // Sora — rushdown, Ninjutsu / twin kunai (characters/sora-hayashi.md).
   // HP 88, walk 215, dmg x0.85, 3f jab class, thrusts 3-5f +3 hit / -1
   // block, sweep 9f -13 hard KD, overhead 20f high tsuki, one air dash
@@ -1871,6 +1929,7 @@
     if (def.key === 'dong-hyuk') return { hp: 105, walk: 170, jumpV: -660, dmgMul: 1.05, airDash: false, crossup: false }; // brawler stats (Akira/Jae's); second-slowest walk in the faction after Tae
     if (def.key === 'rei') return { hp: 100, walk: 175, jumpV: -660, dmgMul: 1.0, airDash: false, crossup: false }; // shoto stats (Renji's), but NO fireball — the bible §1.3 override
     if (def.key === 'kazuo') return { hp: 90, walk: 165, jumpV: -660, dmgMul: 0.90, airDash: false, crossup: false }; // zoner stats (Kenji's), but NO projectile — karate pokes + one point-blank shot
+    if (def.key === 'mika') return { hp: 88, walk: 215, jumpV: -680, dmgMul: 0.85, airDash: false, crossup: true }; // rushdown stats, cross-up air jab, but NO projectile and NO kicks — bible §1.3 override
     const a = ARCHETYPES[def.archetype] || ARCHETYPES.balanced;
     return { hp: a.hp, walk: a.walk, jumpV: -660, dmgMul: a.dmgMul, airDash: !!a.airDash, crossup: !!a.crossup };
   }
@@ -1893,13 +1952,14 @@
     if (def.key === 'dong-hyuk') return DONGHYUK_MOVES;
     if (def.key === 'rei') return REI_MOVES;
     if (def.key === 'kazuo') return KAZUO_MOVES;
+    if (def.key === 'mika') return MIKA_MOVES;
     return buildArchetypeMoves(def);
   }
   // Test hooks (headless verification reads these, never the UI).
   window.FG_ROSTER = ROSTER;
   window.FG_FACTIONS = FACTIONS;
   window.FG_ARCHETYPES = ARCHETYPES;
-  window.FG_MOVES = { ember: EMBER_MOVES, kage: KAGE_MOVES, 'mei-lin': MEILIN_MOVES, renji: RENJI_MOVES, akira: AKIRA_MOVES, yuki: YUKI_MOVES, daichi: DAICHI_MOVES, sora: SORA_MOVES, kenji: KENJI_MOVES, 'min-jun': MINJUN_MOVES, hana: HANA_MOVES, tae: TAE_MOVES, 'soo-ah': SOOAH_MOVES, jae: JAE_MOVES, eun: EUN_MOVES, 'dong-hyuk': DONGHYUK_MOVES, rei: REI_MOVES, kazuo: KAZUO_MOVES };
+  window.FG_MOVES = { ember: EMBER_MOVES, kage: KAGE_MOVES, 'mei-lin': MEILIN_MOVES, renji: RENJI_MOVES, akira: AKIRA_MOVES, yuki: YUKI_MOVES, daichi: DAICHI_MOVES, sora: SORA_MOVES, kenji: KENJI_MOVES, 'min-jun': MINJUN_MOVES, hana: HANA_MOVES, tae: TAE_MOVES, 'soo-ah': SOOAH_MOVES, jae: JAE_MOVES, eun: EUN_MOVES, 'dong-hyuk': DONGHYUK_MOVES, rei: REI_MOVES, kazuo: KAZUO_MOVES, mika: MIKA_MOVES };
   window.FG_MOVES_FOR = (key) => fighterMoves(FIGHTERS[key]);
   window.FG_STATS_FOR = (key) => fighterStats(FIGHTERS[key]);
   window.FG_ADV = adv;
@@ -1909,8 +1969,8 @@
   const TEX = {};
   let assetsLoaded = false, assetsLoading = false;
   // v0.7.1 — startup loading screen: REAL progress, not a fake timer.
-  // loadState tracks the actual files being fetched: 90 sprite sheets
-  // (Ember + Kage + Mei-Lin + Renji + Akira + Yuki + Daichi + Sora + Kenji + Min-jun + Hana + Tae + Soo-ah + Jae + Eun + Dong-hyuk + Rei + Kazuo × 5) + 4 stage images = 94 assets. The 24
+  // loadState tracks the actual files being fetched: 95 sprite sheets
+  // (Ember + Kage + Mei-Lin + Renji + Akira + Yuki + Daichi + Sora + Kenji + Min-jun + Hana + Tae + Soo-ah + Jae + Eun + Dong-hyuk + Rei + Kazuo + Mika × 5) + 4 stage images = 99 assets. The 23
   // stand-in fighters are canvas-drawn at runtime — they are NOT loading
   // assets and never count toward the bar. Test hook: window.FG_LOAD.
   const loadState = { total: 0, done: 0, failed: [], current: '' };
@@ -1934,8 +1994,8 @@
     if (assetsLoading) { const t = setInterval(() => { if (assetsLoaded) { clearInterval(t); cb(); } }, 100); return; }
     assetsLoading = true;
     const jobs = [];
-    const LOAD_LABELS = { ember: 'Ember', kage: 'Kage', 'mei-lin': 'Mei-Lin', renji: 'Renji', akira: 'Akira', yuki: 'Yuki', daichi: 'Daichi', sora: 'Sora', kenji: 'Kenji', 'min-jun': 'Min-jun', hana: 'Hana', tae: 'Tae', 'soo-ah': 'Soo-ah', jae: 'Jae', eun: 'Eun', 'dong-hyuk': 'Dong-hyuk', rei: 'Rei', kazuo: 'Kazuo' };
-    ['ember', 'kage', 'mei-lin', 'renji', 'akira', 'yuki', 'daichi', 'sora', 'kenji', 'min-jun', 'hana', 'tae', 'soo-ah', 'jae', 'eun', 'dong-hyuk', 'rei', 'kazuo'].forEach((k) => ['01-simple-combos', '02-special-combos', '03-special-moves', '04-movement-defense', '05-walk']
+    const LOAD_LABELS = { ember: 'Ember', kage: 'Kage', 'mei-lin': 'Mei-Lin', renji: 'Renji', akira: 'Akira', yuki: 'Yuki', daichi: 'Daichi', sora: 'Sora', kenji: 'Kenji', 'min-jun': 'Min-jun', hana: 'Hana', tae: 'Tae', 'soo-ah': 'Soo-ah', jae: 'Jae', eun: 'Eun', 'dong-hyuk': 'Dong-hyuk', rei: 'Rei', kazuo: 'Kazuo', mika: 'Mika' };
+    ['ember', 'kage', 'mei-lin', 'renji', 'akira', 'yuki', 'daichi', 'sora', 'kenji', 'min-jun', 'hana', 'tae', 'soo-ah', 'jae', 'eun', 'dong-hyuk', 'rei', 'kazuo', 'mika'].forEach((k) => ['01-simple-combos', '02-special-combos', '03-special-moves', '04-movement-defense', '05-walk']
       .forEach((s) => jobs.push({ name: k + '_' + s, url: FIGHTERS[k].dir + s + '.png', label: LOAD_LABELS[k] + ' ' + s + ' sprites' })));
     STAGES.forEach((s, i) => jobs.push({ name: 'stage_' + i, url: s.file, label: s.name + ' stage' }));
     loadState.total = jobs.length; loadState.done = 0; loadState.failed = [];
@@ -2121,7 +2181,7 @@
             h('p', {}, h('b', {}, 'Xbox controller: '), 'D-pad or left stick move · A jump · X punch · Y kick · RB special (hold a direction for slam / blast / cyclone) · LB dash (Kage and Sora: air dash) · B throw · LT block (hold) · Start pause. Right stick, RT and Back/View do nothing.'),
             h('p', {}, h('b', {}, 'The match: '), 'Best of 3 rounds, 99-second timer. Chip damage only from specials — and chip can never KO. Throws are unblockable but techable. Wake up blocking, delay-tech, backdash, jump, or eat the meaty.')),
           this.padLine(),
-          h('p', { className: 'foot' }, 'v0.7.20 · Fighting Universe · traditional 2D fighting — flat ground, no platforms, no stocks'));
+          h('p', { className: 'foot' }, 'v0.7.21 · Fighting Universe · traditional 2D fighting — flat ground, no platforms, no stocks'));
       } else if (this.step === 1) {
         // FIGHTER SELECT — all 42, grouped by faction
         body = h('div', { className: 'menu-card wide' },
@@ -2255,6 +2315,26 @@
       const a = this.anims;
       if (!a) return null;
       const k = this.def.key;
+      if (k === 'mika') {
+        // Mika (characters/mika-ito.md): S1 Circuit Rekka rush strikes
+        // in both blast slots (NOT a projectile — bible §1.3 override);
+        // S2 slip parry, S3 clinch command grab, S4 rear uppercut DP
+        // strike. NO KICKS: sweep/stepKick are low body punches.
+        switch (name) {
+          case 'uppercut': return { anim: a.special_4_mika_rear_uppercut, phase: true }; // S4 Rear Uppercut DP STRIKE, feet planted
+          case 'cyclone': return { anim: a.special_2_mika_slip_counter, phase: true }; // S2 Slip Counter PARRY
+          case 'slam': return { anim: a.special_3_mika_clinch, phase: true }; // S3 Clinch (kind 'throw', reach 80)
+          case 'blastLight': case 'blastHeavy': return { anim: a.special_1_mika_circuit_rekka, phase: true }; // S1 Circuit Rekka rush strikes, NOT a projectile
+          case 'crouchPunch': return { anim: a.special_4_mika_rear_uppercut, idx: 0 }; // S4 dip frame as cr. attack
+          case 'sweep': return { anim: a.simple_combo_2_mika_hook_line, idx: 2 }; // rear hook to the body IS A2 hit 3 — low body punch, hard KD
+          case 'overhead': return { anim: a.simple_combo_2_mika_hook_line, idx: 0 }; // lead hook, tagged high
+          case 'stepKick': return { anim: a.simple_combo_3_mika_body_work, idx: 1 }; // cross to the body stepping in (A3 hit 2), low
+          case 'airJab': return { anim: a.jump, idx: 2 }; // ONE jab at the apex
+          case 'airKick': return { anim: a.jump, idx: 2 }; // cross-up jab — same apex frame, K is still a punch
+          case 'throw': return { anim: a.special_3_mika_clinch, idx: 0 }; // S3 tie-up pose — flagged: needs a drawn throw frame later
+          default: return null;
+        }
+      }
       if (k === 'kazuo') {
         // Kazuo (characters/kazuo-soryu.md): S1 Point-Blank is a close
         // melee strike in both blast slots (identical), NOT a projectile;
@@ -2716,6 +2796,7 @@
         if (k === 'dong-hyuk') return 'simple_combo_1_donghyuk_sermon';
         if (k === 'rei') return 'simple_combo_1_rei_nukitsuke';
         if (k === 'kazuo') return 'simple_combo_1_kazuo_sanbon_zuki';
+        if (k === 'mika') return 'simple_combo_1_mika_one_two';
         return null;
       }
       if (k === 'ember') return 'simple_combo_2_hook_kick';
@@ -2736,6 +2817,7 @@
       if (k === 'dong-hyuk') return 'simple_combo_2_donghyuk_confession';
       if (k === 'rei') return 'simple_combo_2_rei_uke_nagashi';
       if (k === 'kazuo') return 'simple_combo_2_kazuo_shuto_line';
+      if (k === 'mika') return 'simple_combo_2_mika_hook_line';
       return null;
     }
     tryPunch() {
@@ -2786,6 +2868,7 @@
         else if (k === 'dong-hyuk') { pre = 'special_combo_' + n + '_donghyuk_'; names = { 1: 'litany', 2: 'two_hands', 3: 'long_coat', 4: 'turn_the_other_cheek' }; }
         else if (k === 'rei') { pre = 'special_combo_' + n + '_rei_'; names = { 1: 'so_giri', 2: 'shiho_giri', 3: 'nukiuchi', 4: 'kiriage_turn' }; }
         else if (k === 'kazuo') { pre = 'special_combo_' + n + '_kazuo_'; names = { 1: 'kumite_flow', 2: 'uchi_uke_exchange', 3: 'pistol_whip_line', 4: 'taisabaki_turn' }; }
+        else if (k === 'mika') { pre = 'special_combo_' + n + '_mika_'; names = { 1: 'one_two_three_two', 2: 'weave', 3: 'double_jab', 4: 'pivot_line' }; }
         else { pre = 'special_combo_' + n + '_shadow_'; names = { 1: 'rush', 2: 'cyclone', 3: 'slam', 4: 'flurry' }; }
         if (this.startAttack(pre + names[n])) { this.spCdF = Math.round(1.2 * 60); return true; }
       }

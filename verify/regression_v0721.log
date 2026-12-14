@@ -1,0 +1,63 @@
+===== verify_v07 =====
+PASS: 95   FAIL: 0   (187.8s)
+FINAL: 96 passed, 0 failed
+===== verify_meilin =====
+PASS: 48   FAIL: 0   (63.9s)
+FINAL: 49 passed, 0 failed
+===== verify_renji =====
+PASS: 49   FAIL: 0   (63.4s)
+FINAL: 50 passed, 0 failed
+===== verify_akira =====
+PASS: 51   FAIL: 0   (63.1s)
+FINAL: 52 passed, 0 failed
+===== verify_yuki =====
+PASS: 63   FAIL: 0   (72.2s)
+FINAL: 64 passed, 0 failed
+===== verify_daichi =====
+PASS: 79   FAIL: 0   (74.1s)
+FINAL: 80 passed, 0 failed
+===== verify_sora =====
+PASS: 69   FAIL: 0   (75.5s)
+FINAL: 70 passed, 0 failed
+===== verify_kenji =====
+PASS: 88   FAIL: 0   (81.8s)
+FINAL: 89 passed, 0 failed
+===== verify_minjun =====
+PASS: 75   FAIL: 0   (90.1s)
+FINAL: 76 passed, 0 failed
+===== verify_hana =====
+PASS: 79   FAIL: 0   (90.4s)
+FINAL: 80 passed, 0 failed
+===== verify_tae =====
+PASS: 83   FAIL: 0   (90.4s)
+FINAL: 84 passed, 0 failed
+===== verify_sooah =====
+PASS: 95   FAIL: 0   (89.4s)
+FINAL: 96 passed, 0 failed
+===== verify_jae =====
+PASS: 94   FAIL: 0   (91.0s)
+FINAL: 95 passed, 0 failed
+===== verify_eun =====
+PASS: 95   FAIL: 0   (93.2s)
+FINAL: 96 passed, 0 failed
+===== verify_donghyuk =====
+PASS: 97   FAIL: 0   (90.8s)
+FINAL: 98 passed, 0 failed
+===== verify_rei =====
+PASS: 98   FAIL: 0   (90.1s)
+FINAL: 99 passed, 0 failed
+===== verify_kazuo =====
+(runtime restart interrupted the run during verify_kazuo; resuming remaining suites)
+===== verify_kazuo =====
+PASS: 97   FAIL: 0   (87.1s)
+FINAL: 98 passed, 0 failed
+===== verify_mika =====
+PASS: 97   FAIL: 0   (84.0s)
+FINAL: 98 passed, 0 failed
+===== verify_dmg0 =====
+PASS: 18   FAIL: 0   (8.1s)
+FINAL: 19 passed, 0 failed
+===== verify_gamepad =====
+FINAL: 28 passed, 0 failed
+===== verify_loadbar =====
+FINAL: 12 passed, 0 failed

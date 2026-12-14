@@ -2137,7 +2137,112 @@ airborne-looking; stand-block forearm more vertical than
 laid across the body; idle/walk lead fist held close in
 guard; throw uses S3 collar-reach pose.
 
-### 1.19 Stand-in fighters (the other 24)
+### 1.19 Mika "Circuit" Ito — rushdown, boxing / electric gloves (HP 88, walk 215 px/s, damage ×0.85)
+
+Seventeenth Mei-Lin-pipeline fighter, nineteenth real sprite
+overall after Kazuo (v0.7.21). Bible:
+`characters/mika-ito.md`; roster #24 agrees exactly
+(Soryu Corporation, electric gloves, bodysuit with cables,
+shaved side of the head, sparks on her fists, rushdown).
+The boxing is real (1–6 numbering: jab/cross/hooks/
+uppercuts, slip/roll/parry defence, step-drag footwork);
+the electricity is the flagged **GAME INVENTION**: a spark
+burst on the connecting glove, active frames only — NOT a
+ranged shock, NOT a projectile, NOT a stun, NOT a body-wide
+aura, adds no hitstun beyond the punch. **NO KICKS AT ALL**:
+her K button throws a low body punch (A2 Hook Line chain;
+↓+K sweep = A2-3 rear hook to the body, →+K stepKick =
+A3-2 cross to the body). Weak by design: no long normal
+(reach 95–125, shortest in the faction), no answer to a low
+kick except to slip it, whiffed rear uppercut open a full
+beat. **Expressibility:** every move maps to existing
+kinds — **no new engine kind and no engine change**. The
+bible's MECHANICS §1.3 OVERRIDE: the rushdown blast slot
+becomes the advancing Circuit Rekka step (12f startup, 4f
+active, 20f recovery, −8 on block, soft knockdown — the
+grappler/brawler rush-strike shape), NOT a projectile under
+any name. Cross-up air jab (archetype + bible), no air dash.
+
+| Move | Input | Startup | Active | Recovery | Hitstun | Blockstun | Dmg | Height | Reach | Adv hit | Adv block | Notes |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Jab 1 | J | 3 | 2 | 8 | 12 | 8 | 4 | mid | 105 | +3 | −1 | One-Two hit 1 (A1): jab (1) lead straight, opener, half-step in, 3f rushdown class |
+| Jab 2 | J | 4 | 2 | 9 | 13 | 9 | 5 | mid | 110 | +3 | −1 | One-Two hit 2 (A1): cross (2) rear straight, hips turn |
+| Jab 3 | J | 6 | 3 | 13 | 17 | 11 | 7 | mid | 100 | +2 | −4 | One-Two hit 3 (A1): rear uppercut (6) launcher — boxing genuinely has uppercuts; launch is atlas-only, NO knockdown |
+| Jab 4 | J | 5 | 3 | 12 | 16 | 11 | 7 | mid | 100 | +2 | −3 | One-Two hit 4 (A1): lead hook (3) finisher, ends back in stance — NO knockdown |
+| Jab 5 | J | 7 | 3 | 14 | 18 | 12 | 8 | mid | 105 | +2 | −4 | chain hit 5 (unreachable in the 4-hit string; defined for completeness) |
+| Kick 1 | K | 4 | 2 | 9 | 13 | 9 | 5 | mid | 100 | +3 | −1 | Hook Line hit 1 (A2): lead hook (3) — K button is a PUNCH, never a kick |
+| Kick 2 | K | 5 | 2 | 10 | 14 | 10 | 5 | mid | 95 | +3 | −1 | Hook Line hit 2 (A2): rear hook (4), other hand, shorter range |
+| Kick 3 | K | 6 | 3 | 13 | 17 | 11 | 7 | low | 95 | +2 | −4 | Hook Line hit 3 (A2): rear hook to the body, liver shot, LOW; bible knockdown is atlas-only in chain |
+| Kick 4 | K | 4 | 2 | 10 | 13 | 9 | 4 | mid | 105 | +2 | −2 | Hook Line hit 4 (A2): jab (1) finisher, snap back to guard — NO knockdown |
+| Kick 5 | K | 7 | 3 | 14 | 18 | 12 | 8 | mid | 100 | +2 | −4 | chain hit 5 (unreachable in the 4-hit string; defined for completeness) |
+| Crouch HP | ↓+J | 6 | 3 | 12 | 14 | 10 | 6 | mid | 100 | 0 | −4 | S4 dip frame (03-4-1) as the cr. attack, antiAir + air invuln 1–6f (Soo-ah pattern) |
+| Sweep | ↓+K | 9 | 3 | 22 | 0 | 11 | 8 | low | 100 | KD | −13 | rear hook to the body (A2 hit 3, 01-2-3), hard knockdown — the real knockdown; a body punch, not a sweep kick |
+| Overhead | →+J | 20 | 3 | 15 | 19 | 13 | 9 | high | 105 | +2 | −4 | reactable (20f), lead hook (A2 hit 1, 01-2-1), TAGGED high |
+| Step kick | →+K | 7 | 3 | 12 | 16 | 11 | 7 | low | 110 | +2 | −3 | cross to the body stepping in (A3 hit 2, 01-3-2), LOW body punch, NO knockdown |
+| Rear Uppercut (DP) | L | 6 | 3 | 30 | 28 | 11 | 12 | high | 105 | KD | −21 | S4 as the DP **STRIKE** — real boxing uppercut, feet STAY PLANTED (rises on toes), AA invuln 1–10f vs AIRBORNE ONLY, soft KD, chip, −21 on block. NOT a dragon punch, never a meterless invincible reversal |
+| Slip Counter | ←+L | 8 | 12 | 24 | 0 | 0 | 0 | — | 0 | — | — | S2 as a **PARRY** (kind 'parry') — head slip + shoulder roll, 8–12f catch window (12f active), high/mid only, success stuns the attacker 30f; LOWS, throws and projectiles connect outright; never a projectile reflect |
+| Clinch | ↓+L | 12 | 3 | 26 | 0 | 0 | 12 | throw | 80 | KD | — | S3 as a **COMMAND GRAB** (kind 'throw') — tie up, short uppercut inside, shove down; close range only (reach 80), hard KD, unblockable; on miss the tie-up attempt IS the long recovery |
+| Circuit Rekka (light) | →+L | 12 | 4 | 20 | 23 | 15 | 12 | mid | 120 | 0 | −8 | S1, the 1-2-3 rekka as an advancing **RUSH STRIKE** (bible §1.3 OVERRIDE shape), soft KD, chip 2 never KOs, NO projectile spawned |
+| Circuit Rekka (heavy) | ↓→+L | 14 | 4 | 26 | 24 | 19 | 14 | mid | 125 | −5 | −10 | S1 heavy: same rekka, more damage/recovery (blockstun 19 so adv() reports −10) |
+| Air jab | air J | 4 | 6 | — | 13 | 9 | 4 | high | 105 | — | — | the ONE jab at the apex (flagged game invention), antiAir |
+| Air kick | air K | 6 | 99 | — | 17 | 13 | 8 | high | 110 | — | — | cross-up jab at the apex — K in air is still a punch, NO kicks; true cross-up (rushdown archetype), active until landing |
+| Throw | J+K | 5 | 3 | 20 | 0 | 0 | 8 | throw | 70 | KD | — | S3 clinch tie-up pose as the grab pose — flagged: needs a drawn throw frame later |
+
+Slot mapping (the four special slots onto her bible's
+S1–S4): **L** → S4 Rear Uppercut (DP strike); **←+L** → S2
+Slip Counter (parry); **↓+L** → S3 Clinch (command grab);
+**→+L / ↓→+L** → S1 Circuit Rekka rush strikes light +
+heavy (the blast pair is **not a projectile** — bible
+§1.3 OVERRIDE). A3 Body Work and A4 Slip Line are
+atlas-only (A2-3/B2-3 body-hook knockdowns likewise; the
+↓+K sweep reuses A2's body-hook frame as the real hard
+KD). **No dmg-0 openers** — A4/B2/B4 hit 1 are real jabs.
+B finishers are **all strikes** (no `kinds`, no
+`knockdowns`): B1 One-Two-Three-Two 17 HP, B2 Weave 20,
+B3 Double Jab 20, B4 Pivot Line 18 (×0.85 dealt), none
+knocks down (fight log, verify_mika E3, attIdx [0,1,2,3]
+all four). Chip on blocked S1 rekka and S4 Rear Uppercut;
+chip never KOs (probed at 2 HP).
+
+Extension Rule (§2.12): **no ext rects needed** — every
+frame fits [14,498] at full body scale (tightest margin
+24px, the S1 spark frame 03-1-2). A/B robustH 0.83–1.03×
+idle (354) except B2-3 lead hook to the body 264 (0.75×,
+torso bent double over the liver shot, body folded low not
+shrunk — named exception, Kazuo B3-3 precedent); S1 spark
+frame robustH 336 vs idle 354 proves the extended arm +
+spark did not shrink the body (§G).
+
+Pipeline note (build_mika.py): her sheets are on pure
+BLACK, so stage A keys the background ONLY if the border
+median is bright (all five medians (0,0,0) — nothing
+keyed). **One uniform scale per sheet** anchored to a
+reference upright pose at 360px (01: 391, 02: 385, 03:
+491, 04: 393). `is_fx` excludes spark yellow only — her
+bodysuit panels are near-white and her gloves blue, so
+either rule would erase body from the robust-height
+measure. Stage-D SKIP = duck (04-1-1..1-3), S4
+dip/active/recovery (03-4-1..4-3, overhead fist inflates
+robustH), jump (04-3-1..3-3). Idle robustH 354; stage D
+rescaled 0; stage E planted 0 (airborne exceptions jump
+04-3-2/3-3 at body_bottom 476); stage F scaled 0, dropped
+0 fragments, emitted 0 ext rects; F2 erased 22 foreign
+fragments. Sheet fixes by targeted edits: 02/03 v1 drew
+full-length leggings vs 01/04/05 shorts — edited to shorts
++ shin guards; 02 B2 row v1 split the roll and uppercut
+and dropped the cross — redrawn jab / roll+uppercut /
+body hook / cross; 01 stray hip spark removed, A1-3
+uppercut fist raised, shin guards added; 03 S1-3
+bare-looking hand edited to a boxing glove; 05 shin
+guards added. Facing RIGHT throughout. Known flaws (atlas
+`known_flaws`): hooks read straighter than drawn intent in
+several frames (01-1-4, 01-2-1/2-2, 02-1-3, 02-3-4,
+02-4-4); A1-1/A1-4 lost their spark in the shin-guard
+edit; build reads more muscular on 02/03 than 04/05; S1-3
+far glove smaller/darker; S4 recovery glove reads
+open-fingered; throw uses S3 tie-up pose.
+
+### 1.20 Stand-in fighters (the other 23)
 
 
 
@@ -2407,9 +2512,9 @@ frame and is flagged here as needing a drawn frame later.
 
 ---
 
-## 11. Stand-in fighters (the other 24)
+## 11. Stand-in fighters (the other 23)
 
-Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana, Tae, Soo-ah, Jae, Eun, Dong-hyuk, Rei and Kazuo use their real sprite sheets. The other 24 are TEMPORARY
+Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana, Tae, Soo-ah, Jae, Eun, Dong-hyuk, Rei, Kazuo and Mika use their real sprite sheets. The other 23 are TEMPORARY
 canvas-drawn stand-ins matched to their ROSTER.md style / weapon / colours /
 silhouette (laser sword glows, butterfly knives, tonfa, war
 fans, and so on). The select screen says "SPRITE COMING" on every stand-in
