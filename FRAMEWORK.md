@@ -1733,6 +1733,8 @@ fighting-game-spritesheet/
   remaining five (kazuo, mika, dmg0, gamepad, loadbar) were
   resumed to completion — every suite green, no flakes, no
   re-runs of completed suites.
+  Pushed live to GitHub Pages (commit ff18977; index.html,
+  main.js v0.7.21, her atlas and all 5 sheets return 200).
 - **v0.7.20 (Dec 13):** KAZUO "DIRECTOR" SORYU JOINS AS A REAL
   FIGHTER — the sixteenth Mei-Lin-pipeline fighter
   (eighteenth real sprite overall, after Ember, Kage, Mei-Lin,
