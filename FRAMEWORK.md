@@ -1745,7 +1745,7 @@ fighting-game-spritesheet/
   identical code — a transient headless frame-pacing flake
   of the documented v0.7.6 class, not a regression (Kazuo's
   changes do not touch Daichi).
-  Pushed live to GitHub Pages (commit PENDING; index.html,
+  Pushed live to GitHub Pages (commit 8458def; index.html,
   main.js v0.7.20, his atlas and all 5 sheets return 200).
 - **v0.7.19 (Dec 13):** REI "UNIT-7" AMAMIYA JOINS AS A REAL
   FIGHTER — the fifteenth Mei-Lin-pipeline fighter
