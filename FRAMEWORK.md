@@ -1736,6 +1736,8 @@ fighting-game-spritesheet/
   19, gamepad 28, loadbar 12 — **1628 total, 0 console/page
   errors** (verify/regression_v0722.log), no flakes, no
   re-runs.
+  Pushed live to GitHub Pages (commit a979fa1; index.html,
+  main.js v0.7.22, his atlas and all 5 sheets return 200).
 - **v0.7.21 (Dec 13):** MIKA "CIRCUIT" ITO JOINS AS A REAL
   FIGHTER — the seventeenth Mei-Lin-pipeline fighter
   (nineteenth real sprite overall, after Ember, Kage, Mei-Lin,
