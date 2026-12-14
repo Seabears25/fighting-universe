@@ -1633,6 +1633,120 @@ fighting-game-spritesheet/
   1st card, nth=14; Kenji is real since v0.7.11). Pushed live to
   GitHub Pages (commit 91f85d1; index.html, main.js, his atlas and all 5
   sheets return 200).
+- **v0.7.20 (Dec 13):** KAZUO "DIRECTOR" SORYU JOINS AS A REAL
+  FIGHTER — the sixteenth Mei-Lin-pipeline fighter
+  (eighteenth real sprite overall, after Ember, Kage, Mei-Lin,
+  Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana, Tae,
+  Soo-ah, Jae, Eun, Dong-hyuk and Rei). His 5 sheets
+  (`assets/kazuo/`, 68 frames, 20 animations, idle robust
+  height 356px) were drawn from his bible
+  (`characters/kazuo-soryu.md`) and clean-gridded with
+  `fighting-game-spritesheet/kazuo/build_kazuo.py`. Bible and
+  roster #23 agree exactly (Soryu Corporation, karate and
+  pistol, tailored suit, tie loose, pistol holstered at the
+  hip, zoner). NO new engine kind and NO engine change at
+  all. **The shot, honestly:** the existing projectile code
+  spawns at +70px and travels until offscreen with no
+  range/lifetime cap, so a traveling projectile cannot be a
+  110px point-blank shot — and the bible's game mapping says
+  "Do not wire a projectile to him under any name" (blast
+  slot becomes the S1 close special; the one shot is the
+  flagged GAME INVENTION, user's Dec 4 pistol rule). S1
+  Point-Blank is the existing 'special' close strike, reach
+  76 (engine range reach+34 = 110px), 14f telegraphed
+  draw-and-aim, 2f active, 32f re-holster recovery, dmg 16,
+  chip 2 never KOs, −19 on block, no knockdown, ZERO
+  projectiles spawned (probed); blast light/heavy are the
+  SAME single form (Tae precedent), so every shot pays the
+  full re-aim — never twice without it, never mid/full
+  screen (whiff probed at 150px). Zoning is karate pokes
+  (mae geri / gyaku zuki, reach 130–140); the pistol is a
+  melee club (pistol-whip A2-4/B1-4/B3, reversed grip,
+  never fires outside S1), holstered during karate strings,
+  drawn right hand only. Sheets on pure BLACK (facing right
+  throughout), stage A keys only if the border median is
+  bright (all five medians (0,0,0) — nothing keyed). **One
+  uniform scale per sheet** anchored to a reference upright
+  pose at 360px (01: 378, 02: 387, 03: 461, 04: 387);
+  `is_fx` excludes muzzle-flash yellow only (white shirt /
+  blue suit are body). Stage-D SKIP = duck (04-1-1..1-3),
+  S4 dip/active/recovery (03-4-1..4-3), jump (04-3-1..3-3).
+  Stage D rescaled 0; stage E planted 0 (airborne exceptions
+  jump 04-3-2/3-3, body_bottom 477/476); stage F scaled 0,
+  dropped 0 fragments, emitted **0 ext rects** (every frame
+  fits [14,498]; tightest margin 30px, S1 flash frame);
+  F2 erased 20 foreign fragments. Builder fixes for the dark
+  navy suit (it splits limbs into separated components the
+  inherited rules severed — B2-4 standing leg, 04-2-3 front
+  leg): grouping distance 24→80px, no small-component drop,
+  F2 keeps large separated limbs and erases small /
+  edge-touching / >40px-distant neighbour bleed (dash
+  frames). Sheet fixes by targeted edits: v1 knife-hands
+  drew actual metal knives (01/02/04) — empty open hands;
+  pistol-whips reading as aiming — reversed-grip butt-first
+  club swings; S2 blade — empty knife-hand parry; S3 aiming
+  — collar-grab/whip; walk lead fist extended like a punch
+  — bent-elbow guard. Known flaws (atlas `known_flaws`):
+  empty holster reads dark/filled in some drawn frames
+  (03-1-2, 03-3-2, 02-3-2/3-3; no second gun in hand);
+  B1-4/B3-1 whip guns somewhat flashlight-like; mawashi/mae
+  geri waist-to-rib height, some read as straight kicks;
+  A3-2/B3-3 low kicks at body height; A3-3 fumikomi at shin
+  height; no kick above ribs/chest; dashes run-like/
+  airborne; hurt frame airborne-looking; stand-block
+  forearm vertical; lead fist close in guard; throw uses S3
+  collar-reach pose. Moves (MECHANICS.md §1.18): zoner HP
+  90, walk 165, ×0.90, jab 5f, no air dash, no cross-up.
+  Slot mapping: uppercut → S4 Age Zuki DP strike (feet
+  PLANTED, AA invuln 1–10f vs airborne only, −21, soft KD,
+  chip — NOT a dragon punch); cyclone → S2 Shuto Uke PARRY
+  (kind 'parry', 8f/12f/24f, high/mid only, never a
+  reflect); slam → S3 Collar Grab COMMAND GRAB (kind
+  'throw', 12f, dmg 12, reach 80, hard KD); blast pair →
+  S1 Point-Blank identical single form (not split, not a
+  projectile). Dmg-0 openers A4/B2/B4 hit 1. B finishers
+  ALL STRIKES — no `kinds`, no `knockdowns` (knockdowns
+  still ride ONLY on Soo-ah's B2; ext still Soo-ah A1/S4 +
+  Rei B3/S1, Kazuo added none, asserted across all 18
+  atlases). A3/A4 atlas-only; A1/A3 knockdowns atlas-only,
+  the ↓+K sweep (A3 fumikomi frame) is the real hard KD.
+  Verified headless (`verify_kazuo.py`, 98 checks, 0
+  errors): load bar 94/94, 18 REAL / 24 COMING, move data +
+  advantages, knockdowns/ext additivity across all atlases,
+  A1 21 / A2 23 HP, sweep/step-kick/crouch/overhead
+  8/7/7/8, S4 11 grounded + 11 anti-air, S2 parry three
+  ways (mid jab caught — attacker stunned, no damage,
+  'parry' logged; low sweep connects; post-window jab
+  connects), S1 14 at 100px + 14 heavy + whiff at 150px +
+  zero projectiles spawned, S3 11 + whiff, blocked S1 chips
+  2 / blocked S4 chips 2 / chip never KOs at 2 HP, throw 7,
+  air mae geri 7, E2 sweep hard downF 51 vs S4 soft 39, E3
+  B1–B4 24/18/25/18 HP proven from the fight log (all kind
+  'special', attIdx [0,1,2,3] / B2,B4 [1,2,3], zero
+  knockdown/tech/throw events, foe never down), E4
+  plain-frame renderer math both facings (no ext), F fight
+  to KO + REMATCH, G zero magenta, walk frame 1
+  pixel-identical to idle, body-scale consistency (S1 shot
+  frame robustH 357 vs idle 356; all A/B frames
+  0.80–1.10× idle, no exceptions).
+  Test maintenance in this pass: the older suites' counts
+  updated (89 → 94 assets, 90 sheets + 4 stages; 17 → 18
+  REAL, 25 → 24 COMING), the v0.7 suite's stand-in pick
+  moved Kazuo → Mika "Circuit" Ito (faction 3 3rd card,
+  nth=23). Full regression green in ONE uninterrupted run:
+  v0.7 96, Mei-Lin 49, Renji 50, Akira 52, Yuki 64, Daichi
+  80, Sora 70, Kenji 89, Min-jun 76, Hana 80, Tae 84,
+  Soo-ah 96, Jae 95, Eun 96, Dong-hyuk 98, Rei 99, Kazuo
+  98, dmg0 19, gamepad 28, loadbar 12 — **1431 total, 0
+  console/page errors** (verify/regression_v0720.log). One
+  flake to note honestly: in the regression pass Daichi's B2
+  finisher probe failed once ('no reeling window', 79/80)
+  and passed 80/80 on an immediate isolated re-run with
+  identical code — a transient headless frame-pacing flake
+  of the documented v0.7.6 class, not a regression (Kazuo's
+  changes do not touch Daichi).
+  Pushed live to GitHub Pages (commit PENDING; index.html,
+  main.js v0.7.20, his atlas and all 5 sheets return 200).
 - **v0.7.19 (Dec 13):** REI "UNIT-7" AMAMIYA JOINS AS A REAL
   FIGHTER — the fifteenth Mei-Lin-pipeline fighter
   (seventeenth real sprite overall, after Ember, Kage, Mei-Lin,

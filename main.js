@@ -218,6 +218,32 @@
 // 0.872, so the recovery reads ~13% smaller than the other S4 frames;
 // see fix_sora_fragments.py. The R3C3 cell keeps the severed head+arms
 // half and is unreferenced.
+// v0.7.20 — KAZUO "DIRECTOR" SORYU JOINS AS A REAL FIGHTER. His 5
+// sheets (assets/kazuo/) load as real assets (90 sheets + 4 stages
+// = 94). KAZUO_MOVES is his bible's game mapping
+// (characters/kazuo-soryu.md): ZONER, HP 90, walk 165, dmg x0.90,
+// jab 5f, karate + pistol in a tailored navy suit, loose tie, pistol
+// holstered at the RIGHT hip. Zoning is mae geri / gyaku zuki reach,
+// NOT the gun: the pistol is a close-range melee tool (pistol-whip
+// normals/B3) that fires EXACTLY ONCE in S1 Point-Blank (GAME
+// INVENTION, 14f telegraphed draw, ~110px melee range, 32f re-holster
+// recovery, chip 2). NO new engine kind and NO engine change: the
+// shot is a kind-'special' close melee strike (reach 76, effective
+// 110px with tryMeleeHit's +34 allowance), NOT a projectile spawn —
+// the bible's MECHANICS 1.3 OVERRIDE says do not wire a projectile
+// to him under any name, and the existing projectile code (spawn at
+// x+-70, travels to screen edge, no range cap) cannot express a
+// 110px point-blank shot honestly. Slot mapping (MECHANICS 1.18):
+//   uppercut slot (L)      -> S4 Age Zuki (DP STRIKE, feet planted,
+//                            AA invuln 1-10f airborne only, -21, chip)
+//   cyclone slot (<-+L)    -> S2 Shuto Uke PARRY (kind 'parry')
+//   slam slot (v+L)        -> S3 Collar Grab (kind 'throw', reach 80)
+//   blast slots (->+L)     -> S1 Point-Blank, BOTH slots IDENTICAL
+//                            single form (14f/2f/32f, -19 block, chip)
+//   Dmg-0 openers: A4/B2/B4 hit 1 (uke deflections, atlas-only A4).
+//   B finishers all strikes. Pipeline build_kazuo.py, EXTENSION
+//   RULE: uniform scale/sheet (378/387/461/387), black sheets,
+//   knife-hand knives edited out, pistol-whips redrawn butt-first.
 // v0.7.19 — REI "UNIT-7" AMAMIYA JOINS AS A REAL FIGHTER. Her 5
 // sheets (assets/rei/) load as real assets (85 sheets + 4 stages
 // = 89). REI_MOVES is her bible's game mapping
@@ -916,8 +942,8 @@
   // ROSTER.md is the source of truth — this table mirrors it. Working
   // names only; the user names things himself. Ember, Kage, Mei-Lin,
   // Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana, Tae,
-  // Soo-ah, Jae, Eun, Dong-hyuk and Rei are 'real' (existing sprite
-  // sheets); the other 25 are TEMPORARY
+  // Soo-ah, Jae, Eun, Dong-hyuk, Rei and Kazuo are 'real' (existing sprite
+  // sheets); the other 24 are TEMPORARY
   // canvas-drawn stand-ins matched to their style / weapon / colours /
   // silhouette — the select screen says so plainly, and real sheets are
   // drawn one fighter at a time later. Do NOT present stand-ins as
@@ -951,7 +977,7 @@
     { key: 'dong-hyuk', name: 'DONG-HYUK', nick: '"Preacher" Bae', faction: 2, style: 'Street boxing', weapon: 'bat wrapped in barbed wire', archetype: 'brawler', color: '#1a1a1a', accent: '#f9d733', build: 'normal', sprite: 'real', dir: 'assets/dong-hyuk/', atlas: window.DONGHYUK_ATLAS, desc: 'Long coat, prayer beads, calm voice. Forgives you after the bat.' },
     // 4. SORYU CORPORATION
     { key: 'rei', name: 'REI', nick: '"Unit-7" Amamiya', faction: 3, style: 'Kenjutsu / Iaido', weapon: 'laser sword', archetype: 'shoto', color: '#ffffff', accent: '#00e5ff', build: 'normal', sprite: 'real', dir: 'assets/rei/', atlas: window.REI_ATLAS, desc: 'White armour suit, glowing seams, no expression. Built to win.' },
-    { key: 'kazuo', name: 'KAZUO', nick: '"Director" Soryu', faction: 3, style: 'Karate and pistol', weapon: 'pistol', archetype: 'zoner', color: '#ffffff', accent: '#4a90ff', build: 'normal', sprite: 'standin', desc: 'Tailored suit, tie loose, pistol holstered at the hip. The boss fights.' },
+    { key: 'kazuo', name: 'KAZUO', nick: '"Director" Soryu', faction: 3, style: 'Karate and pistol', weapon: 'pistol', archetype: 'zoner', color: '#1e3a6e', accent: '#4a90ff', build: 'normal', sprite: 'real', dir: 'assets/kazuo/', atlas: window.KAZUO_ATLAS, desc: 'Tailored suit, tie loose, pistol holstered at the hip. The boss fights.' },
     { key: 'mika', name: 'MIKA', nick: '"Circuit" Ito', faction: 3, style: 'Electric gloves', weapon: 'electric gloves', archetype: 'rushdown', color: '#4a90ff', accent: '#f9d733', build: 'slim', sprite: 'standin', desc: 'Bodysuit with cables, shaved side of the head, sparks on her fists.' },
     { key: 'takeshi', name: 'TAKESHI', nick: '"Wall" Ono', faction: 3, style: 'Ex-military', weapon: 'riot baton and staff', archetype: 'tank', color: '#2c3e50', accent: '#95a5a6', build: 'huge', sprite: 'standin', desc: 'Heavy armour vest, buzz cut, stands still. Good luck moving him.' },
     { key: 'aiko', name: 'AIKO', nick: '"Null" Sato', faction: 3, style: 'Knives and EMP', weapon: 'knives and EMP', archetype: 'setplay', color: '#111111', accent: '#00e5ff', build: 'slim', sprite: 'standin', desc: 'Sleek black techwear, visor, quiet. Kills the lights, then you.' },
@@ -1503,6 +1529,34 @@
     airKick: mv({ startup: 7, active: 99, recovery: 0, hitstun: 18, blockstun: 14, dmg: 9, height: 'high', reach: 125, kind: 'air', strength: 'medium' }), // the ONE diagonal kesagiri at the apex (flagged game invention); NO cross-up
     throw: mv({ startup: 5, active: 3, recovery: 20, hitstun: 0, blockstun: 0, dmg: 8, height: 'throw', reach: 70, kind: 'throw', strength: 'medium', knockdown: 'hard', unblockable: true }),
   };
+
+  // Kazuo "Director" Soryu — zoner, Karate and pistol (characters/kazuo-soryu.md).
+  // HP 90, walk 165, dmg x0.90, jab 5f. Long karate pokes zone; the pistol
+  // is a melee club that fires ONCE in S1 at point-blank (see header).
+  const KAZUO_MOVES = {
+    jab1: mv({ startup: 5, active: 2, recovery: 10, hitstun: 13, blockstun: 9, dmg: 4, height: 'mid', reach: 130, kind: 'normal', strength: 'light' }), // Kizami zuki (A1 hit 1): jab opener, half-step in, 5f zoner class, +2/-2, pistol holstered
+    jab2: mv({ startup: 6, active: 2, recovery: 11, hitstun: 15, blockstun: 10, dmg: 5, height: 'mid', reach: 135, kind: 'normal', strength: 'light' }), // Gyaku zuki (A1 hit 2): reverse punch, hips rotate, +2/-2
+    jab3: mv({ startup: 8, active: 3, recovery: 14, hitstun: 18, blockstun: 12, dmg: 7, height: 'mid', reach: 140, kind: 'normal', strength: 'medium' }), // Mawashi geri (A1 hit 3): roundhouse to the ribs, committed, +2/-4; bible knockdown is atlas-only
+    jab4: mv({ startup: 7, active: 3, recovery: 15, hitstun: 19, blockstun: 13, dmg: 7, height: 'mid', reach: 135, kind: 'normal', strength: 'medium' }), // Gyaku zuki finisher (A1 hit 4) held out, +2/-4, NO knockdown
+    jab5: mv({ startup: 9, active: 3, recovery: 17, hitstun: 20, blockstun: 13, dmg: 8, height: 'mid', reach: 135, kind: 'normal', strength: 'heavy' }), // chain hit 5 (unreachable in the 4-hit string)
+    kick1: mv({ startup: 6, active: 2, recovery: 10, hitstun: 13, blockstun: 9, dmg: 5, height: 'mid', reach: 130, kind: 'normal', strength: 'light' }), // Shuto uchi (A2 hit 1): empty knife-hand to the neck line, +2/-2
+    kick2: mv({ startup: 6, active: 2, recovery: 11, hitstun: 15, blockstun: 10, dmg: 5, height: 'mid', reach: 125, kind: 'normal', strength: 'light' }), // Uraken (A2 hit 2): backfist snap, other hand, +2/-2
+    kick3: mv({ startup: 7, active: 3, recovery: 12, hitstun: 17, blockstun: 11, dmg: 7, height: 'mid', reach: 105, kind: 'normal', strength: 'medium' }), // Empi uchi (A2 hit 3): elbow, close range only, +3/-3
+    kick4: mv({ startup: 9, active: 3, recovery: 16, hitstun: 20, blockstun: 13, dmg: 8, height: 'mid', reach: 110, kind: 'normal', strength: 'heavy' }), // Pistol-whip butt strike (A2 hit 4): gun drawn in wind-up, right hand, +2/-5, never fires
+    kick5: mv({ startup: 10, active: 3, recovery: 18, hitstun: 21, blockstun: 13, dmg: 9, height: 'mid', reach: 115, kind: 'normal', strength: 'heavy' }), // chain hit 5 (unreachable)
+    crouchPunch: mv({ startup: 9, active: 4, recovery: 14, hitstun: 23, blockstun: 13, dmg: 8, height: 'mid', reach: 120, kind: 'normal', strength: 'medium', antiAir: true }), // Age zuki dip frame (03-4-1) as cr. attack, anti-air, +6/-4
+    sweep: mv({ startup: 10, active: 3, recovery: 22, hitstun: 0, blockstun: 12, dmg: 9, height: 'low', reach: 125, kind: 'normal', strength: 'medium', knockdown: 'hard' }), // Fumikomi stomp (A3 hit 3): foot at ankle height, -12, hard KD
+    overhead: mv({ startup: 20, active: 3, recovery: 15, hitstun: 19, blockstun: 13, dmg: 9, height: 'high', reach: 130, kind: 'normal', strength: 'medium' }), // Shuto uchi neck line (A2 hit 1), TAGGED high, reactable 20f, +2/-4
+    stepKick: mv({ startup: 8, active: 3, recovery: 13, hitstun: 17, blockstun: 11, dmg: 8, height: 'low', reach: 140, kind: 'normal', strength: 'medium' }), // Mae geri stepping in (A3 hit 2), low shin poke — his zoning leg, +2/-4, NO knockdown
+    uppercut: mv({ startup: 6, active: 3, recovery: 30, hitstun: 28, blockstun: 11, dmg: 12, height: 'high', reach: 115, kind: 'special', strength: 'special', chip: true, antiAir: true, knockdown: 'soft', invuln: { vs: 'air', from: 0, to: 9 } }), // S4 Age Zuki DP STRIKE: rising punch, feet PLANTED, AA invuln 1-10f airborne only, -21, soft KD, chip
+    cyclone: mv({ startup: 8, active: 12, recovery: 24, hitstun: 0, blockstun: 0, dmg: 0, height: 'mid', reach: 0, kind: 'parry', strength: 'light' }), // S2 Shuto Uke PARRY: 12f catch, high/mid only, never vs lows/throws/projectiles, never a reflect
+    slam: mv({ startup: 12, active: 3, recovery: 28, hitstun: 0, blockstun: 0, dmg: 12, height: 'throw', reach: 80, kind: 'throw', strength: 'medium', knockdown: 'hard', unblockable: true }), // S3 Collar Grab command grab: collar pull + pistol-whip + knee + shove, reach 80, hard KD, re-holster whiff recovery
+    blastLight: mv({ startup: 14, active: 2, recovery: 32, hitstun: 34, blockstun: 14, dmg: 16, height: 'mid', reach: 76, kind: 'special', strength: 'special', chip: true }), // S1 Point-Blank: ONE shot, 14f telegraph, effective range 110px (76+34), 32f re-holster, -19 on block, chip 2 — close melee strike, NOT a projectile
+    blastHeavy: mv({ startup: 14, active: 2, recovery: 32, hitstun: 34, blockstun: 14, dmg: 16, height: 'mid', reach: 76, kind: 'special', strength: 'special', chip: true }), // S1 Point-Blank heavy slot — IDENTICAL single form (Tae precedent): the bible shot has one form, never twice without a full re-aim
+    airJab: mv({ startup: 5, active: 6, recovery: 0, hitstun: 14, blockstun: 10, dmg: 4, height: 'high', reach: 115, kind: 'air', strength: 'light', antiAir: true }),
+    airKick: mv({ startup: 7, active: 99, recovery: 0, hitstun: 18, blockstun: 14, dmg: 8, height: 'high', reach: 125, kind: 'air', strength: 'medium' }), // ONE mae geri at the apex (game invention); NO cross-up
+    throw: mv({ startup: 5, active: 3, recovery: 20, hitstun: 0, blockstun: 0, dmg: 8, height: 'throw', reach: 70, kind: 'throw', strength: 'medium', knockdown: 'hard', unblockable: true }),
+  };
   // Sora — rushdown, Ninjutsu / twin kunai (characters/sora-hayashi.md).
   // HP 88, walk 215, dmg x0.85, 3f jab class, thrusts 3-5f +3 hit / -1
   // block, sweep 9f -13 hard KD, overhead 20f high tsuki, one air dash
@@ -1816,6 +1870,7 @@
     if (def.key === 'eun') return { hp: 85, walk: 220, jumpV: -680, dmgMul: 0.85, airDash: false, crossup: false }; // assassin stats, but NO air dash/cross-up (bible override)
     if (def.key === 'dong-hyuk') return { hp: 105, walk: 170, jumpV: -660, dmgMul: 1.05, airDash: false, crossup: false }; // brawler stats (Akira/Jae's); second-slowest walk in the faction after Tae
     if (def.key === 'rei') return { hp: 100, walk: 175, jumpV: -660, dmgMul: 1.0, airDash: false, crossup: false }; // shoto stats (Renji's), but NO fireball — the bible §1.3 override
+    if (def.key === 'kazuo') return { hp: 90, walk: 165, jumpV: -660, dmgMul: 0.90, airDash: false, crossup: false }; // zoner stats (Kenji's), but NO projectile — karate pokes + one point-blank shot
     const a = ARCHETYPES[def.archetype] || ARCHETYPES.balanced;
     return { hp: a.hp, walk: a.walk, jumpV: -660, dmgMul: a.dmgMul, airDash: !!a.airDash, crossup: !!a.crossup };
   }
@@ -1837,13 +1892,14 @@
     if (def.key === 'eun') return EUN_MOVES;
     if (def.key === 'dong-hyuk') return DONGHYUK_MOVES;
     if (def.key === 'rei') return REI_MOVES;
+    if (def.key === 'kazuo') return KAZUO_MOVES;
     return buildArchetypeMoves(def);
   }
   // Test hooks (headless verification reads these, never the UI).
   window.FG_ROSTER = ROSTER;
   window.FG_FACTIONS = FACTIONS;
   window.FG_ARCHETYPES = ARCHETYPES;
-  window.FG_MOVES = { ember: EMBER_MOVES, kage: KAGE_MOVES, 'mei-lin': MEILIN_MOVES, renji: RENJI_MOVES, akira: AKIRA_MOVES, yuki: YUKI_MOVES, daichi: DAICHI_MOVES, sora: SORA_MOVES, kenji: KENJI_MOVES, 'min-jun': MINJUN_MOVES, hana: HANA_MOVES, tae: TAE_MOVES, 'soo-ah': SOOAH_MOVES, jae: JAE_MOVES, eun: EUN_MOVES, 'dong-hyuk': DONGHYUK_MOVES, rei: REI_MOVES };
+  window.FG_MOVES = { ember: EMBER_MOVES, kage: KAGE_MOVES, 'mei-lin': MEILIN_MOVES, renji: RENJI_MOVES, akira: AKIRA_MOVES, yuki: YUKI_MOVES, daichi: DAICHI_MOVES, sora: SORA_MOVES, kenji: KENJI_MOVES, 'min-jun': MINJUN_MOVES, hana: HANA_MOVES, tae: TAE_MOVES, 'soo-ah': SOOAH_MOVES, jae: JAE_MOVES, eun: EUN_MOVES, 'dong-hyuk': DONGHYUK_MOVES, rei: REI_MOVES, kazuo: KAZUO_MOVES };
   window.FG_MOVES_FOR = (key) => fighterMoves(FIGHTERS[key]);
   window.FG_STATS_FOR = (key) => fighterStats(FIGHTERS[key]);
   window.FG_ADV = adv;
@@ -1853,8 +1909,8 @@
   const TEX = {};
   let assetsLoaded = false, assetsLoading = false;
   // v0.7.1 — startup loading screen: REAL progress, not a fake timer.
-  // loadState tracks the actual files being fetched: 85 sprite sheets
-  // (Ember + Kage + Mei-Lin + Renji + Akira + Yuki + Daichi + Sora + Kenji + Min-jun + Hana + Tae + Soo-ah + Jae + Eun + Dong-hyuk + Rei × 5) + 4 stage images = 89 assets. The 25
+  // loadState tracks the actual files being fetched: 90 sprite sheets
+  // (Ember + Kage + Mei-Lin + Renji + Akira + Yuki + Daichi + Sora + Kenji + Min-jun + Hana + Tae + Soo-ah + Jae + Eun + Dong-hyuk + Rei + Kazuo × 5) + 4 stage images = 94 assets. The 24
   // stand-in fighters are canvas-drawn at runtime — they are NOT loading
   // assets and never count toward the bar. Test hook: window.FG_LOAD.
   const loadState = { total: 0, done: 0, failed: [], current: '' };
@@ -1878,8 +1934,8 @@
     if (assetsLoading) { const t = setInterval(() => { if (assetsLoaded) { clearInterval(t); cb(); } }, 100); return; }
     assetsLoading = true;
     const jobs = [];
-    const LOAD_LABELS = { ember: 'Ember', kage: 'Kage', 'mei-lin': 'Mei-Lin', renji: 'Renji', akira: 'Akira', yuki: 'Yuki', daichi: 'Daichi', sora: 'Sora', kenji: 'Kenji', 'min-jun': 'Min-jun', hana: 'Hana', tae: 'Tae', 'soo-ah': 'Soo-ah', jae: 'Jae', eun: 'Eun', 'dong-hyuk': 'Dong-hyuk', rei: 'Rei' };
-    ['ember', 'kage', 'mei-lin', 'renji', 'akira', 'yuki', 'daichi', 'sora', 'kenji', 'min-jun', 'hana', 'tae', 'soo-ah', 'jae', 'eun', 'dong-hyuk', 'rei'].forEach((k) => ['01-simple-combos', '02-special-combos', '03-special-moves', '04-movement-defense', '05-walk']
+    const LOAD_LABELS = { ember: 'Ember', kage: 'Kage', 'mei-lin': 'Mei-Lin', renji: 'Renji', akira: 'Akira', yuki: 'Yuki', daichi: 'Daichi', sora: 'Sora', kenji: 'Kenji', 'min-jun': 'Min-jun', hana: 'Hana', tae: 'Tae', 'soo-ah': 'Soo-ah', jae: 'Jae', eun: 'Eun', 'dong-hyuk': 'Dong-hyuk', rei: 'Rei', kazuo: 'Kazuo' };
+    ['ember', 'kage', 'mei-lin', 'renji', 'akira', 'yuki', 'daichi', 'sora', 'kenji', 'min-jun', 'hana', 'tae', 'soo-ah', 'jae', 'eun', 'dong-hyuk', 'rei', 'kazuo'].forEach((k) => ['01-simple-combos', '02-special-combos', '03-special-moves', '04-movement-defense', '05-walk']
       .forEach((s) => jobs.push({ name: k + '_' + s, url: FIGHTERS[k].dir + s + '.png', label: LOAD_LABELS[k] + ' ' + s + ' sprites' })));
     STAGES.forEach((s, i) => jobs.push({ name: 'stage_' + i, url: s.file, label: s.name + ' stage' }));
     loadState.total = jobs.length; loadState.done = 0; loadState.failed = [];
@@ -2065,7 +2121,7 @@
             h('p', {}, h('b', {}, 'Xbox controller: '), 'D-pad or left stick move · A jump · X punch · Y kick · RB special (hold a direction for slam / blast / cyclone) · LB dash (Kage and Sora: air dash) · B throw · LT block (hold) · Start pause. Right stick, RT and Back/View do nothing.'),
             h('p', {}, h('b', {}, 'The match: '), 'Best of 3 rounds, 99-second timer. Chip damage only from specials — and chip can never KO. Throws are unblockable but techable. Wake up blocking, delay-tech, backdash, jump, or eat the meaty.')),
           this.padLine(),
-          h('p', { className: 'foot' }, 'v0.7.19 · Fighting Universe · traditional 2D fighting — flat ground, no platforms, no stocks'));
+          h('p', { className: 'foot' }, 'v0.7.20 · Fighting Universe · traditional 2D fighting — flat ground, no platforms, no stocks'));
       } else if (this.step === 1) {
         // FIGHTER SELECT — all 42, grouped by faction
         body = h('div', { className: 'menu-card wide' },
@@ -2199,6 +2255,25 @@
       const a = this.anims;
       if (!a) return null;
       const k = this.def.key;
+      if (k === 'kazuo') {
+        // Kazuo (characters/kazuo-soryu.md): S1 Point-Blank is a close
+        // melee strike in both blast slots (identical), NOT a projectile;
+        // S2 parry, S3 command grab, S4 age zuki DP strike.
+        switch (name) {
+          case 'uppercut': return { anim: a.special_4_kazuo_age_zuki, phase: true }; // S4 Age Zuki DP STRIKE, feet planted
+          case 'cyclone': return { anim: a.special_2_kazuo_shuto_uke_parry, phase: true }; // S2 Shuto Uke PARRY
+          case 'slam': return { anim: a.special_3_kazuo_collar_grab, phase: true }; // S3 Collar Grab (kind 'throw', reach 80)
+          case 'blastLight': case 'blastHeavy': return { anim: a.special_1_kazuo_point_blank, phase: true }; // S1 Point-Blank single shot, close melee, NOT a projectile
+          case 'crouchPunch': return { anim: a.special_4_kazuo_age_zuki, idx: 0 }; // age zuki dip frame as cr. attack
+          case 'sweep': return { anim: a.simple_combo_3_kazuo_gedan_line, idx: 2 }; // fumikomi stomp IS A3 hit 3
+          case 'overhead': return { anim: a.simple_combo_2_kazuo_shuto_line, idx: 0 }; // shuto neck line, tagged high
+          case 'stepKick': return { anim: a.simple_combo_3_kazuo_gedan_line, idx: 1 }; // mae geri shin poke stepping in
+          case 'airJab': return { anim: a.jump, idx: 1 };
+          case 'airKick': return { anim: a.jump, idx: 2 }; // ONE mae geri at the apex
+          case 'throw': return { anim: a.special_3_kazuo_collar_grab, idx: 0 }; // S3 collar-reach pose — flagged: needs a drawn throw frame later
+          default: return null;
+        }
+      }
       if (k === 'rei') {
         // Rei (characters/rei-amamiya.md): the four special slots map
         // onto her bible's S1-S4, NOT onto the generic shapes. See
@@ -2640,6 +2715,7 @@
         if (k === 'eun') return 'simple_combo_1_eun_tiger_claw';
         if (k === 'dong-hyuk') return 'simple_combo_1_donghyuk_sermon';
         if (k === 'rei') return 'simple_combo_1_rei_nukitsuke';
+        if (k === 'kazuo') return 'simple_combo_1_kazuo_sanbon_zuki';
         return null;
       }
       if (k === 'ember') return 'simple_combo_2_hook_kick';
@@ -2659,6 +2735,7 @@
       if (k === 'eun') return 'simple_combo_2_eun_harimau_pounce';
       if (k === 'dong-hyuk') return 'simple_combo_2_donghyuk_confession';
       if (k === 'rei') return 'simple_combo_2_rei_uke_nagashi';
+      if (k === 'kazuo') return 'simple_combo_2_kazuo_shuto_line';
       return null;
     }
     tryPunch() {
@@ -2708,6 +2785,7 @@
         else if (k === 'eun') { pre = 'special_combo_' + n + '_eun_'; names = { 1: 'pukulan_chain', 2: 'harimau_swap', 3: 'twin_claw_x', 4: 'tiger_turn' }; }
         else if (k === 'dong-hyuk') { pre = 'special_combo_' + n + '_donghyuk_'; names = { 1: 'litany', 2: 'two_hands', 3: 'long_coat', 4: 'turn_the_other_cheek' }; }
         else if (k === 'rei') { pre = 'special_combo_' + n + '_rei_'; names = { 1: 'so_giri', 2: 'shiho_giri', 3: 'nukiuchi', 4: 'kiriage_turn' }; }
+        else if (k === 'kazuo') { pre = 'special_combo_' + n + '_kazuo_'; names = { 1: 'kumite_flow', 2: 'uchi_uke_exchange', 3: 'pistol_whip_line', 4: 'taisabaki_turn' }; }
         else { pre = 'special_combo_' + n + '_shadow_'; names = { 1: 'rush', 2: 'cyclone', 3: 'slam', 4: 'flurry' }; }
         if (this.startAttack(pre + names[n])) { this.spCdF = Math.round(1.2 * 60); return true; }
       }

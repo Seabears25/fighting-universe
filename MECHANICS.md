@@ -2005,7 +2005,139 @@ than low sliding steps; dash back near-identical small
 steps; B2 hit 4 drawn two-handed (see above); throw uses S3
 hilt-reach pose.
 
-### 1.18 Stand-in fighters (the other 25)
+### 1.18 Kazuo "Director" Soryu — zoner, karate / pistol (HP 90, walk 165 px/s, damage ×0.90)
+
+Sixteenth Mei-Lin-pipeline fighter, eighteenth real sprite
+overall after Rei (v0.7.20). Bible:
+`characters/kazuo-soryu.md`; roster #23 agrees exactly
+(Soryu Corporation, karate and pistol, tailored suit, zoner).
+The boss fights: tailored navy suit, white shirt, loose
+bright blue tie, black dress shoes, ONE pistol holstered at
+the right hip, zenkutsu-dachi with the left hand leading.
+**Zoning comes from karate pokes** — mae geri and gyaku zuki
+(reach 130–140) — **not gunfire**. The pistol is primarily a
+close-range melee club (pistol-whip butt/barrel strikes,
+reversed grip) and fires **exactly once per S1 use**, at
+point-blank ~110px, after a telegraphed 14f draw-and-aim,
+with a 32f re-holster recovery — the bible's flagged
+**GAME INVENTION** (the user's Dec 4 rule: pistols are a mix
+of range and melee with limited shots as written; pistols
+are the only granted projectiles). **Expressibility:** the
+existing projectile code spawns at +70px and travels until
+offscreen with no range/lifetime cap, so a traveling
+projectile cannot honestly be a 110px point-blank shot — and
+the bible's game mapping says explicitly "Do not wire a
+projectile to him under any name" (blast slot becomes the S1
+close special). S1 is therefore the existing **'special'
+close strike**, reach 76 (engine melee range = reach + 34 =
+**110px**), chip 2, chip never KOs, no knockdown; blast
+light and heavy are the **same single form** (Tae precedent),
+so every shot pays the full draw/re-aim and re-holster —
+never twice without it, never mid/full screen. **No new
+engine kind and no engine change.** Pistol holstered during
+karate strings; drawn right hand only in A2-4, B1-4, B3, S1,
+S3; fires only in S1. No fireball/projectile zoning, no
+spinning or high kicks (mawashi geri to ribs or below), no
+Shoryuken launcher (age zuki is S4 anti-air only, feet
+planted), no thrown pistol, no gunfire in normals/combos/
+dashes, no teleport, no ground grappling, no second gun,
+tie is never a weapon. Weak against lows (parry is high/mid
+only) and very punishable after a blocked/whiffed shot (−19).
+
+| Move | Input | Startup | Active | Recovery | Hitstun | Blockstun | Dmg | Height | Reach | Adv hit | Adv block | Notes |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Jab 1 | J | 5 | 2 | 10 | 13 | 9 | 4 | mid | 130 | +2 | −2 | Sanbon Zuki hit 1 (A1): kizami zuki lead jab, 5f zoner class, pistol holstered |
+| Jab 2 | J | 6 | 2 | 11 | 15 | 10 | 5 | mid | 135 | +2 | −2 | Sanbon Zuki hit 2 (A1): gyaku zuki reverse punch, the zoning poke |
+| Jab 3 | J | 8 | 3 | 14 | 18 | 12 | 7 | mid | 140 | +2 | −4 | Sanbon Zuki hit 3 (A1): mawashi geri to the ribs — bible knockdown is atlas-only, NO knockdown in game |
+| Jab 4 | J | 7 | 3 | 15 | 19 | 13 | 7 | mid | 135 | +2 | −4 | Sanbon Zuki hit 4 (A1): gyaku zuki finisher — NO knockdown |
+| Jab 5 | J | 9 | 3 | 17 | 20 | 13 | 8 | mid | 135 | +1 | −5 | chain hit 5 (unreachable in the 4-hit string; defined for completeness) |
+| Kick 1 | K | 6 | 2 | 10 | 13 | 9 | 5 | mid | 130 | +2 | −2 | Shuto Line hit 1 (A2): shuto uchi knife-hand strike — empty open hand, never a blade |
+| Kick 2 | K | 6 | 2 | 11 | 15 | 10 | 5 | mid | 125 | +2 | −2 | Shuto Line hit 2 (A2): uraken backfist |
+| Kick 3 | K | 7 | 3 | 12 | 17 | 11 | 7 | mid | 105 | +3 | −3 | Shuto Line hit 3 (A2): empi uchi elbow, close range |
+| Kick 4 | K | 9 | 3 | 16 | 20 | 13 | 8 | mid | 110 | +2 | −5 | Shuto Line hit 4 (A2): pistol-whip finisher, reversed-grip butt strike — club only, NEVER fires, NO knockdown |
+| Kick 5 | K | 10 | 3 | 18 | 21 | 13 | 9 | mid | 115 | +1 | −6 | chain hit 5 (unreachable in the 4-hit string; defined for completeness) |
+| Crouch HP | ↓+J | 9 | 4 | 14 | 23 | 13 | 8 | mid | 120 | +6 | −4 | age zuki dip frame (03-4-1) as the cr. attack, antiAir |
+| Sweep | ↓+K | 10 | 3 | 22 | 0 | 12 | 9 | low | 125 | KD | −12 | fumikomi stomp (A3 hit 3, 01-3-3), hard knockdown — the real knockdown |
+| Overhead | →+J | 20 | 3 | 15 | 19 | 13 | 9 | high | 130 | +2 | −4 | reactable (20f), shuto neck-line (A2 hit 1, 01-2-1), TAGGED high |
+| Step kick | →+K | 8 | 3 | 13 | 17 | 11 | 8 | low | 140 | +2 | −4 | mae geri shin poke stepping in (A3 hit 2, 01-3-2), low, NO knockdown |
+| Age Zuki (DP) | L | 6 | 3 | 30 | 28 | 11 | 12 | high | 115 | KD | −21 | S4 as the DP **STRIKE** — rising block, feet STAY PLANTED, AA invuln 1–10f vs AIRBORNE ONLY, soft KD, chip, −21 on block. NOT a dragon punch, never a meterless invincible reversal |
+| Shuto Uke | ←+L | 8 | 12 | 24 | 0 | 0 | 0 | — | 0 | — | — | S2 as a **PARRY** (kind 'parry') — 8–12f catch window (12f active), high/mid only, success stuns the attacker 30f; LOWS, throws and projectiles connect outright; never a projectile reflect |
+| Collar Grab | ↓+L | 12 | 3 | 28 | 0 | 0 | 12 | throw | 80 | KD | — | S3 as a **COMMAND GRAB** (kind 'throw') — free-hand collar grab, pistol-whip, knee, shove down; close range only (reach 80), hard KD, unblockable |
+| Point-Blank | →+L | 14 | 2 | 32 | 34 | 14 | 16 | mid | 76 | +1 | −19 | S1, the ONE shot (GAME INVENTION): 14f telegraphed draw-and-aim, fires once at **110px effective** (reach 76 + 34 engine), 32f re-holster, chip 2 never KOs, NO knockdown, NO projectile spawned — a close 'special' strike, never mid/full screen |
+| Point-Blank (heavy input) | ↓→+L | 14 | 2 | 32 | 34 | 14 | 16 | mid | 76 | +1 | −19 | S1 single form: identical data — never twice without the full re-aim |
+| Air jab | air J | 5 | 6 | — | 14 | 10 | 4 | high | 115 | — | — | air-to-air capable, antiAir |
+| Air kick | air K | 7 | 99 | — | 18 | 14 | 8 | high | 125 | — | — | mae geri at the apex (jump frame 3); active until landing, NO cross-up |
+| Throw | J+K | 5 | 3 | 20 | 0 | 0 | 8 | throw | 70 | KD | — | S3 collar-reach pose as the grab pose — flagged: needs a drawn throw frame later |
+
+Slot mapping (the four special slots onto his bible's
+S1–S4): **L** → S4 Age Zuki (DP strike); **←+L** → S2
+Shuto Uke (parry); **↓+L** → S3 Collar Grab (command
+grab); **→+L / ↓→+L** → S1 Point-Blank, identical single
+form (the blast pair is **not split** and **not a
+projectile** — bible game mapping). A3 Gedan Line and A4
+Uke Counter are atlas-only (A1/A3 knockdowns likewise; the
+↓+K sweep reuses A3's fumikomi frame as the real hard KD).
+**Dmg-0 openers**: A4 hit 1, B2 hit 1, B4 hit 1 — the
+v0.7.7 non-hit rule, chain continues. B finishers are **all
+strikes** (no `kinds`, no `knockdowns`): B1 Kumite Flow
+24 HP, B2 Uchi Uke Exchange 18, B3 Pistol-Whip Line 25,
+B4 Taisabaki Turn 18 (×0.90 dealt; dmg-0 openers B2/B4),
+none knocks down (fight log, verify_kazuo E3). Chip on
+blocked S1 shot and S4 Age Zuki; chip never KOs (probed
+at 2 HP).
+
+Extension Rule (§2.12): **no ext rects needed** — every
+frame fits [14,498] at full body scale (tightest margin
+30px, the S1 muzzle-flash frame 03-1-2, content x30–481).
+A/B robustH 0.80–1.03× idle (356); tightest B3-3 crouched
+low pistol-whip 286 (0.80×, body folded low, not shrunk);
+S1 shot frame robustH 357 vs idle 356 proves the extended
+arm + flash did not shrink the body (§G). No named
+exceptions.
+
+Pipeline note (build_kazuo.py): his sheets are on pure
+BLACK, so stage A keys the background ONLY if the border
+median is bright (all five medians (0,0,0) — nothing
+keyed). **One uniform scale per sheet** anchored to a
+reference upright pose at 360px (01: 378, 02: 387, 03: 461,
+04: 387). `is_fx` excludes muzzle-flash yellow only — his
+shirt is near-white and his suit/tie are blue, so either
+rule would erase body from the robust-height measure.
+Stage-D SKIP = duck (04-1-1..1-3), S4 dip/active/recovery
+(03-4-1..4-3, overhead fist inflates robustH), jump
+(04-3-1..3-3). Idle robustH 356; stage D rescaled 0;
+stage E planted 0 (airborne exceptions jump 04-3-2/3-3 at
+body_bottom 477/476); stage F scaled 0, dropped 0
+fragments, emitted 0 ext rects; F2 erased 20 foreign
+fragments. Builder fixes for the dark navy suit: component
+grouping distance 24→80px and no small-component drop
+(the suit splits limbs into separated <4000px components —
+B2-4 standing leg, 04-2-3 front leg were severed by the
+inherited rules), and F2 keeps large separated limbs while
+erasing small / edge-touching / >40px-distant neighbour
+bleed (dash frames). Sheet fixes by targeted edits: v1
+knife-hands drew actual metal knives (01/02/04) — edited
+to empty open hands; pistol-whips that read as aiming —
+edited to reversed-grip butt-first club swings; S2 blade —
+edited to empty knife-hand parry; S3 aiming — edited to
+collar-grab/whip; walk lead fist extended like a punch —
+edited to bent-elbow guard. Facing RIGHT throughout. Known
+flaws (atlas `known_flaws`): in some drawn frames
+(03-1-2, 03-3-2, 02-3-2/3-3) the empty holster still reads
+dark/filled at sprite size (no second gun in hand);
+B1-4/B3-1 reversed-grip whip guns read somewhat
+flashlight-like; mawashi/mae geri at waist-to-rib height,
+some read as straight side/front kicks rather than
+bent-shin roundhouse (01-1-3, 02-1-3, 02-4-3); A3-2 shin
+kick and B3-3 low kick drawn at body height; A3-3 fumikomi
+foot at shin height, not ankle; no kick above the
+ribs/chest line; dash forward/back read run-like/airborne
+rather than low ayumi-ashi steps; hurt frame leans back
+airborne-looking; stand-block forearm more vertical than
+laid across the body; idle/walk lead fist held close in
+guard; throw uses S3 collar-reach pose.
+
+### 1.19 Stand-in fighters (the other 24)
 
 
 
@@ -2275,9 +2407,9 @@ frame and is flagged here as needing a drawn frame later.
 
 ---
 
-## 11. Stand-in fighters (the other 25)
+## 11. Stand-in fighters (the other 24)
 
-Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana, Tae, Soo-ah, Jae, Eun, Dong-hyuk and Rei use their real sprite sheets. The other 25 are TEMPORARY
+Ember, Kage, Mei-Lin, Renji, Akira, Yuki, Daichi, Sora, Kenji, Min-jun, Hana, Tae, Soo-ah, Jae, Eun, Dong-hyuk, Rei and Kazuo use their real sprite sheets. The other 24 are TEMPORARY
 canvas-drawn stand-ins matched to their ROSTER.md style / weapon / colours /
 silhouette (laser sword glows, butterfly knives, tonfa, war
 fans, and so on). The select screen says "SPRITE COMING" on every stand-in

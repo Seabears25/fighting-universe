@@ -1,0 +1,80 @@
+===== verify_v07 =====
+PASS: 95   FAIL: 0   (187.0s)
+Console/page errors: 0
+FINAL: 96 passed, 0 failed
+===== verify_meilin =====
+PASS: 48   FAIL: 0   (63.1s)
+Console/page errors: 0
+FINAL: 49 passed, 0 failed
+===== verify_renji =====
+PASS: 49   FAIL: 0   (59.9s)
+Console/page errors: 0
+FINAL: 50 passed, 0 failed
+===== verify_akira =====
+PASS: 51   FAIL: 0   (60.3s)
+Console/page errors: 0
+FINAL: 52 passed, 0 failed
+===== verify_yuki =====
+PASS: 63   FAIL: 0   (75.9s)
+Console/page errors: 0
+FINAL: 64 passed, 0 failed
+===== verify_daichi =====
+  FAIL B2 finisher throw is a REAL grab (foe down on throw frame 2, 30 HP: strikes + throw x1.15) — {'n': 2, 'mode': 'success', 'ok': False, 'why': 'no reeling window', 'p1state': 'idle', 'p2state': 'idle'}
+PASS: 78   FAIL: 1   (75.2s)
+FAILED CHECKS:
+Console/page errors: 0
+FINAL: 79 passed, 1 failed
+===== verify_sora =====
+PASS: 69   FAIL: 0   (77.9s)
+Console/page errors: 0
+FINAL: 70 passed, 0 failed
+===== verify_kenji =====
+PASS: 88   FAIL: 0   (83.5s)
+Console/page errors: 0
+FINAL: 89 passed, 0 failed
+===== verify_minjun =====
+PASS: 75   FAIL: 0   (85.2s)
+Console/page errors: 0
+FINAL: 76 passed, 0 failed
+===== verify_hana =====
+PASS: 79   FAIL: 0   (87.9s)
+Console/page errors: 0
+FINAL: 80 passed, 0 failed
+===== verify_tae =====
+PASS: 83   FAIL: 0   (92.5s)
+Console/page errors: 0
+FINAL: 84 passed, 0 failed
+===== verify_sooah =====
+PASS: 95   FAIL: 0   (88.9s)
+Console/page errors: 0
+FINAL: 96 passed, 0 failed
+===== verify_jae =====
+PASS: 94   FAIL: 0   (87.0s)
+Console/page errors: 0
+FINAL: 95 passed, 0 failed
+===== verify_eun =====
+PASS: 95   FAIL: 0   (89.5s)
+Console/page errors: 0
+FINAL: 96 passed, 0 failed
+===== verify_donghyuk =====
+PASS: 97   FAIL: 0   (87.9s)
+Console/page errors: 0
+FINAL: 98 passed, 0 failed
+===== verify_rei =====
+PASS: 98   FAIL: 0   (90.4s)
+Console/page errors: 0
+FINAL: 99 passed, 0 failed
+===== verify_kazuo =====
+PASS: 97   FAIL: 0   (91.6s)
+Console/page errors: 0
+FINAL: 98 passed, 0 failed
+===== verify_dmg0 =====
+PASS: 18   FAIL: 0   (10.1s)
+Console/page errors: 0
+FINAL: 19 passed, 0 failed
+===== verify_gamepad =====
+FINAL: 28 passed, 0 failed
+Console/page errors: 0
+===== verify_loadbar =====
+FINAL: 12 passed, 0 failed
+Console/page errors: 0
